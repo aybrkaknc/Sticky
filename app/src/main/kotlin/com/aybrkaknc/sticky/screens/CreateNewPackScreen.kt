@@ -42,7 +42,12 @@ import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.NavRootDestination
 import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
+import com.aybrkaknc.sticky.stickers.PresetIcon
 import com.aybrkaknc.sticky.stickers.StickerRepository
+import com.aybrkaknc.sticky.stickers.render
+import com.aybrkaknc.sticky.ui.components.PresetIconPreview
+import com.aybrkaknc.sticky.ui.components.PresetIconSheet
+import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.ui.components.BottomActionBar
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.navigateTo
@@ -62,6 +67,7 @@ fun CreateNewPackScreen() {
     var name by rememberSaveable { mutableStateOf("") }
     var publisher by rememberSaveable { mutableStateOf("") }
     var imageUri by rememberSaveable(stateSaver = uriSaver) { mutableStateOf(null) }
+    var presetName by rememberSaveable { mutableStateOf<String?>(null) }
 
     PackEditorScreen(
         title = stringResource(R.string.new_pack),
@@ -71,13 +77,13 @@ fun CreateNewPackScreen() {
         setPublisher = { publisher = it },
         imageUri = imageUri,
         setImageUri = { imageUri = it },
+        preset = presetName?.let { PresetIcon.valueOf(it) },
+        setPreset = { presetName = it?.name },
         onSave = {
-            imageUri?.useAsInput("image/*") {
-                val pack = StickerRepository.insertPack(
-                    name = name,
-                    publisher = publisher,
-                    trayImage = BitmapFactory.decodeStream(it)
-                )
+            val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
+                ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }
+            if (tray != null) {
+                val pack = StickerRepository.insertPack(name = name, publisher = publisher, trayImage = tray)
                 if (pack != null) navigator.navigateTo(StickerPackScreenDestination(packId = pack.id)) {
                     popUpTo(NavRootDestination.route)
                 }
@@ -97,6 +103,8 @@ fun PackEditorScreen(
     setPublisher: (String) -> Unit,
     imageUri: Uri?,
     setImageUri: (Uri?) -> Unit,
+    preset: PresetIcon?,
+    setPreset: (PresetIcon?) -> Unit,
     onSave: suspend Context.() -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
@@ -104,10 +112,22 @@ fun PackEditorScreen(
     val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
-        onResult = { setImageUri(it) }
+        onResult = {
+            setImageUri(it)
+            if (it != null) setPreset(null)
+        }
     )
     val coroutineScope = rememberCoroutineScope()
     val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    var showPresets by remember { mutableStateOf(false) }
+    if (showPresets) PresetIconSheet(
+        onPick = {
+            setPreset(it)
+            setImageUri(null)
+            showPresets = false
+        },
+        onDismiss = { showPresets = false }
+    )
 
     Scaffold(
         topBar = { StickyTopBar(title = title) },
@@ -119,7 +139,7 @@ fun PackEditorScreen(
                         if (name.isBlank() || publisher.isBlank()) return@launch snackbarHostState
                             .showSnackbar(context.getString(R.string.error_pack_empty_field))
                             .let { }
-                        if (imageUri == null) return@launch snackbarHostState
+                        if (imageUri == null && preset == null) return@launch snackbarHostState
                             .showSnackbar(context.getString(R.string.error_pack_no_image))
                             .let { }
 
@@ -149,17 +169,29 @@ fun PackEditorScreen(
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
                     .clickable(onClick = pickImage)
             ) {
-                if (imageUri == null) Text(
-                    text = stringResource(R.string.choose_icon),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                ) else GlideImage(
-                    model = imageUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(6.dp)
-                )
+                when {
+                    preset != null -> PresetIconPreview(icon = preset, size = 96.dp)
+                    imageUri == null -> Text(
+                        text = stringResource(R.string.choose_icon),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    else -> GlideImage(
+                        model = imageUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize().padding(6.dp)
+                    )
+                }
             }
+
+            StickyButton(
+                text = stringResource(R.string.preset_pick),
+                onClick = { showPresets = true },
+                secondary = true,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
 
             OutlinedTextField(
                 value = name,

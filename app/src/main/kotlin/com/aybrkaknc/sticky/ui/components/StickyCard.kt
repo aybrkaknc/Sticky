@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,8 +30,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private const val PRESS_MS = 120
-private const val RELEASE_MS = 190L
 
 /**
  * Card with the same hard black border and offset shadow as [StickyButton]. Pressing it sinks onto the shadow.
@@ -43,8 +42,8 @@ fun StickyCard(
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    shadow: Dp = 5.dp,
-    borderWidth: Dp = 3.dp,
+    shadow: Dp = StickyKit.Shadow,
+    borderWidth: Dp = StickyKit.Border,
     fill: Color = MaterialTheme.colorScheme.surfaceContainer,
     shadowColor: Color = Color.Black,
     content: @Composable BoxScope.() -> Unit
@@ -57,7 +56,7 @@ fun StickyCard(
     val scope = rememberCoroutineScope()
     val sink by animateDpAsState(
         targetValue = if (sunk) shadow else 0.dp,
-        animationSpec = tween(durationMillis = PRESS_MS),
+        animationSpec = tween(durationMillis = StickyKit.PRESS_MS),
         label = "stickyCardSink"
     )
 
@@ -74,7 +73,7 @@ fun StickyCard(
                     onClick = {
                         holding = true
                         scope.launch {
-                            delay(RELEASE_MS)
+                            delay(StickyKit.RELEASE_MS)
                             onClick()
                             holding = false
                         }

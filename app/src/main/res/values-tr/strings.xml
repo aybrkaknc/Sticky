@@ -212,4 +212,10 @@
     <string name="sticker_select">Seç</string>
     <string name="sticker_share">Paylaş</string>
     <string name="sticker_edit">Düzenle</string>
+    <string name="preset_pick">Hazır simge</string>
+    <string name="preset_title">Hazır simge</string>
+    <string name="preset_animals">Hayvanlar</string>
+    <string name="preset_faces">Yüzler</string>
+    <string name="preset_objects">Nesneler</string>
+    <string name="preset_symbols">Semboller</string>
 </resources>

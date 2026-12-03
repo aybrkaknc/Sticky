@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,8 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.drawBehind
 
-private val SHADOW = 5.dp
-private val BORDER = 3.dp
 
 /**
  * Hard-edged button with a black offset shadow. Pressing it moves the button onto its shadow.
@@ -50,20 +49,20 @@ fun StickyButton(
     val sink = !enabled || pressed
     val fill = if (secondary) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primary
     val ink = if (secondary) MaterialTheme.colorScheme.onSurface else Color.Black
-    val step = with(LocalDensity.current) { SHADOW.toPx() }
+    val step = with(LocalDensity.current) { StickyKit.Shadow.toPx() }
 
-    Box(modifier = modifier.padding(end = SHADOW, bottom = SHADOW)) {
+    Box(modifier = modifier.padding(end = StickyKit.Shadow, bottom = StickyKit.Shadow)) {
         Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             modifier = contentModifier
                 .fillMaxWidth()
-                .offset(x = if (pressed) SHADOW else 0.dp, y = if (pressed) SHADOW else 0.dp)
+                .offset(x = if (pressed) StickyKit.Shadow else 0.dp, y = if (pressed) StickyKit.Shadow else 0.dp)
                 .let { if (sink) it else it.drawBehind { drawShadow(step) } }
                 .background(fill)
-                .border(BORDER, if (secondary) ink else Color.Black)
+                .border(StickyKit.Border, if (secondary) ink else StickyKit.Ink)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = StickyKit.ButtonPaddingHorizontal, vertical = StickyKit.ButtonPaddingVertical)
         ) {
             Text(
                 text = text.uppercase(),

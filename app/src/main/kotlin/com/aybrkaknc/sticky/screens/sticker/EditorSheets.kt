@@ -186,7 +186,12 @@ private fun SaveSheet(
         }
     }
     Spacer(modifier = Modifier.height(12.dp))
-
+    StickerEmojiPicker(onPicked = { picked ->
+        if (vm.settings.emojis.size < MAX_EMOJIS && picked !in vm.settings.emojis) {
+            vm.change { it.copy(emojis = it.emojis + picked) }
+        }
+    })
+    Spacer(modifier = Modifier.height(12.dp))
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
@@ -225,12 +230,6 @@ private fun SaveSheet(
         onClick = onSave,
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
     )
-    Spacer(modifier = Modifier.height(12.dp))
-    StickerEmojiPicker(onPicked = { picked ->
-        if (vm.settings.emojis.size < MAX_EMOJIS && picked !in vm.settings.emojis) {
-            vm.change { it.copy(emojis = it.emojis + picked) }
-        }
-    })
 }
 
 private const val MAX_PACK = 30

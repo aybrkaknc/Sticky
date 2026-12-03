@@ -15,7 +15,9 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.stickers.PresetIcon
 import com.aybrkaknc.sticky.stickers.StickerRepository
+import com.aybrkaknc.sticky.stickers.render
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import com.aybrkaknc.sticky.util.safeBack
 import com.aybrkaknc.sticky.util.uriSaver
@@ -32,6 +34,7 @@ fun EditPackScreen(packId: Long) {
 
         var name by rememberSaveable { mutableStateOf(actualPack.pack.name) }
         var publisher by rememberSaveable { mutableStateOf(actualPack.pack.publisher) }
+        var presetName by rememberSaveable { mutableStateOf<String?>(null) }
         var imageUri by rememberSaveable(stateSaver = uriSaver) {
             mutableStateOf(
                 context.resolveStickerImage(
@@ -48,14 +51,13 @@ fun EditPackScreen(packId: Long) {
             setPublisher = { publisher = it },
             imageUri = imageUri,
             setImageUri = { imageUri = it },
+            preset = presetName?.let { PresetIcon.valueOf(it) },
+            setPreset = { presetName = it?.name },
             onSave = {
-                imageUri?.useAsInput("image/*") {
-                    StickerRepository.updatePack(
-                        packId,
-                        name,
-                        publisher,
-                        BitmapFactory.decodeStream(it)
-                    )
+                val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
+                    ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }
+                if (tray != null) {
+                    StickerRepository.updatePack(packId, name, publisher, tray)
                     navigator.safeBack()
                 }
             }

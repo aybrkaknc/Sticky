@@ -214,4 +214,10 @@
     <string name="sticker_select">Select</string>
     <string name="sticker_share">Share</string>
     <string name="sticker_edit">Edit</string>
+    <string name="preset_pick">Preset icon</string>
+    <string name="preset_title">Preset icon</string>
+    <string name="preset_animals">Animals</string>
+    <string name="preset_faces">Faces</string>
+    <string name="preset_objects">Objects</string>
+    <string name="preset_symbols">Symbols</string>
 </resources>
