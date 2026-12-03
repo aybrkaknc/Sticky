@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.background.BackgroundModel
 import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.ui.kit.StickyType
 import com.aybrkaknc.sticky.stickers.decorate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,7 +90,7 @@ fun EditorTopBar(
         if (tool != null) {
             Text(
                 text = stringResource(tool.label),
-                style = MaterialTheme.typography.titleMedium,
+                style = StickyType.B2,
                 modifier = Modifier.padding(start = 12.dp)
             )
             CompareButton(vm)
@@ -101,8 +103,16 @@ fun EditorTopBar(
             IconButton(enabled = vm.undoCount > 0, onClick = vm::undo) {
                 Icon(painterResource(R.drawable.ic_undo), contentDescription = stringResource(R.string.undo))
             }
-            IconButton(enabled = vm.source != null, onClick = onOpenEdits) {
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.edits))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = vm.source != null, onClick = onOpenEdits)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            ) {
+                val tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (vm.source != null) 1f else 0.38f)
+                Icon(painterResource(R.drawable.ic_layers), contentDescription = null, tint = tint)
+                Text(text = stringResource(R.string.edits), style = MaterialTheme.typography.labelSmall, color = tint)
             }
             IconButton(enabled = vm.redoCount > 0, onClick = vm::redo) {
                 Icon(painterResource(R.drawable.ic_redo), contentDescription = stringResource(R.string.redo))
@@ -174,13 +184,27 @@ fun EditorBottomBar(
     modifier: Modifier = Modifier
 ) = Surface(color = MaterialTheme.colorScheme.surface, modifier = modifier) {
     Column(modifier = Modifier.navigationBarsPadding()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = 10.dp)
-        ) {
-            if (vm.tab == MainTab.LOOKS) LooksStrip(vm) else vm.tools.forEach { ToolItem(vm, it) }
+        val stripScroll = rememberScrollState()
+        Box {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(stripScroll)
+                    .padding(horizontal = 6.dp, vertical = 10.dp)
+            ) {
+                if (vm.tab == MainTab.LOOKS) LooksStrip(vm) else vm.tools.forEach { ToolItem(vm, it) }
+            }
+            if (stripScroll.canScrollForward) Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(36.dp)
+                    .height(84.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                        )
+                    )
+            )
         }
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
             TabLabel(
@@ -204,13 +228,11 @@ fun EditorBottomBar(
                 )
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TabLabel(text = stringResource(R.string.tab_save), selected = false, onClick = onOpenSave)
-                if (vm.source != null && !vm.hasEmoji) Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 28.dp)
-                        .size(8.dp)
-                        .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+                TabLabel(
+                    text = stringResource(R.string.tab_save),
+                    selected = false,
+                    enabled = vm.source != null,
+                    onClick = onOpenSave
                 )
             }
         }
@@ -218,13 +240,23 @@ fun EditorBottomBar(
 }
 
 @Composable
-private fun TabLabel(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) = Text(
+private fun TabLabel(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) = Text(
     text = text,
     style = MaterialTheme.typography.labelLarge,
-    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+    color = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        selected -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    },
     textAlign = TextAlign.Center,
     modifier = modifier
-        .clickable(onClick = onClick)
+        .clickable(enabled = enabled, onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 10.dp)
 )
 

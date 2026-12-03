@@ -42,6 +42,7 @@ import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.ui.kit.StickyType
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
@@ -120,13 +121,13 @@ private fun Overlays(
             text = if (kb == null) "$STICKER_SIZE × $STICKER_SIZE" else stringResource(R.string.chip_size, kb) +
                 if (quality < LOW_QUALITY) stringResource(R.string.chip_quality, quality) else "",
             warn = info != null && info.webp.bytes.size > STICKER_MAX_BYTES,
-            modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
         )
         CanvasChip(
             text = if (vm.hasEmoji) vm.settings.emojis.joinToString(" ") else stringResource(R.string.chip_emoji_pick),
             warn = !vm.hasEmoji,
             onClick = onOpenSave,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         )
         if (vm.backgroundStale) StaleBackgroundChip(
             onReapply = onReapplyBackground,
@@ -198,14 +199,14 @@ private fun EmptyCanvas(onPickImage: () -> Unit, onText: () -> Unit) = Column(
         .padding(24.dp)
 ) {
     Box(modifier = Modifier.weight(1f))
-    Text(text = stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium)
+    Text(text = stringResource(R.string.empty_title), style = StickyType.B2)
     Text(
         text = stringResource(R.string.empty_help),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     StickyButton(text = stringResource(R.string.choose_from_gallery), onClick = onPickImage)
-    TextButton(onClick = onText) { Text(text = stringResource(R.string.use_text)) }
+    StickyButton(text = stringResource(R.string.use_text), onClick = onText, secondary = true)
     Box(modifier = Modifier.weight(1f))
 }
 

@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -28,12 +30,19 @@ import com.aybrkaknc.sticky.util.LanguageManager
 import com.aybrkaknc.sticky.util.findActivity
 import com.aybrkaknc.sticky.util.isAtLeastAndroid12
 
+private const val SOURCE_URL = "https://github.com/aybrkaknc/sticky"
+private const val LICENSE_URL = "$SOURCE_URL/blob/master/LICENSE"
+
 @Destination<RootGraph>
 @Composable
 fun SettingsScreen() = Scaffold(
     topBar = { StickyTopBar(title = stringResource(R.string.settings)) }
 ) { paddingValues ->
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
 
     val createDocument = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(BackupRepository.MIME_TYPE)
@@ -82,12 +91,11 @@ fun SettingsScreen() = Scaffold(
                 onValueSelected = { ThemePreferences.theme = it },
                 valueDisplayText = { it.displayName() }
             )
-            SwitchSettingsEntry(
+            if (isAtLeastAndroid12) SwitchSettingsEntry(
                 title = stringResource(R.string.dynamic_theme),
                 description = stringResource(R.string.dynamic_theme_description),
                 state = ThemePreferences.isDynamic,
-                setState = { ThemePreferences.isDynamic = it },
-                enabled = isAtLeastAndroid12
+                setState = { ThemePreferences.isDynamic = it }
             )
         }
         DriveSettingsGroup()
@@ -105,6 +113,23 @@ fun SettingsScreen() = Scaffold(
                 onClick = {
                     picker.launch(arrayOf(BackupRepository.MIME_TYPE))
                 }
+            )
+        }
+        SettingsGroup(title = stringResource(R.string.about)) {
+            SettingsEntry(title = stringResource(R.string.about_version), description = version)
+            SettingsEntry(
+                title = stringResource(R.string.about_license),
+                description = stringResource(R.string.about_license_description),
+                onClick = { uriHandler.openUri(LICENSE_URL) }
+            )
+            SettingsEntry(
+                title = stringResource(R.string.about_source),
+                description = SOURCE_URL.removePrefix("https://"),
+                onClick = { uriHandler.openUri(SOURCE_URL) }
+            )
+            SettingsEntry(
+                title = stringResource(R.string.about_privacy),
+                description = stringResource(R.string.about_privacy_description)
             )
         }
     }

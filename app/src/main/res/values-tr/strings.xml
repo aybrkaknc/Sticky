@@ -202,8 +202,6 @@
     <string name="drive_signin_failed">Google girişi yapılamadı.</string>
     <string name="drive_reauthorize">Erişim süresi doldu. Google Drive\'a yeniden bağlan.</string>
     <string name="home_empty">Henüz paket yok. Çıkartma yapmaya başlamak için ilk paketini oluştur.</string>
-    <string name="pack_edit_menu">Paketi düzenle</string>
-    <string name="pack_delete_menu">Paketi sil</string>
     <string name="pack_add_to_whatsapp">WhatsApp\'a ekle</string>
     <string name="sticker">Çıkartma</string>
     <string name="sticker_size">Boyut</string>
@@ -218,4 +216,12 @@
     <string name="preset_faces">Yüzler</string>
     <string name="preset_objects">Nesneler</string>
     <string name="preset_symbols">Semboller</string>
+    <string name="packs_delete_question">%1$d paket ve içindeki tüm çıkartmalar silinecek.</string>
+    <string name="about">Hakkında</string>
+    <string name="about_version">Sürüm</string>
+    <string name="about_license">Lisans</string>
+    <string name="about_license_description">GPL-3.0, özgür ve açık kaynak</string>
+    <string name="about_source">Kaynak kodu</string>
+    <string name="about_privacy">Gizlilik</string>
+    <string name="about_privacy_description">Reklam ve izleyici yok. Google Drive\'ı bağlamazsan paketlerin cihazında kalır.</string>
 </resources>

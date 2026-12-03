@@ -20,10 +20,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -43,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +59,7 @@ import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.stickers.shareSticker
 import com.aybrkaknc.sticky.stickers.whatsapp.addToWhatsapp
 import com.aybrkaknc.sticky.ui.components.AppBarAction
+import com.aybrkaknc.sticky.ui.components.StickyMenuItem
 import com.aybrkaknc.sticky.ui.components.BottomActionBar
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
@@ -75,6 +77,8 @@ import kotlinx.coroutines.launch
 
 private const val MAX_STICKERS = 30
 private const val MIN_STICKERS = 3
+
+private val WhatsappGreen = Color(0xFF25D366)
 
 private enum class DeleteTarget { SELECTION, PACK }
 
@@ -129,6 +133,15 @@ fun StickerPackScreen(packId: Long) {
             )
         }
 
+        val addToWhatsapp = {
+            if (actualPack.stickers.size !in (MIN_STICKERS..MAX_STICKERS)) {
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(R.string.error_pack_out_of_bounds))
+                }
+            } else context.findActivity()?.apply { actualPack.pack.addToWhatsapp() }
+            Unit
+        }
+
         Scaffold(
             topBar = {
                 if (selecting) StickyTopBar(
@@ -148,34 +161,28 @@ fun StickerPackScreen(packId: Long) {
                         )
                     }
                 ) else StickyTopBar(
-                    title = actualPack.pack.name,
+                    title = actualPack.pack.name.uppercase(),
                     navigationIcon = { NavigationAwareBack() },
-                    actions = {
-                        if (actualPack.stickers.isNotEmpty()) AppBarAction(
-                            onClick = {
-                                if (actualPack.stickers.size !in (MIN_STICKERS..MAX_STICKERS))
-                                    return@AppBarAction coroutineScope.launch {
-                                        snackbarHostState
-                                            .showSnackbar(context.getString(R.string.error_pack_out_of_bounds))
-                                    }.let {}
-                                context.findActivity()?.apply {
-                                    actualPack.pack.addToWhatsapp()
-                                }
-                            },
-                            painter = painterResource(id = R.drawable.upload),
-                            contentDescription = stringResource(R.string.pack_add_to_whatsapp)
-                        )
-                    },
                     overflow = { close ->
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(R.string.pack_edit_menu)) },
+                        StickyMenuItem(
+                            text = stringResource(R.string.sticker_edit),
+                            icon = Icons.Filled.Edit,
                             onClick = {
                                 close()
                                 navigator.navigateTo(EditPackScreenDestination(packId = packId))
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(R.string.pack_delete_menu)) },
+                        if (actualPack.stickers.isNotEmpty()) StickyMenuItem(
+                            text = stringResource(R.string.sticker_select),
+                            icon = Icons.Filled.CheckCircle,
+                            onClick = {
+                                close()
+                                selecting = true
+                            }
+                        )
+                        StickyMenuItem(
+                            text = stringResource(R.string.delete),
+                            icon = Icons.Filled.Delete,
                             onClick = {
                                 close()
                                 deleteTarget = DeleteTarget.PACK
@@ -193,15 +200,26 @@ fun StickerPackScreen(packId: Long) {
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
-                    if (selecting) BottomActionBar(
-                        primaryLabel = stringResource(R.string.delete),
-                        onPrimary = { deleteTarget = DeleteTarget.SELECTION }
-                    ) else if (actualPack.stickers.size < MAX_STICKERS) BottomActionBar(
-                        primaryLabel = stringResource(R.string.new_sticker),
-                        onPrimary = {
-                            navigator.navigateTo(CreateNewStickerScreenDestination(packId = actualPack.pack.id))
-                        },
-                    )
+                    when {
+                        selecting -> BottomActionBar(
+                            primaryLabel = stringResource(R.string.delete),
+                            onPrimary = { deleteTarget = DeleteTarget.SELECTION }
+                        )
+                        actualPack.stickers.size < MAX_STICKERS -> BottomActionBar(
+                            primaryLabel = stringResource(R.string.new_sticker),
+                            onPrimary = {
+                                navigator.navigateTo(CreateNewStickerScreenDestination(packId = actualPack.pack.id))
+                            },
+                            extraLabel = if (actualPack.stickers.isEmpty()) null else stringResource(R.string.pack_add_to_whatsapp),
+                            onExtra = addToWhatsapp,
+                            extraColor = WhatsappGreen
+                        )
+                        else -> BottomActionBar(
+                            primaryLabel = stringResource(R.string.pack_add_to_whatsapp),
+                            onPrimary = addToWhatsapp,
+                            primaryColor = WhatsappGreen
+                        )
+                    }
                 }
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -250,23 +268,26 @@ fun StickerPackScreen(packId: Long) {
                             )
                         }
                         DropdownMenu(expanded = menuSticker == it.id, onDismissRequest = { menuSticker = null }) {
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.sticker_select)) },
+                            StickyMenuItem(
+                                text = stringResource(R.string.sticker_select),
+                                icon = Icons.Filled.CheckCircle,
                                 onClick = {
                                     menuSticker = null
                                     selecting = true
                                     selected += it.id
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.sticker_share)) },
+                            StickyMenuItem(
+                                text = stringResource(R.string.sticker_share),
+                                icon = Icons.Filled.Share,
                                 onClick = {
                                     menuSticker = null
                                     context.shareSticker(it.imageFileName)
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.sticker_edit)) },
+                            StickyMenuItem(
+                                text = stringResource(R.string.sticker_edit),
+                                icon = Icons.Filled.Edit,
                                 onClick = {
                                     menuSticker = null
                                     navigator.navigateTo(
@@ -277,8 +298,9 @@ fun StickerPackScreen(packId: Long) {
                                     )
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.delete)) },
+                            StickyMenuItem(
+                                text = stringResource(R.string.delete),
+                                icon = Icons.Filled.Delete,
                                 onClick = {
                                     menuSticker = null
                                     selected.clear()

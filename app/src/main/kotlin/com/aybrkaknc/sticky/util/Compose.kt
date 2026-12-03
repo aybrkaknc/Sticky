@@ -25,7 +25,7 @@ value class Px(val value: Int) {
 }
 
 val NavController.canGoBack
-    get() = currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
+    get() = currentBackStackEntry?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true
 
 fun NavController.safeBack() = if (canGoBack) popBackStack() else false
 

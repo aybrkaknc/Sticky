@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.aybrkaknc.sticky.ui.kit.StickyType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -34,8 +35,8 @@ fun SettingsGroupText(
     title: String,
     modifier: Modifier = Modifier
 ) = Text(
-    text = title.uppercase(),
-    style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.primary),
+    text = title,
+    style = StickyType.B2.copy(color = MaterialTheme.colorScheme.primary),
     modifier = modifier
         .padding(start = 16.dp)
         .padding(horizontal = 16.dp)
@@ -71,7 +72,7 @@ fun SettingsEntry(
     val animatedAlpha by animateFloatAsState(targetValue = if (enabled) 1f else 0.5f, label = "")
 
     ListItem(
-        headlineContent = { Text(text = title) },
+        headlineContent = { Text(text = title, style = StickyType.B3) },
         supportingContent = description?.let { { Text(text = it) } },
         trailingContent = trailingContent,
         leadingContent = { },

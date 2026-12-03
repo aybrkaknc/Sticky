@@ -19,6 +19,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import com.aybrkaknc.sticky.ui.kit.StickyType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -64,7 +65,7 @@ fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(text = stringResource(R.string.preset_title), style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.preset_title), style = StickyType.B2)
             PresetCategory.entries.forEach { category ->
                 Text(
                     text = stringResource(category.titleRes()),

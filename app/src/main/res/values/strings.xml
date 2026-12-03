@@ -204,8 +204,6 @@
     <string name="drive_signin_failed">Could not sign in to Google.</string>
     <string name="drive_reauthorize">Access expired. Connect Google Drive again.</string>
     <string name="home_empty">No packs yet. Create your first pack to start making stickers.</string>
-    <string name="pack_edit_menu">Edit pack</string>
-    <string name="pack_delete_menu">Delete pack</string>
     <string name="pack_add_to_whatsapp">Add to WhatsApp</string>
     <string name="sticker">Sticker</string>
     <string name="sticker_size">Size</string>
@@ -220,4 +218,12 @@
     <string name="preset_faces">Faces</string>
     <string name="preset_objects">Objects</string>
     <string name="preset_symbols">Symbols</string>
+    <string name="packs_delete_question">%1$d pack and all their stickers will be deleted.</string>
+    <string name="about">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_license">License</string>
+    <string name="about_license_description">GPL-3.0, free and open source</string>
+    <string name="about_source">Source code</string>
+    <string name="about_privacy">Privacy</string>
+    <string name="about_privacy_description">No ads, no trackers. Your packs stay on your device unless you connect Google Drive.</string>
 </resources>

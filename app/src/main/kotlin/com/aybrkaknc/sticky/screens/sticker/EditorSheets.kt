@@ -43,6 +43,7 @@ import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
 import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.ui.kit.StickyType
 
 enum class EditorSheet { GRID, EDITS, SAVE }
 
@@ -79,7 +80,7 @@ fun EditorSheets(
 private fun GridSheet(vm: StickerEditorViewModel, onDismiss: () -> Unit) = Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)
 ) {
-    Text(text = stringResource(R.string.tab_tools_title), style = MaterialTheme.typography.titleMedium)
+    Text(text = stringResource(R.string.tab_tools_title), style = StickyType.B2)
     Spacer(modifier = Modifier.height(12.dp))
     FlowRow(maxItemsInEachRow = GRID_COLUMNS, modifier = Modifier.fillMaxWidth()) {
         vm.tools.forEach { tool ->
@@ -97,7 +98,7 @@ private fun EditsSheet(vm: StickerEditorViewModel, onDismiss: () -> Unit) = Colu
     val context = LocalContext.current
     val applied = vm.tools.filter { vm.isApplied(it) }
 
-    Text(text = stringResource(R.string.edits), style = MaterialTheme.typography.titleMedium)
+    Text(text = stringResource(R.string.edits), style = StickyType.B2)
     Text(
         text = stringResource(if (applied.isEmpty()) R.string.edits_empty else R.string.edits_help),
         style = MaterialTheme.typography.bodySmall,
@@ -152,7 +153,7 @@ private fun SaveSheet(
         .padding(horizontal = 16.dp)
         .padding(bottom = 24.dp)
 ) {
-    Text(text = stringResource(R.string.tab_save_title), style = MaterialTheme.typography.titleMedium)
+    Text(text = stringResource(R.string.tab_save_title), style = StickyType.B2)
     Text(
         text = stringResource(R.string.emoji_hint),
         style = MaterialTheme.typography.bodySmall,

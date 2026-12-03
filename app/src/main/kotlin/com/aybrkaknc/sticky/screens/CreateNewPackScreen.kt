@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,6 +47,7 @@ import com.aybrkaknc.sticky.stickers.render
 import com.aybrkaknc.sticky.ui.components.PresetIconPreview
 import com.aybrkaknc.sticky.ui.components.PresetIconSheet
 import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.ui.components.StickyTextField
 import com.aybrkaknc.sticky.ui.components.BottomActionBar
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.navigateTo
@@ -193,23 +193,17 @@ fun PackEditorScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
-            OutlinedTextField(
+            StickyTextField(
+                label = stringResource(R.string.name),
                 value = name,
-                onValueChange = { setName(it) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                maxLines = 1,
-                placeholder = { Text(text = stringResource(R.string.pack_name_placeholder)) },
-                label = { Text(text = stringResource(R.string.name)) }
+                onValueChange = setName,
+                placeholder = stringResource(R.string.pack_name_placeholder)
             )
 
-            OutlinedTextField(
+            StickyTextField(
+                label = stringResource(R.string.publisher),
                 value = publisher,
-                onValueChange = { setPublisher(it) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                maxLines = 1,
-                label = { Text(text = stringResource(R.string.publisher)) }
+                onValueChange = setPublisher
             )
         }
     }

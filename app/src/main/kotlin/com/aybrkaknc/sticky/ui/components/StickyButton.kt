@@ -33,7 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 
 /**
  * Hard-edged button with a black offset shadow. Pressing it moves the button onto its shadow.
- * [secondary] uses the surface color instead of the amber primary.
+ * [secondary] uses the surface color instead of the amber primary; [containerColor] overrides the fill.
  */
 @Composable
 fun StickyButton(
@@ -42,12 +42,13 @@ fun StickyButton(
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
     enabled: Boolean = true,
-    secondary: Boolean = false
+    secondary: Boolean = false,
+    containerColor: Color? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val sink = !enabled || pressed
-    val fill = if (secondary) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primary
+    val fill = containerColor ?: if (secondary) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primary
     val ink = if (secondary) MaterialTheme.colorScheme.onSurface else Color.Black
     val step = with(LocalDensity.current) { StickyKit.Shadow.toPx() }
 
@@ -60,7 +61,7 @@ fun StickyButton(
                 .offset(x = if (pressed) StickyKit.Shadow else 0.dp, y = if (pressed) StickyKit.Shadow else 0.dp)
                 .let { if (sink) it else it.drawBehind { drawShadow(step) } }
                 .background(fill)
-                .border(StickyKit.Border, if (secondary) ink else StickyKit.Ink)
+                .border(StickyKit.Border, StickyKit.Ink)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
                 .padding(horizontal = StickyKit.ButtonPaddingHorizontal, vertical = StickyKit.ButtonPaddingVertical)
         ) {

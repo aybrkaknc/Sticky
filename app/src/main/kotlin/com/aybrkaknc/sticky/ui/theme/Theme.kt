@@ -25,7 +25,7 @@ import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.preferences.ThemePreferences
 import com.aybrkaknc.sticky.util.isAtLeastAndroid12
 
-private val poppinsFamily = FontFamily(
+internal val poppinsFamily = FontFamily(
     Font(
         resId = R.font.poppins_black,
         weight = FontWeight.Black,
