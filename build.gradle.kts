@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
-    alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.roborazzi) apply false
@@ -12,7 +11,7 @@ plugins {
 }
 
 allprojects {
-    group = "me.huizengek.snpack"
+    group = "com.aybrkaknc.sticky"
     version = "1.0.3"
 
     repositories {
@@ -26,6 +25,7 @@ allprojects {
         buildUponDefaultConfig = true
         allRules = false
         config.setFrom("$rootDir/detekt.yml")
+        baseline = file("$projectDir/detekt-baseline.xml")
     }
 
     tasks.withType<Detekt>().configureEach {

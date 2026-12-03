@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MemberNameEqualsClassName:Backup.kt$Backup$fun backup( meta: Manifest.Meta, packs: Map&lt;Pack.Meta, File&gt;, stickers: Map&lt;Sticker.Meta, File&gt; ): ByteArray</ID>
+    <ID>NestedBlockDepth:Zip.kt$internal fun Sequence&lt;Pair&lt;String, InputStream&gt;&gt;.zip(charset: Charset = Charsets.UTF_8): ByteArray</ID>
+  </CurrentIssues>
+</SmellBaseline>

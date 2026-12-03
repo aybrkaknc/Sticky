@@ -8,7 +8,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = "snpack"
+rootProject.name = "sticky"
 
 include(":app")
 include(":backup")

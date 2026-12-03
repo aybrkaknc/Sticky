@@ -2,7 +2,6 @@ import com.android.build.api.dsl.ApplicationBuildType
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
@@ -12,7 +11,11 @@ android {
     val id = project.group.toString()
 
     namespace = id
-    compileSdk = 34
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     fun ApplicationBuildType.configureProviders() {
         val contentProviderAuthority = "$id${applicationIdSuffix.orEmpty()}.stickercontentprovider"
@@ -27,7 +30,7 @@ android {
     defaultConfig {
         applicationId = id
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 4
         versionName = project.version.toString()
 
@@ -38,8 +41,19 @@ android {
 
     testOptions.unitTests.isIncludeAndroidResources = true
 
+    signingConfigs {
+        create("release") {
+            System.getenv("SIGNING_KEYSTORE_FILE")?.let { keystore ->
+                storeFile = file(keystore)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
-        val label = "snpack"
+        val label = "Sticky"
 
         debug {
             versionNameSuffix = "-DEBUG"
@@ -52,6 +66,7 @@ android {
             isMinifyEnabled = false
             versionNameSuffix = "-RELEASE"
             manifestPlaceholders["appName"] = label
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -71,17 +86,15 @@ android {
         }
     }
 
-    kotlinOptions {
-        freeCompilerArgs = freeCompilerArgs + listOf("-Xcontext-receivers")
-    }
-
     compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 }
 
 dependencies {
@@ -99,6 +112,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.material3)
+    implementation(libs.material.icons)
 
     implementation(libs.kotlinx.immutable)
 
@@ -118,7 +132,6 @@ dependencies {
     implementation(libs.color.picker)
 
     detektPlugins(libs.detekt.compose)
-    detektPlugins(libs.detekt.formatting)
 
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
@@ -130,4 +143,5 @@ dependencies {
 
 ksp {
     arg("room.schemaLocation", projectDir.resolve("src/main/room/schemas").absolutePath)
+    arg("compose-destinations.codeGenPackageName", "com.aybrkaknc.sticky")
 }

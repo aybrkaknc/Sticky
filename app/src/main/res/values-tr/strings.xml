@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_label" translatable="false">Sticky</string>
+
+    <string name="format_edit">%1$s düzenle</string>
+    <string name="format_sticker_count">%1$s çıkartma</string>
+    <string name="format_selected_count">%1$s seçildi</string>
+
+    <string name="save">Kaydet</string>
+    <string name="ok_button">Tamam</string>
+    <string name="cancel">İptal</string>
+    <string name="delete">Sil</string>
+
+    <string name="error_pack_empty_field">Paketin adı ve yazarı boş olamaz!</string>
+    <string name="error_pack_no_image">Henüz görsel seçilmedi, önce bir görsel seç</string>
+    <string name="error_sticker_no_emojis">Bu çıkartma için en az bir emoji gerekli!</string>
+    <string name="error_sticker_no_image">Henüz çıkartma seçilmedi, önce bir çıkartma seç</string>
+    <string name="error_sticker_no_text">Henüz metin girilmedi, lütfen bir metin yaz</string>
+    <string name="error_pack_out_of_bounds">WhatsApp\'ın paketi kabul etmesi için pakette 3 ile 30 arasında (dahil) çıkartma olmalı</string>
+    <string name="error_whatsapp_not_installed">WhatsApp açılamadı, lütfen WhatsApp\'ın düzgün kurulduğunu kontrol et…</string>
+
+    <string name="new_pack">Yeni paket</string>
+    <string name="name">Ad</string>
+    <string name="pack_name_placeholder">örn. \'çıkartmalar\'</string>
+    <string name="publisher">Yazar</string>
+    <string name="choose_icon">Simge seç</string>
+
+    <string name="new_sticker">Yeni çıkartma</string>
+    <string name="image">Görsel</string>
+    <string name="text">Metin</string>
+    <string name="choose_sticker">Çıkartma seç</string>
+    <string name="text_size">Metin boyutu</string>
+    <string name="contour_thickness">Kontur kalınlığı</string>
+    <string name="text_color">Metin rengi</string>
+    <string name="text_contour_color">Kontur rengi</string>
+    <string name="color_picker">Renk seç…</string>
+
+    <string name="delete_confirmation_title">Gerçekten silinsin mi?</string>
+    <plurals name="delete_confirmation_description">
+        <item quantity="one">Çıkartmayı silmek istediğine emin misin?</item>
+        <item quantity="other">Çıkartmaları silmek istediğine emin misin?</item>
+    </plurals>
+    <string name="delete_all_confirmation_description">Çıkartma paketini silmek istediğine emin misin?</string>
+
+    <string name="settings">Ayarlar</string>
+
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+
+    <string name="language">Dil</string>
+    <string name="language_system">Sistem</string>
+
+    <string name="appearance">Görünüm</string>
+    <string name="dynamic_theme">Dinamik tema</string>
+    <string name="dynamic_theme_description">Duvar kâğıdına göre dinamik bir uygulama teması kullanır. Android 12 veya üzeri gerekir.</string>
+    <string name="add_to_title">Şuraya ekle…</string>
+
+    <string name="happy">Mutlu</string>
+    <string name="love">Aşk</string>
+    <string name="sad">Üzgün</string>
+    <string name="angry">Kızgın</string>
+    <string name="party">Parti</string>
+
+    <string name="backup_restored">%1$s tarafından alınan yedek geri yüklendi.</string>
+    <string name="backup">Yedek</string>
+    <string name="backup_create">Yedek oluştur</string>
+    <string name="backup_create_description">Bir konum seç ve yedeğini diske kaydet.</string>
+    <string name="backup_restore">Yedeği geri yükle</string>
+    <string name="backup_restore_description">Yedeği diskten geri yükle ve tüm çıkartmaları kitaplığına ekle.</string>
+</resources>

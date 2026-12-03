@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_label" translatable="false">snpack</string>
+    <string name="app_label" translatable="false">Sticky</string>
 
     <string name="format_edit">Edit %1$s</string>
     <string name="format_sticker_count">%1$s stickers</string>
@@ -16,8 +16,8 @@
     <string name="error_sticker_no_emojis">There is at least one emoji needed for this sticker!</string>
     <string name="error_sticker_no_image">No sticker chosen yet, choose one first</string>
     <string name="error_sticker_no_text">No text provided yet, please enter some text</string>
-    <string name="error_pack_out_of_bounds">The pack needs to have between 3 en 30 (inclusive) stickers to be accepted by Whatsapp as a pack</string>
-    <string name="error_whatsapp_not_installed">Couldn\'t open Whatsapp, please check if Whatsapp is installed correctly…</string>
+    <string name="error_pack_out_of_bounds">The pack needs to have between 3 and 30 (inclusive) stickers to be accepted by WhatsApp as a pack</string>
+    <string name="error_whatsapp_not_installed">Couldn\'t open WhatsApp, please check if WhatsApp is installed correctly…</string>
 
     <string name="new_pack">New pack</string>
     <string name="name">Name</string>
@@ -30,7 +30,7 @@
     <string name="text">Text</string>
     <string name="choose_sticker">Choose sticker</string>
     <string name="text_size">Text size</string>
-    <string name="contour_thickness">Contour tickness</string>
+    <string name="contour_thickness">Contour thickness</string>
     <string name="text_color">Text color</string>
     <string name="text_contour_color">Contour color</string>
     <string name="color_picker">Pick color…</string>
@@ -48,6 +48,11 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_turkish" translatable="false">Türkçe</string>
 
     <string name="appearance">Appearance</string>
     <string name="dynamic_theme">Dynamic theme</string>

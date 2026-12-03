@@ -1,0 +1,17 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InstanceOfCheckForException:BackupRepository.kt$BackupRepository$e is CancellationException</ID>
+    <ID>LambdaParameterEventTrailing:AppBarAction.kt$onClick</ID>
+    <ID>ModifierMissing:CreateNewStickerScreen.kt$CreateNewStickerScreen</ID>
+    <ID>ModifierMissing:SettingsScreen.kt$SettingsScreen</ID>
+    <ID>ModifierMissing:StickerPackScreen.kt$StickerPackScreen</ID>
+    <ID>ModifierMissing:StickerScreen.kt$StickerScreen</ID>
+    <ID>ParameterNaming:EmojiPicker.kt$onPicked</ID>
+    <ID>ParameterNaming:Settings.kt$onValueSelected</ID>
+    <ID>ParameterNaming:ValueSelectorDialog.kt$onValueSelected</ID>
+    <ID>ReturnCount:Language.kt$LanguageManager$fun wrap(base: Context): Context</ID>
+    <ID>TooGenericExceptionCaught:BackupRepository.kt$BackupRepository$e: Throwable</ID>
+  </CurrentIssues>
+</SmellBaseline>
