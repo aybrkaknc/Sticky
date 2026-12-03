@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.models
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -8,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 import com.aybrkaknc.sticky.stickers.whatsapp.WHATSAPP_ANDROID_LINK
 import com.aybrkaknc.sticky.stickers.whatsapp.WHATSAPP_APPLE_LINK
+import java.util.UUID
 
 @Entity
 data class StickerPack(
@@ -24,7 +26,9 @@ data class StickerPack(
     val avoidCache: Boolean = false,
     val animatedStickerPack: Boolean = false,
     val iosAppStoreLink: String = WHATSAPP_APPLE_LINK,
-    val androidPlayStoreLink: String = WHATSAPP_ANDROID_LINK
+    val androidPlayStoreLink: String = WHATSAPP_ANDROID_LINK,
+    @ColumnInfo(defaultValue = "")
+    val uuid: String = UUID.randomUUID().toString()
 )
 
 @Entity(

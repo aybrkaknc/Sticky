@@ -96,6 +96,7 @@ fun SettingsScreen() = Scaffold(
                 enabled = isAtLeastAndroid12
             )
         }
+        DriveSettingsGroup()
         SettingsGroup(title = stringResource(R.string.backup)) {
             SettingsEntry(
                 title = stringResource(R.string.backup_create),

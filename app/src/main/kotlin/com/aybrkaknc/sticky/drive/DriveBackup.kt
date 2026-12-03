@@ -1,0 +1,150 @@
+package com.aybrkaknc.sticky.drive
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import com.aybrkaknc.sticky.Database
+import com.aybrkaknc.sticky.backup.Backup
+import com.aybrkaknc.sticky.models.StickerPackWithStickers
+import com.aybrkaknc.sticky.stickers.BackupRepository
+import com.aybrkaknc.sticky.util.resolveStickerImage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+
+data class SyncState(
+    val running: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+    val failed: List<String> = emptyList()
+)
+
+data class RemotePack(val folder: DriveFile, val uuid: String, val name: String, val zipId: String?)
+
+/** Keeps every pack as a zip plus viewable PNGs in a visible `Sticky` folder of the user's Drive. */
+object DriveBackup {
+    private const val ROOT_NAME = "Sticky"
+    private const val KEY_PACK = "packUuid"
+    private const val KEY_KIND = "kind"
+    private const val KIND_ZIP = "zip"
+    private const val KIND_PNG_DIR = "png"
+    private const val ZIP_MIME = "application/zip"
+    private const val PNG_MIME = "image/png"
+    private const val AUTHOR = "sticky drive backup"
+    private const val UUID_PREFIX_LENGTH = 8
+
+    private val mutex = Mutex()
+    private val _state = MutableStateFlow(SyncState())
+    val state = _state.asStateFlow()
+
+    private fun syncPrefs(context: Context) = context.getSharedPreferences("drive_sync", Context.MODE_PRIVATE)
+
+    private fun signature(pack: StickerPackWithStickers) = "${pack.pack.imageDataVersion}:${pack.stickers.size}"
+
+    private suspend fun rootFolder(api: DriveApi, create: Boolean): DriveFile? =
+        api.findRootFolder(ROOT_NAME) ?: if (create) api.createFolder(ROOT_NAME, null) else null
+
+    /** Uploads every pack that changed since the last successful sync. Throws only for global failures. */
+    suspend fun syncAll(context: Context, token: String) = mutex.withLock {
+        val api = DriveApi(token)
+        val packs = withContext(Dispatchers.IO) { Database.getPacksBlocking() }
+        val root = rootFolder(api, create = true) ?: return@withLock
+        val remote = api.list(root.id).filter { it.isFolder }.associateBy { it.properties[KEY_PACK] }
+        val prefs = syncPrefs(context)
+
+        val pending = packs.filter {
+            remote[it.pack.uuid] == null || prefs.getString(it.pack.uuid, null) != signature(it)
+        }
+        val failed = mutableListOf<String>()
+        _state.value = SyncState(running = true, total = pending.size)
+        try {
+            pending.forEachIndexed { index, pack ->
+                try {
+                    syncPack(context, api, root.id, remote[pack.pack.uuid], pack)
+                    prefs.edit().putString(pack.pack.uuid, signature(pack)).apply()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    e.printStackTrace()
+                    failed += pack.pack.name
+                }
+                _state.value = SyncState(running = true, done = index + 1, total = pending.size, failed = failed.toList())
+            }
+        } finally {
+            _state.value = SyncState(done = pending.size - failed.size, total = pending.size, failed = failed.toList())
+        }
+        if (failed.isEmpty()) {
+            DrivePreferences.lastSync = System.currentTimeMillis()
+            DrivePreferences.lastError = ""
+        } else {
+            DrivePreferences.lastError = failed.joinToString()
+        }
+    }
+
+    private suspend fun syncPack(
+        context: Context,
+        api: DriveApi,
+        rootId: String,
+        existing: DriveFile?,
+        pack: StickerPackWithStickers
+    ) {
+        val folderName = "${pack.pack.name.safeName()} [${pack.pack.uuid.take(UUID_PREFIX_LENGTH)}]"
+        val folder = existing ?: api.createFolder(folderName, rootId, mapOf(KEY_PACK to pack.pack.uuid))
+        if (existing != null && existing.name != folderName) api.rename(existing.id, folderName)
+
+        val children = api.list(folder.id)
+        val zip = with(context) { BackupRepository.buildBackup(listOf(pack), AUTHOR) }
+        api.upload(
+            name = "${pack.pack.name.safeName()}.zip",
+            mime = ZIP_MIME,
+            bytes = zip,
+            parentId = folder.id,
+            existingId = children.firstOrNull { it.properties[KEY_KIND] == KIND_ZIP }?.id,
+            properties = mapOf(KEY_KIND to KIND_ZIP)
+        )
+
+        val pngDir = children.firstOrNull { it.properties[KEY_KIND] == KIND_PNG_DIR }
+            ?: api.createFolder("png", folder.id, mapOf(KEY_KIND to KIND_PNG_DIR))
+        val oldPngs = api.list(pngDir.id).associateBy { it.name }
+        val used = mutableSetOf<String>()
+        pack.stickers.forEachIndexed { index, sticker ->
+            val name = "%02d.png".format(index + 1)
+            used += name
+            val png = withContext(Dispatchers.IO) { context.resolveStickerImage(sticker.imageFileName).toPng() } ?: return@forEachIndexed
+            api.upload(name, PNG_MIME, png, pngDir.id, oldPngs[name]?.id)
+        }
+        oldPngs.filterKeys { it !in used }.values.forEach { api.trash(it.id) }
+    }
+
+    suspend fun listRemote(token: String): List<RemotePack> {
+        val api = DriveApi(token)
+        val root = rootFolder(api, create = false) ?: return emptyList()
+        return api.list(root.id).filter { it.isFolder }.mapNotNull { folder ->
+            val uuid = folder.properties[KEY_PACK] ?: return@mapNotNull null
+            val zip = api.list(folder.id).firstOrNull { it.properties[KEY_KIND] == KIND_ZIP }
+            RemotePack(folder, uuid, folder.name, zip?.id)
+        }.sortedBy { it.name.lowercase() }
+    }
+
+    /** Restores [remote] unless a pack with the same uuid is already on the device. Returns packs added. */
+    suspend fun restore(context: Context, token: String, remote: RemotePack): Int {
+        val zipId = remote.zipId ?: return 0
+        val bytes = DriveApi(token).download(zipId)
+        val snapshot = withContext(Dispatchers.IO) { Backup.restore(bytes.inputStream()) }
+        return with(context) { BackupRepository.importSnapshot(snapshot) }
+    }
+
+    suspend fun trashRemote(token: String, remote: RemotePack) = DriveApi(token).trash(remote.folder.id)
+
+    private fun String.safeName() = replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "pack" }
+
+    private fun java.io.File.toPng(): ByteArray? {
+        val bitmap = BitmapFactory.decodeFile(path) ?: return null
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+}

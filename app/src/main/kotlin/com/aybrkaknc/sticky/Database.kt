@@ -13,15 +13,31 @@ import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import com.aybrkaknc.sticky.models.Sticker
 import com.aybrkaknc.sticky.models.StickerPack
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
 
+/** Gives every existing pack a stable id, so cloud backups can recognise it later. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE StickerPack ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+        val ids = db.query("SELECT id FROM StickerPack").use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+        }
+        ids.forEach { id ->
+            db.execSQL("UPDATE StickerPack SET uuid = ? WHERE id = ?", arrayOf<Any>(UUID.randomUUID().toString(), id))
+        }
+    }
+}
+
 @Database(
     entities = [StickerPack::class, Sticker::class],
-    version = 1
+    version = 2
 )
 @TypeConverters(StringListTypeConverter::class)
 abstract class DatabaseCreator : RoomDatabase() {
@@ -41,7 +57,7 @@ interface DatabaseAccessor {
                 context = context.applicationContext,
                 klass = DatabaseCreator::class.java,
                 name = "database.db"
-            ).build()
+            ).addMigrations(MIGRATION_1_2).build()
             isInitialized = true
         }
     }
@@ -56,7 +72,7 @@ interface DatabaseAccessor {
 
     @Transaction
     @Query("SELECT * FROM StickerPack WHERE id = :id")
-    fun pack(id: Long): Flow<StickerPackWithStickers>
+    fun pack(id: Long): Flow<StickerPackWithStickers?>
 
     @Transaction
     @Query("SELECT * FROM StickerPack WHERE id = :id")

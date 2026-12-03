@@ -139,6 +139,28 @@ object StickerRepository {
         }.getOrNull()
     }
 
+    /** Restores a pack from already encoded WebP bytes, without re-compressing them. */
+    context(context: Context)
+    suspend fun restorePack(
+        pack: StickerPack,
+        trayBytes: ByteArray,
+        stickers: List<Pair<List<String>, ByteArray>>
+    ): StickerPack? = withContext(Dispatchers.IO) {
+        runCatching {
+            val trayName = "${randomString()}.webp"
+            context.resolveStickerImage(trayName).apply { parentFile?.mkdirs() }.writeBytes(trayBytes)
+            val packId = Database.insert(pack.copy(id = 0, trayImageFile = trayName))
+
+            stickers.forEach { (emojis, bytes) ->
+                val name = "${randomString()}.webp"
+                val file = context.resolveStickerImage(name)
+                file.writeBytes(bytes)
+                Database.insert(Sticker(packId = packId, imageFileName = name, emojis = emojis, size = file.length()))
+            }
+            pack.copy(id = packId, trayImageFile = trayName)
+        }.getOrNull()
+    }
+
     context(context: Context)
     fun deleteSticker(sticker: Sticker) = Database.transaction {
         incrementPackBySticker(sticker.id)
