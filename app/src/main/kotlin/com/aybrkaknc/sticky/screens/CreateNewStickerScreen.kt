@@ -1,318 +1,228 @@
 package com.aybrkaknc.sticky.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.aybrkaknc.sticky.util.navigateTo
-import kotlinx.coroutines.launch
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
 import com.aybrkaknc.sticky.destinations.StickerScreenDestination
-import com.aybrkaknc.sticky.stickers.StickerRepository
-import com.aybrkaknc.sticky.stickers.toSticker
-import com.aybrkaknc.sticky.ui.components.ColorSelector
-import com.aybrkaknc.sticky.ui.components.EmojiDisplay
-import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
-import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
-import com.aybrkaknc.sticky.ui.components.StickerPreview
-import com.aybrkaknc.sticky.ui.components.TopAppBarTitle
-import com.aybrkaknc.sticky.util.px
-import com.aybrkaknc.sticky.util.uriSaver
+import com.aybrkaknc.sticky.models.StickerPackWithStickers
+import com.aybrkaknc.sticky.screens.sticker.EditorBottomBar
+import com.aybrkaknc.sticky.screens.sticker.EditorCanvas
+import com.aybrkaknc.sticky.screens.sticker.EditorSheet
+import com.aybrkaknc.sticky.screens.sticker.EditorSheets
+import com.aybrkaknc.sticky.screens.sticker.EditorTopBar
+import com.aybrkaknc.sticky.screens.sticker.PreviewInfo
+import com.aybrkaknc.sticky.screens.sticker.Source
+import com.aybrkaknc.sticky.screens.sticker.StickerEditorViewModel
+import com.aybrkaknc.sticky.screens.sticker.Tool
+import com.aybrkaknc.sticky.screens.sticker.ToolBar
+import com.aybrkaknc.sticky.screens.sticker.ToolExtras
+import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
+import com.aybrkaknc.sticky.stickers.background.BackgroundModel
+import com.aybrkaknc.sticky.stickers.encodeWebp
+import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
+import com.aybrkaknc.sticky.util.findActivity
+import com.aybrkaknc.sticky.util.navigateTo
+import com.aybrkaknc.sticky.util.safeBack
+import com.ramcosta.composedestinations.annotation.Destination
+import com.ramcosta.composedestinations.annotation.RootGraph
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class)
+private const val MAX_STICKERS_PER_PACK = 30
+private const val PREVIEW_DELAY_MS = 120L
+
+/** The editor is a dark, image-first screen whatever the app theme is. */
+private val EditorColors = darkColorScheme(
+    primary = Color(0xFFA99DFA),
+    onPrimary = Color(0xFF15112B),
+    primaryContainer = Color(0xFF2A2650),
+    onPrimaryContainer = Color(0xFFE6E0FF),
+    tertiary = Color(0xFFE8A35C),
+    onTertiary = Color(0xFF1D1204),
+    background = Color.Black,
+    onBackground = Color(0xFFEDEDEF),
+    surface = Color(0xFF121214),
+    onSurface = Color(0xFFEDEDEF),
+    surfaceVariant = Color(0xFF2D2D31),
+    onSurfaceVariant = Color(0xFF9A9AA3),
+    surfaceContainerHigh = Color(0xFF1C1C1F),
+    outline = Color(0xFF4A4A50),
+    outlineVariant = Color(0xFF2D2D31)
+)
+
+@Suppress("ViewModelInjection", "LongMethod")
 @Destination<RootGraph>
 @Composable
 fun CreateNewStickerScreen(packId: Long) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val vm = viewModel<StickerEditorViewModel>()
 
     val pack by Database.pack(packId).collectAsState(initial = null)
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<EditorSheet?>(null) }
 
-    var imageUri by rememberSaveable(stateSaver = uriSaver) { mutableStateOf(null) }
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-        onResult = {
-            imageUri = it
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { vm.loadImage(context, uri) }
+    }
+    val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val reapplyBackground = {
+        if (BackgroundModel.isReady(context)) scope.launch {
+            if (!vm.removeBackground(context)) snackbar.showSnackbar(context.getString(R.string.error_background_failed))
+        } else vm.openTool(Tool.BACKGROUND)
+    }
+
+    LaunchedEffect(vm.source, vm.settings, vm.cutout, vm.cutoutVersion, vm.original) {
+        if (vm.source == null) {
+            vm.previewInfo = null
+            return@LaunchedEffect
+        }
+        delay(PREVIEW_DELAY_MS)
+        vm.previewInfo = withContext(Dispatchers.Default) {
+            vm.render()?.let { PreviewInfo(it, it.encodeWebp(STICKER_MAX_BYTES)) }
+        }
+    }
+
+    // The editor is always dark, so the system bar icons must be light on it.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
+    }
+
+    BackHandler(enabled = vm.tool != null) { vm.cancelTool() }
+    BackHandler(enabled = vm.tool == null && vm.source != null) { confirmDiscard = true }
+
+    if (confirmDiscard) ConfirmationDialog(
+        title = stringResource(R.string.discard_title),
+        question = stringResource(R.string.discard_question),
+        onDismiss = { confirmed ->
+            confirmDiscard = false
+            if (confirmed) navigator.safeBack()
         }
     )
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
-
-    val emojis = remember { mutableStateMapOf<Int, String>() }
-    var idx by rememberSaveable { mutableIntStateOf(0) }
-
-    var text by rememberSaveable { mutableStateOf("") }
-    var size by rememberSaveable { mutableFloatStateOf(24f) }
-    var stroke by rememberSaveable { mutableFloatStateOf(8f) }
-
-    var fillColor by remember { mutableStateOf(Color.White) }
-    var strokeColor by remember { mutableStateOf(Color.Black) }
-
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-
     pack?.let { actualPack ->
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { TopAppBarTitle(title = stringResource(R.string.new_sticker)) },
-                    navigationIcon = { NavigationAwareBack() }
-                )
-            },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-        ) { paddingValues ->
-            val scrollState = rememberScrollState()
-            var pastEmojiHeightPx by remember { mutableFloatStateOf(0f) }
+        val save = {
+            scope.launch { save(vm, actualPack, context, snackbar, { saving = it }, navigator::navigateTo) }
+            Unit
+        }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .defaultMinSize(minHeight = 160.dp)
-                    .verticalScroll(scrollState),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                PrimaryTabRow(selectedTabIndex = tab) {
-                    Tab(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        text = { Text(text = stringResource(R.string.image)) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.image),
-                                contentDescription = null
-                            )
-                        }
+        MaterialTheme(colorScheme = EditorColors, typography = MaterialTheme.typography) {
+            Scaffold(
+                containerColor = Color.Black,
+                topBar = {
+                    EditorTopBar(
+                        vm = vm,
+                        onBack = { if (vm.source == null) navigator.safeBack() else confirmDiscard = true },
+                        onOpenEdits = { sheet = EditorSheet.EDITS },
+                        onNewImage = pickImage
                     )
-                    Tab(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        text = { Text(text = stringResource(R.string.text)) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(id = R.drawable.text),
-                                contentDescription = null
-                            )
-                        }
-                    )
-                }
-
-                if (tab == 0) {
-                    GlideImage(
-                        model = imageUri,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(128.dp)
-                            .let { if (imageUri == null) it.background(Color.Black.copy(alpha = 0.5f)) else it }
-                            .padding(12.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ElevatedButton(onClick = {
-                        picker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    }) {
-                        Icon(imageVector = Icons.Filled.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(text = stringResource(R.string.choose_sticker))
+                },
+                snackbarHost = { SnackbarHost(hostState = snackbar) },
+                bottomBar = {
+                    if (vm.tool == null) EditorBottomBar(
+                        vm = vm,
+                        onOpenGrid = { sheet = EditorSheet.GRID },
+                        onOpenSave = { sheet = EditorSheet.SAVE }
+                    ) else Column {
+                        ToolExtras(vm, snackbar)
+                        ToolBar(vm)
                     }
-                } else {
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { text = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        label = { Text(text = stringResource(R.string.text)) }
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = stringResource(R.string.text_size),
-                        modifier = Modifier
-                            .align(Alignment.Start)
-                            .padding(start = 16.dp)
-                    )
-                    Slider(
-                        value = size,
-                        onValueChange = { size = it },
-                        valueRange = 2f..128f,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    Text(
-                        text = stringResource(R.string.contour_thickness),
-                        modifier = Modifier
-                            .align(Alignment.Start)
-                            .padding(start = 16.dp)
-                    )
-                    Slider(
-                        value = stroke,
-                        onValueChange = { stroke = it },
-                        valueRange = 0f..48f,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    ColorSelector(
-                        name = stringResource(R.string.text_color),
-                        color = fillColor,
-                        setColor = { fillColor = it },
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                    ColorSelector(
-                        name = stringResource(R.string.text_contour_color),
-                        color = strokeColor,
-                        setColor = { strokeColor = it },
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-
-                    StickerPreview(
-                        text = text,
-                        size = size,
-                        stroke = stroke,
-                        fillColor = fillColor.toArgb(),
-                        strokeColor = strokeColor.toArgb(),
-                        modifier = Modifier.size(512.px.toDp())
-                    )
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                EmojiDisplay(
-                    index = idx,
-                    setIndex = { idx = it },
-                    emojis = emojis,
-                    modifier = Modifier.onGloballyPositioned {
-                        pastEmojiHeightPx = it.positionInParent().y + it.size.height
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            val actualEmojis = emojis.values.toList()
-                            if (actualEmojis.firstOrNull().isNullOrBlank())
-                                return@launch snackbarHostState
-                                    .showSnackbar(context.getString(R.string.error_sticker_no_emojis))
-                                    .let { }
-
-                            val sticker = with(context) {
-                                val stickerImage =
-                                    if (tab == 0) imageUri?.toSticker()
-                                        ?: return@launch snackbarHostState
-                                            .showSnackbar(getString(R.string.error_sticker_no_image))
-                                            .let { }
-                                    else text.ifBlank { null }?.toSticker(
-                                        size = size,
-                                        stroke = stroke,
-                                        fillColor = fillColor.toArgb(),
-                                        strokeColor = strokeColor.toArgb()
-                                    ) ?: return@launch snackbarHostState
-                                        .showSnackbar(getString(R.string.error_sticker_no_text))
-                                        .let { }
-                                StickerRepository.insertSticker(
-                                    pack = actualPack.pack,
-                                    image = stickerImage,
-                                    emojis = actualEmojis
-                                ).also { stickerImage.recycle() }
-                            }
-                            if (sticker != null)
-                                navigator.navigateTo(StickerScreenDestination(stickerId = sticker.id)) {
-                                    popUpTo(StickerPackScreenDestination.route)
-                                }
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) { paddingValues ->
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize().padding(paddingValues)
                 ) {
-                    Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(text = stringResource(R.string.save))
+                    EditorCanvas(
+                        vm = vm,
+                        onPickImage = pickImage,
+                        onOpenSave = { sheet = EditorSheet.SAVE },
+                        onReapplyBackground = { reapplyBackground() }
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                StickerEmojiPicker(onPicked = {
-                    emojis[idx] = it
-                    idx = (idx + 1) % 3
-                })
             }
 
-            AnimatedVisibility(
-                visible = scrollState.value > pastEmojiHeightPx,
-                enter = slideInVertically(),
-                exit = fadeOut() + slideOutVertically()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(paddingValues)
-                        .padding(top = 8.dp)
-                ) {
-                    EmojiDisplay(index = idx, setIndex = { idx = it }, emojis = emojis)
+            EditorSheets(
+                vm = vm,
+                sheet = sheet,
+                packName = actualPack.pack.name,
+                packStickerCount = actualPack.stickers.size,
+                onDismiss = { sheet = null },
+                onSave = {
+                    sheet = null
+                    save()
                 }
+            )
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+private suspend fun save(
+    vm: StickerEditorViewModel,
+    pack: StickerPackWithStickers,
+    context: android.content.Context,
+    snackbar: SnackbarHostState,
+    setSaving: (Boolean) -> Unit,
+    openSticker: (com.ramcosta.composedestinations.spec.Direction, androidx.navigation.NavOptionsBuilder.() -> Unit) -> Unit
+) {
+    when {
+        vm.source == null -> snackbar.showSnackbar(context.getString(R.string.hint_choose_image))
+        vm.source == Source.TEXT && vm.settings.text.text.isBlank() -> {
+            vm.openTool(Tool.TEXT)
+            snackbar.showSnackbar(context.getString(R.string.hint_enter_text))
+        }
+
+        !vm.hasEmoji -> snackbar.showSnackbar(context.getString(R.string.hint_pick_emoji))
+        pack.stickers.size >= MAX_STICKERS_PER_PACK -> snackbar.showSnackbar(context.getString(R.string.error_pack_full))
+        else -> {
+            setSaving(true)
+            val sticker = vm.save(context, pack.pack)
+            setSaving(false)
+            if (sticker == null) snackbar.showSnackbar(context.getString(R.string.error_save_failed))
+            else openSticker(StickerScreenDestination(stickerId = sticker.id)) {
+                popUpTo(StickerPackScreenDestination.route)
             }
         }
     }

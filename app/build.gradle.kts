@@ -131,6 +131,8 @@ dependencies {
 
     implementation(libs.color.picker)
 
+    implementation(libs.litert)
+
     detektPlugins(libs.detekt.compose)
 
     testImplementation(libs.robolectric)

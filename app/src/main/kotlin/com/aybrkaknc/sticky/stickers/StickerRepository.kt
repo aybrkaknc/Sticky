@@ -38,6 +38,7 @@ private suspend fun RequestBuilder<Bitmap>.await(onCleared: () -> Unit): Bitmap?
 context(context: Context)
 suspend fun Bitmap.processAndWrite(
     file: File,
+    maxBytes: Long = STICKER_MAX_BYTES,
     processing: RequestBuilder<Bitmap>.() -> RequestBuilder<Bitmap>
 ) = withContext(Dispatchers.IO) {
     if (file.parentFile?.mkdirs() == true && file.exists()) return@withContext null
@@ -54,11 +55,7 @@ suspend fun Bitmap.processAndWrite(
             trayImageProcessed = null
         } ?: return@withContext null
 
-    val out = file.outputStream()
-    @Suppress("DEPRECATION") // I know what I'm doing, at least this one has better backwards compatibility
-    trayImageProcessed?.compress(Bitmap.CompressFormat.WEBP, 40, out)
-    out.flush()
-    out.close()
+    trayImageProcessed?.let { file.writeBytes(it.encodeWebp(maxBytes).bytes) }
 }
 
 object StickerRepository {
@@ -73,7 +70,7 @@ object StickerRepository {
         val fileName = "${randomString()}.webp"
 
         val pack = runCatching {
-            trayImage.processAndWrite(context.resolveStickerImage(fileName)) {
+            trayImage.processAndWrite(context.resolveStickerImage(fileName), TRAY_MAX_BYTES) {
                 override(96).centerCrop()
             }
 
@@ -96,7 +93,7 @@ object StickerRepository {
 
                 launch { context.resolveStickerImage(pack.trayImageFile).delete() }
 
-                trayImage.processAndWrite(context.resolveStickerImage(fileName)) {
+                trayImage.processAndWrite(context.resolveStickerImage(fileName), TRAY_MAX_BYTES) {
                     override(96).centerCrop()
                 }
                 update(

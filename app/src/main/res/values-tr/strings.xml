@@ -52,6 +52,113 @@
     <string name="language">Dil</string>
     <string name="language_system">Sistem</string>
 
+    <string name="remove_background">Arka planı kaldır</string>
+    <string name="model_download_failed">Model indirilemedi, bağlantını kontrol et</string>
+    <string name="error_background_failed">Arka plan kaldırılamadı</string>
+
+
+    <string name="step_crop">Kırp</string>
+    <string name="step_background">Arka plan</string>
+    <string name="step_emoji">Emoji</string>
+
+
+    <string name="hint_choose_image">İlerlemek için bir görsel seç</string>
+    <string name="hint_enter_text">İlerlemek için bir yazı yaz</string>
+    <string name="hint_pick_emoji">İlerlemek için en az bir emoji seç</string>
+    <string name="choose_from_gallery">Galeriden seç</string>
+
+    <string name="crop_mirror">Aynala</string>
+
+    <string name="model_not_downloaded">Model indirilmedi</string>
+    <string name="model_not_downloaded_help">Arka plan silmek için bir kez 88 MB indirmen gerekir. Sonra çevrimdışı çalışır.</string>
+    <string name="model_download">İndir</string>
+    <string name="model_downloading">İndiriliyor</string>
+    <string name="model_ready">Model hazır</string>
+    <string name="model_ready_help">Fotoğraftaki ana nesne korunur, gerisi silinir.</string>
+    <string name="bg_removed">Arka plan kaldırıldı</string>
+    <string name="removing_background">Arka plan kaldırılıyor…</string>
+    <string name="bg_removed_help">Kenarları fırçayla düzelt ya da baştan başla.</string>
+    <string name="bg_retry">Baştan başla</string>
+    <string name="brush_erase">Sil</string>
+    <string name="brush_restore">Geri getir</string>
+    <string name="brush_undo">Geri al</string>
+    <string name="brush_size">Fırça boyutu</string>
+
+    <string name="tool_outline">Kenarlık</string>
+    <string name="tool_shadow">Gölge</string>
+    <string name="tool_filter">Filtre</string>
+    <string name="outline_width">Kenarlık kalınlığı</string>
+    <string name="shadow_blur">Gölge yumuşaklığı</string>
+    <string name="shadow_opacity">Gölge koyuluğu</string>
+    <string name="filter_original">Orijinal</string>
+    <string name="filter_vivid">Canlı</string>
+    <string name="filter_faded">Soluk</string>
+    <string name="filter_mono">Siyah beyaz</string>
+
+    <string name="emoji_hint">Seçmek için kutuya dokun, silmek için çift dokun.</string>
+
+    <string name="error_save_failed">Çıkartma kaydedilemedi</string>
+
+    <string name="crop_zoom">Yakınlaştırma</string>
+    <string name="use_text">Yazıdan yap</string>
+    <string name="empty_title">Bir görsel seç</string>
+    <string name="empty_help">Galeriden bir fotoğraf al ya da yazıdan çıkartma yap.</string>
+    <string name="chip_size">512 × 512 · %1$d KB / 100 KB</string>
+    <string name="chip_quality"> · K%1$d</string>
+    <string name="chip_emoji_pick">Emoji seç</string>
+    <string name="chip_compare">Basılı tut: önce</string>
+    <string name="bg_stale">Arka plan geçersiz oldu</string>
+    <string name="bg_reapply">Yeniden uygula</string>
+    <string name="discard_title">Bu çıkartma silinsin mi?</string>
+    <string name="discard_question">Yaptığın değişiklikler kaybolacak.</string>
+    <string name="undo">Geri al</string>
+    <string name="redo">Yinele</string>
+    <string name="error_pack_full">Paket dolu (30 çıkartma)</string>
+
+    <string name="tab_looks">GÖRÜNÜMLER</string>
+    <string name="tab_tools">ARAÇLAR</string>
+    <string name="tab_save">KAYDET</string>
+    <string name="tab_tools_title">Araçlar</string>
+    <string name="tab_save_title">Kaydet</string>
+    <string name="look_classic">Klasik</string>
+    <string name="look_neon">Neon</string>
+    <string name="look_mono">Mono</string>
+    <string name="look_faded">Soluk</string>
+    <string name="look_plain">Düz</string>
+
+    <string name="param_rotate">Döndür</string>
+    <string name="param_brush_mode">Fırça modu</string>
+    <string name="outline_color">Kenarlık rengi</string>
+    <string name="filter_type">Tür</string>
+    <string name="on">Açık</string>
+    <string name="off">Kapalı</string>
+    <string name="color_white">Beyaz</string>
+    <string name="color_black">Siyah</string>
+    <string name="color_yellow">Sarı</string>
+    <string name="color_pink">Pembe</string>
+    <string name="color_purple">Mor</string>
+    <string name="color_red">Kırmızı</string>
+    <string name="color_green">Yeşil</string>
+    <string name="color_blue">Mavi</string>
+
+    <string name="back">Geri</string>
+    <string name="apply">Uygula</string>
+    <string name="params">Parametreler</string>
+    <string name="more">Diğer</string>
+    <string name="compare">Orijinali görmek için basılı tut</string>
+    <string name="edits">Düzenlemeler</string>
+    <string name="edits_help">Yeniden ayarlamak için dokun ya da düzenlemeyi kaldır. Sıra sabittir.</string>
+    <string name="edits_empty">Henüz düzenleme yok. Araçlar sekmesinden başla.</string>
+    <string name="menu_new_image">Yeni görsel aç</string>
+    <string name="menu_reset">Tüm düzenlemeleri sıfırla</string>
+    <string name="gesture_hint">Değer için sağa sola, parametre için yukarı aşağı sürükle</string>
+    <string name="add_to_pack">Pakete ekle</string>
+    <string name="check_size">Boyut %1$d × %2$d px</string>
+    <string name="check_file">Dosya boyutu %1$d KB</string>
+    <string name="check_file_limit">Sınır 100 KB</string>
+    <string name="check_pack">Paket: %1$s</string>
+    <string name="pack_count">%1$d / 30 çıkartma</string>
+
     <string name="appearance">Görünüm</string>
     <string name="dynamic_theme">Dinamik tema</string>
     <string name="dynamic_theme_description">Duvar kâğıdına göre dinamik bir uygulama teması kullanır. Android 12 veya üzeri gerekir.</string>

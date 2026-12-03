@@ -90,16 +90,21 @@ fun Uri.toSticker(
     val bitmap = useAsInput("image/*") { BitmapFactory.decodeStream(it) }
         ?: return null
 
-    return createSticker(width, aspect) {
-        val matrix = Matrix()
-        matrix.setRectToRect(
-            /* src = */ RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
-            /* dst = */ RectF(0f, 0f, this.width.toFloat(), height.toFloat()),
-            /* stf = */ Matrix.ScaleToFit.CENTER
-        )
-        save()
-        concat(matrix)
-        drawBitmap(bitmap, 0f, 0f, null)
-        restore()
-    }.also { bitmap.recycle() }
+    return bitmap.fitIntoSticker(width, aspect).also { bitmap.recycle() }
+}
+
+fun Bitmap.fitIntoSticker(
+    width: Int = 512,
+    aspect: Float = 1.0f
+): Bitmap = createSticker(width, aspect) {
+    val matrix = Matrix()
+    matrix.setRectToRect(
+        /* src = */ RectF(0f, 0f, this@fitIntoSticker.width.toFloat(), this@fitIntoSticker.height.toFloat()),
+        /* dst = */ RectF(0f, 0f, this.width.toFloat(), height.toFloat()),
+        /* stf = */ Matrix.ScaleToFit.CENTER
+    )
+    save()
+    concat(matrix)
+    drawBitmap(this@fitIntoSticker, 0f, 0f, null)
+    restore()
 }

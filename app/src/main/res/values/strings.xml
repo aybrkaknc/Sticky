@@ -54,6 +54,113 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_turkish" translatable="false">Türkçe</string>
 
+    <string name="remove_background">Remove background</string>
+    <string name="model_download_failed">The model could not be downloaded, check your connection</string>
+    <string name="error_background_failed">The background could not be removed</string>
+
+
+    <string name="step_crop">Crop</string>
+    <string name="step_background">Background</string>
+    <string name="step_emoji">Emoji</string>
+
+
+    <string name="hint_choose_image">Choose an image to continue</string>
+    <string name="hint_enter_text">Write some text to continue</string>
+    <string name="hint_pick_emoji">Pick at least one emoji to continue</string>
+    <string name="choose_from_gallery">Choose from gallery</string>
+
+    <string name="crop_mirror">Mirror</string>
+
+    <string name="model_not_downloaded">Model not downloaded</string>
+    <string name="model_not_downloaded_help">Removing backgrounds needs a one-time 88 MB download. After that it works offline.</string>
+    <string name="model_download">Download</string>
+    <string name="model_downloading">Downloading</string>
+    <string name="model_ready">Model ready</string>
+    <string name="model_ready_help">The main subject of the photo is kept, the rest is removed.</string>
+    <string name="bg_removed">Background removed</string>
+    <string name="removing_background">Removing background…</string>
+    <string name="bg_removed_help">Fix the edges with the brush, or start over.</string>
+    <string name="bg_retry">Start over</string>
+    <string name="brush_erase">Erase</string>
+    <string name="brush_restore">Restore</string>
+    <string name="brush_undo">Undo</string>
+    <string name="brush_size">Brush size</string>
+
+    <string name="tool_outline">Outline</string>
+    <string name="tool_shadow">Shadow</string>
+    <string name="tool_filter">Filter</string>
+    <string name="outline_width">Outline width</string>
+    <string name="shadow_blur">Shadow softness</string>
+    <string name="shadow_opacity">Shadow darkness</string>
+    <string name="filter_original">Original</string>
+    <string name="filter_vivid">Vivid</string>
+    <string name="filter_faded">Faded</string>
+    <string name="filter_mono">Black and white</string>
+
+    <string name="emoji_hint">Tap a box to choose it, double-tap to clear it.</string>
+
+    <string name="error_save_failed">The sticker could not be saved</string>
+
+    <string name="crop_zoom">Zoom</string>
+    <string name="use_text">Make from text</string>
+    <string name="empty_title">Choose an image</string>
+    <string name="empty_help">Pick a photo from your gallery or make a sticker from text.</string>
+    <string name="chip_size">512 × 512 · %1$d KB / 100 KB</string>
+    <string name="chip_quality"> · Q%1$d</string>
+    <string name="chip_emoji_pick">Pick emoji</string>
+    <string name="chip_compare">Hold to compare</string>
+    <string name="bg_stale">Background no longer fits</string>
+    <string name="bg_reapply">Apply again</string>
+    <string name="discard_title">Discard this sticker?</string>
+    <string name="discard_question">Your changes will be lost.</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="error_pack_full">The pack is full (30 stickers)</string>
+
+    <string name="tab_looks">LOOKS</string>
+    <string name="tab_tools">TOOLS</string>
+    <string name="tab_save">SAVE</string>
+    <string name="tab_tools_title">Tools</string>
+    <string name="tab_save_title">Save</string>
+    <string name="look_classic">Classic</string>
+    <string name="look_neon">Neon</string>
+    <string name="look_mono">Mono</string>
+    <string name="look_faded">Faded</string>
+    <string name="look_plain">Plain</string>
+
+    <string name="param_rotate">Rotate</string>
+    <string name="param_brush_mode">Brush mode</string>
+    <string name="outline_color">Outline color</string>
+    <string name="filter_type">Type</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="color_white">White</string>
+    <string name="color_black">Black</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_red">Red</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+
+    <string name="back">Back</string>
+    <string name="apply">Apply</string>
+    <string name="params">Parameters</string>
+    <string name="more">More</string>
+    <string name="compare">Hold to see the original</string>
+    <string name="edits">Edits</string>
+    <string name="edits_help">Tap to adjust again, or remove an edit. The order is fixed.</string>
+    <string name="edits_empty">No edits yet. Start from the Tools tab.</string>
+    <string name="menu_new_image">Open new image</string>
+    <string name="menu_reset">Reset all edits</string>
+    <string name="gesture_hint">Drag left or right to change the value, up or down to change the parameter</string>
+    <string name="add_to_pack">Add to pack</string>
+    <string name="check_size">Size %1$d × %2$d px</string>
+    <string name="check_file">File size %1$d KB</string>
+    <string name="check_file_limit">Limit 100 KB</string>
+    <string name="check_pack">Pack: %1$s</string>
+    <string name="pack_count">%1$d / 30 stickers</string>
+
     <string name="appearance">Appearance</string>
     <string name="dynamic_theme">Dynamic theme</string>
     <string name="dynamic_theme_description">Uses a dynamic app theme based on your background. Requires Android 12 or later.</string>
