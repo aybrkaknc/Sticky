@@ -9,11 +9,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.CreateNewPackScreenDestination
+import com.aybrkaknc.sticky.destinations.EditPackScreenDestination
 import com.aybrkaknc.sticky.destinations.SettingsScreenDestination
 import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
 import com.aybrkaknc.sticky.stickers.StickerRepository
@@ -36,6 +42,7 @@ import com.aybrkaknc.sticky.util.navigateTo
 fun HomeScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val packs by StickerRepository.packs.collectAsState()
+    var menuPack by remember { mutableStateOf<Long?>(null) }
 
     Scaffold(
         topBar = {
@@ -70,10 +77,22 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(packs, key = { it.pack.id }) {
-                    PackCard(
-                        pack = it,
-                        onClick = { navigator.navigateTo(StickerPackScreenDestination(packId = it.pack.id)) }
-                    )
+                    Box {
+                        PackCard(
+                            pack = it,
+                            onClick = { navigator.navigateTo(StickerPackScreenDestination(packId = it.pack.id)) },
+                            onLongClick = { menuPack = it.pack.id }
+                        )
+                        DropdownMenu(expanded = menuPack == it.pack.id, onDismissRequest = { menuPack = null }) {
+                            DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.pack_edit_menu)) },
+                                onClick = {
+                                    menuPack = null
+                                    navigator.navigateTo(EditPackScreenDestination(packId = it.pack.id))
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }

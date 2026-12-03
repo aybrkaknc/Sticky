@@ -1,6 +1,5 @@
 package com.aybrkaknc.sticky.screens
 
-import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -64,6 +61,7 @@ import com.aybrkaknc.sticky.ui.components.AppBarAction
 import com.aybrkaknc.sticky.ui.components.BottomActionBar
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
+import com.aybrkaknc.sticky.ui.components.StickyCard
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.findActivity
 import com.aybrkaknc.sticky.util.navigateTo
@@ -217,55 +215,27 @@ fun StickerPackScreen(packId: Long) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                GlideImage(
-                                    model = context.resolveStickerImage(actualPack.pack.trayImageFile),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-                                )
-                                Column {
-                                    Text(text = actualPack.pack.publisher, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        text = Formatter.formatShortFileSize(context, actualPack.totalSize),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
                 items(actualPack.stickers, key = { it.id }) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .combinedClickable(
-                                onLongClick = { menuSticker = it.id },
-                                onClick = {
-                                    if (selecting) {
-                                        if (it.id in selected) selected -= it.id else selected += it.id
-                                        if (selected.isEmpty()) selecting = false
-                                    } else
-                                        navigator.navigateTo(StickerScreenDestination(stickerId = it.id))
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
+                    StickyCard(
+                        onClick = {
+                            if (selecting) {
+                                if (it.id in selected) selected -= it.id else selected += it.id
+                                if (selected.isEmpty()) selecting = false
+                            } else
+                                navigator.navigateTo(StickerScreenDestination(stickerId = it.id))
+                        },
+                        onLongClick = { menuSticker = it.id },
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        contentModifier = Modifier.fillMaxSize(),
+                        shadow = 3.dp,
+                        borderWidth = 2.dp,
+                        fill = Color.Black,
+                        shadowColor = Color.Black
                     ) {
                         GlideImage(
                             model = context.resolveStickerImage(it.imageFileName),
                             contentDescription = null,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().padding(8.dp)
                         )
                         if (it.id in selected) Box(
                             modifier = Modifier

@@ -1,0 +1,81 @@
+package com.aybrkaknc.sticky.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.drawBehind
+
+private val SHADOW = 5.dp
+private val BORDER = 3.dp
+
+/**
+ * Hard-edged button with a black offset shadow. Pressing it moves the button onto its shadow.
+ * [secondary] uses the surface color instead of the amber primary.
+ */
+@Composable
+fun StickyButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    secondary: Boolean = false
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sink = !enabled || pressed
+    val fill = if (secondary) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primary
+    val ink = if (secondary) MaterialTheme.colorScheme.onSurface else Color.Black
+    val step = with(LocalDensity.current) { SHADOW.toPx() }
+
+    Box(modifier = modifier.padding(end = SHADOW, bottom = SHADOW)) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = contentModifier
+                .fillMaxWidth()
+                .offset(x = if (pressed) SHADOW else 0.dp, y = if (pressed) SHADOW else 0.dp)
+                .let { if (sink) it else it.drawBehind { drawShadow(step) } }
+                .background(fill)
+                .border(BORDER, if (secondary) ink else Color.Black)
+                .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = text.uppercase(),
+                modifier = Modifier.clearAndSetSemantics { this[SemanticsProperties.Text] = listOf(AnnotatedString(text)) },
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, letterSpacing = 2.sp),
+                color = ink,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawShadow(step: Float) {
+    drawRect(Color.Black, topLeft = Offset(step, step), size = size)
+}

@@ -42,6 +42,7 @@ import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
+import com.aybrkaknc.sticky.ui.components.StickyButton
 
 enum class EditorSheet { GRID, EDITS, SAVE }
 
@@ -218,9 +219,12 @@ private fun SaveSheet(
         )
     }
 
-    Button(enabled = vm.hasEmoji, onClick = onSave, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text(text = stringResource(R.string.add_to_pack))
-    }
+    StickyButton(
+        text = stringResource(R.string.add_to_pack),
+        enabled = vm.hasEmoji,
+        onClick = onSave,
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
+    )
     Spacer(modifier = Modifier.height(12.dp))
     StickerEmojiPicker(onPicked = { picked ->
         if (vm.settings.emojis.size < MAX_EMOJIS && picked !in vm.settings.emojis) {

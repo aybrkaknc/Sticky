@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.background.BackgroundModel
+import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.stickers.decorate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -434,12 +435,12 @@ private fun BackgroundCard(vm: StickerEditorViewModel, snackbar: SnackbarHostSta
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(onClick = {
+                    StickyButton(text = stringResource(R.string.model_download), onClick = {
                         scope.launch {
                             if (vm.downloadModel(context)) modelReady = true
                             else snackbar.showSnackbar(context.getString(R.string.model_download_failed))
                         }
-                    }) { Text(text = stringResource(R.string.model_download)) }
+                    })
                 }
 
                 vm.validCutout == null -> {
@@ -452,16 +453,18 @@ private fun BackgroundCard(vm: StickerEditorViewModel, snackbar: SnackbarHostSta
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(enabled = !running, onClick = {
-                        scope.launch {
-                            running = true
-                            val ok = vm.removeBackground(context)
-                            running = false
-                            if (!ok) snackbar.showSnackbar(context.getString(R.string.error_background_failed))
+                    StickyButton(
+                        text = stringResource(if (vm.backgroundStale) R.string.bg_reapply else R.string.remove_background),
+                        enabled = !running,
+                        onClick = {
+                            scope.launch {
+                                running = true
+                                val ok = vm.removeBackground(context)
+                                running = false
+                                if (!ok) snackbar.showSnackbar(context.getString(R.string.error_background_failed))
+                            }
                         }
-                    }) {
-                        Text(text = stringResource(if (vm.backgroundStale) R.string.bg_reapply else R.string.remove_background))
-                    }
+                    )
                 }
 
                 else -> {

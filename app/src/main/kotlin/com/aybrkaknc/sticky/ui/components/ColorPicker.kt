@@ -62,9 +62,7 @@ fun ColorPickerDialog(
         }
     },
     confirmButton = {
-        Button(onClick = { onDismiss() }) {
-            Text(text = stringResource(R.string.ok_button))
-        }
+        StickyButton(text = stringResource(R.string.ok_button), onClick = { onDismiss() })
     }
 )
 

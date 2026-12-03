@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
+import com.aybrkaknc.sticky.ui.components.StickyButton
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
@@ -203,7 +204,7 @@ private fun EmptyCanvas(onPickImage: () -> Unit, onText: () -> Unit) = Column(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    Button(onClick = onPickImage) { Text(text = stringResource(R.string.choose_from_gallery)) }
+    StickyButton(text = stringResource(R.string.choose_from_gallery), onClick = onPickImage)
     TextButton(onClick = onText) { Text(text = stringResource(R.string.use_text)) }
     Box(modifier = Modifier.weight(1f))
 }

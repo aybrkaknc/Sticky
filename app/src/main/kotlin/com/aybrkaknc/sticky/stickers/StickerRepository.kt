@@ -2,6 +2,7 @@ package com.aybrkaknc.sticky.stickers
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestBuilder
@@ -23,6 +24,15 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Duration.Companion.minutes
 
+private const val TRAY_SIZE = 96
+
+/** Centers the bitmap on a transparent square so a non-square icon is never cropped. */
+private fun Bitmap.centerOnSquare(size: Int): Bitmap {
+    val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    Canvas(out).drawBitmap(this, (size - width) / 2f, (size - height) / 2f, null)
+    return out
+}
+
 private suspend fun RequestBuilder<Bitmap>.await(onCleared: () -> Unit): Bitmap? =
     withTimeout(1.minutes) {
         suspendCoroutine { continuation ->
@@ -39,6 +49,7 @@ context(context: Context)
 suspend fun Bitmap.processAndWrite(
     file: File,
     maxBytes: Long = STICKER_MAX_BYTES,
+    square: Int = 0,
     processing: RequestBuilder<Bitmap>.() -> RequestBuilder<Bitmap>
 ) = withContext(Dispatchers.IO) {
     if (file.parentFile?.mkdirs() == true && file.exists()) return@withContext null
@@ -55,7 +66,10 @@ suspend fun Bitmap.processAndWrite(
             trayImageProcessed = null
         } ?: return@withContext null
 
-    trayImageProcessed?.let { file.writeBytes(it.encodeWebp(maxBytes).bytes) }
+    trayImageProcessed?.let { processed ->
+        val out = if (square > 0) processed.centerOnSquare(square) else processed
+        file.writeBytes(out.encodeWebp(maxBytes).bytes)
+    }
 }
 
 object StickerRepository {
@@ -70,8 +84,8 @@ object StickerRepository {
         val fileName = "${randomString()}.webp"
 
         val pack = runCatching {
-            trayImage.processAndWrite(context.resolveStickerImage(fileName), TRAY_MAX_BYTES) {
-                override(96).centerCrop()
+            trayImage.processAndWrite(context.resolveStickerImage(fileName), TRAY_MAX_BYTES, square = TRAY_SIZE) {
+                override(TRAY_SIZE).fitCenter()
             }
 
             StickerPack(
@@ -93,8 +107,8 @@ object StickerRepository {
 
                 launch { context.resolveStickerImage(pack.trayImageFile).delete() }
 
-                trayImage.processAndWrite(context.resolveStickerImage(fileName), TRAY_MAX_BYTES) {
-                    override(96).centerCrop()
+                trayImage.processAndWrite(context.resolveStickerImage(fileName), TRAY_MAX_BYTES, square = TRAY_SIZE) {
+                    override(TRAY_SIZE).fitCenter()
                 }
                 update(
                     pack.copy(
