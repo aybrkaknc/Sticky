@@ -42,6 +42,11 @@ Sticky'de analiz aracı ve reklam yoktur. Ağ yalnızca arka plan kaldırma mode
 
 [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
 
+## Emeği geçenler
+
+- [aybrkaknc](https://github.com/aybrkaknc): Sticky'nin yazarı ve geliştiricisi.
+- [25huizengek1](https://github.com/25huizengek1): bu uygulamanın çatallandığı özgün snpack projesinin yazarı.
+
 ## Lisans
 
 Bu projenin kaynak kodu GNU GPLv3 lisansı altındadır, bir kopyası `LICENSE` dosyasındadır.

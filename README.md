@@ -42,6 +42,11 @@ Sticky has no analytics and no ads. The only network use is downloading the back
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+- [aybrkaknc](https://github.com/aybrkaknc): author and maintainer of Sticky.
+- [25huizengek1](https://github.com/25huizengek1): author of the original snpack project this app is forked from.
+
 ## License
 
 The source code of this project is licensed under the GNU GPLv3 licence, a copy is available in `LICENSE`.
