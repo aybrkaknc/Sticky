@@ -1,14 +1,47 @@
 # Sticky
 
-An ad-free WhatsApp sticker maker.
+[English](README.md) | [Türkçe](README.tr.md)
+
+A free, open-source, ad-free WhatsApp sticker maker for Android. Forked from [snpack](https://github.com/25huizengek1/snpack).
 
 ## Features
 
-- Create stickers of images or text and import them in WhatsApp.
+- Single-screen, dark editor in the style of Snapseed: tool strip, looks, undo/redo, hold to compare with the original.
+- **On-device background removal** (U-2-Net, LiteRT). The model is downloaded once on demand, so the app stays small. Images never leave your phone.
+- Crop, rotate and mirror, brush to fix the cutout, text, outline, shadow and filters.
+- Stickers are fitted to WhatsApp limits automatically: 512x512 WebP, at most 100 KB, 1 to 3 emojis, 3 to 30 stickers per pack.
+- English and Turkish, with a per-app language setting.
+- No ads, no tracking, no account.
 
----
+## Planned
+
+- AI image generation with your own API keys (stored in the Android Keystore).
+- Backup to a visible folder in your Google Drive.
+- Cloud background removal option.
+
+## Install
+
+Download the latest APK from the [Releases](https://github.com/aybrkaknc/sticky/releases) page. The app is not distributed through any store.
+
+## Build
+
+Requirements: JDK 21, Android SDK 37.
+
+```
+./gradlew assembleDebug
+./gradlew testDebugUnitTest detekt
+```
+
+Release builds read the signing key from the environment variables `SIGNING_KEYSTORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`.
+
+## Privacy
+
+Sticky has no analytics and no ads. The only network use is downloading the background removal model. Your images stay on your device.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-The source code of this project is licenced under the GNU GPLv3 licence, a copy is available
-in `LICENSE`.
+The source code of this project is licensed under the GNU GPLv3 licence, a copy is available in `LICENSE`.

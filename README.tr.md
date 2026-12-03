@@ -1,0 +1,47 @@
+# Sticky
+
+[English](README.md) | [Türkçe](README.tr.md)
+
+Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıcı. [snpack](https://github.com/25huizengek1/snpack) projesinden çatallandı.
+
+## Özellikler
+
+- Snapseed tarzı, tek ekranlı, koyu editör: araç şeridi, görünümler, geri al/yinele, orijinalle karşılaştırmak için basılı tutma.
+- **Cihaz üzerinde arka plan kaldırma** (U-2-Net, LiteRT). Model ilk kullanımda bir kez indirilir, böylece uygulama küçük kalır. Görseller telefondan çıkmaz.
+- Kırpma, döndürme, aynalama, kesimi düzeltmek için fırça, yazı, kenarlık, gölge ve filtreler.
+- Çıkartmalar WhatsApp sınırlarına otomatik uydurulur: 512x512 WebP, en fazla 100 KB, 1 ila 3 emoji, pakette 3 ila 30 çıkartma.
+- İngilizce ve Türkçe, uygulama bazlı dil ayarıyla.
+- Reklam yok, takip yok, hesap yok.
+
+## Planlananlar
+
+- Kendi API anahtarlarınla yapay zekâ ile görsel üretme (anahtarlar Android Keystore'da saklanır).
+- Google Drive'ında görünür bir klasöre yedekleme.
+- Bulutta arka plan kaldırma seçeneği.
+
+## Kurulum
+
+Son APK'yı [Releases](https://github.com/aybrkaknc/sticky/releases) sayfasından indir. Uygulama hiçbir mağazada dağıtılmaz.
+
+## Derleme
+
+Gereksinimler: JDK 21, Android SDK 37.
+
+```
+./gradlew assembleDebug
+./gradlew testDebugUnitTest detekt
+```
+
+Sürüm derlemeleri imzalama anahtarını `SIGNING_KEYSTORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` ve `SIGNING_KEY_PASSWORD` ortam değişkenlerinden okur.
+
+## Gizlilik
+
+Sticky'de analiz aracı ve reklam yoktur. Ağ yalnızca arka plan kaldırma modelini indirmek için kullanılır. Görsellerin cihazında kalır.
+
+## Katkıda bulunma
+
+[CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
+
+## Lisans
+
+Bu projenin kaynak kodu GNU GPLv3 lisansı altındadır, bir kopyası `LICENSE` dosyasındadır.
