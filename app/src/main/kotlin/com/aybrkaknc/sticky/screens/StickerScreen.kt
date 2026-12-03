@@ -1,20 +1,22 @@
 package com.aybrkaknc.sticky.screens
 
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,22 +29,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.StickerRepository
-import com.aybrkaknc.sticky.ui.components.AppBarAction
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
-import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
-import com.aybrkaknc.sticky.ui.components.TopAppBarTitle
+import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import com.aybrkaknc.sticky.util.safeBack
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.ramcosta.composedestinations.annotation.Destination
+import com.ramcosta.composedestinations.annotation.RootGraph
 
-@OptIn(ExperimentalGlideComposeApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalGlideComposeApi::class)
 @Destination<RootGraph>
 @Composable
 fun StickerScreen(stickerId: Long) {
@@ -50,65 +50,81 @@ fun StickerScreen(stickerId: Long) {
     val navigator = LocalNavigator.current
 
     val sticker by Database.sticker(id = stickerId).collectAsState(initial = null)
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete) ConfirmationDialog(
+        title = stringResource(R.string.delete_confirmation_title),
+        question = pluralStringResource(id = R.plurals.delete_confirmation_description, count = 1),
+        confirmButton = stringResource(R.string.delete),
+        icon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = null) },
+        onDismiss = { confirmed ->
+            confirmDelete = false
+            if (confirmed) with(context) {
+                sticker?.let { StickerRepository.deleteSticker(it) }
+                navigator.safeBack()
+            }
+        }
+    )
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { TopAppBarTitle(title = "Sticker") },
-                navigationIcon = { NavigationAwareBack() },
-                actions = {
-                    var opened by remember { mutableStateOf(false) }
-
-                    if (opened) ConfirmationDialog(
-                        title = stringResource(R.string.delete_confirmation_title),
-                        question = pluralStringResource(
-                            id = R.plurals.delete_confirmation_description,
-                            count = 1
-                        ),
-                        confirmButton = stringResource(R.string.delete),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = null
-                            )
-                        },
-                        onDismiss = { confirmed ->
-                            if (confirmed) with(context) {
-                                sticker?.let { StickerRepository.deleteSticker(it) }
-                                navigator.safeBack()
-                            }
-                            opened = false
+            StickyTopBar(
+                title = stringResource(R.string.sticker),
+                overflow = { close ->
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(R.string.delete)) },
+                        onClick = {
+                            close()
+                            confirmDelete = true
                         }
-                    )
-
-                    AppBarAction(
-                        onClick = { opened = true },
-                        icon = Icons.Filled.Delete
                     )
                 }
             )
         }
     ) { paddingValues ->
         Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
             sticker?.let { actualSticker ->
-                GlideImage(
-                    model = context.resolveStickerImage(actualSticker.imageFileName),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxWidth(0.75f)
-                        .aspectRatio(1f)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(text = Formatter.formatShortFileSize(context, actualSticker.size))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    GlideImage(
+                        model = context.resolveStickerImage(actualSticker.imageFileName),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(24.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoRow(
+                            label = stringResource(R.string.sticker_size),
+                            value = Formatter.formatShortFileSize(context, actualSticker.size)
+                        )
+                        InfoRow(label = stringResource(R.string.sticker_emojis), value = actualSticker.emojis.joinToString(" "))
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.SpaceBetween,
+    modifier = Modifier.fillMaxWidth()
+) {
+    Text(text = label, style = MaterialTheme.typography.bodyMedium)
+    Text(text = value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

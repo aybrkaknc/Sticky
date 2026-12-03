@@ -243,6 +243,12 @@ class StickerEditorViewModel : ViewModel() {
         original = bitmap
     }
 
+    /** Opens an existing sticker (already 512 px) as the source; saving adds it to the pack as a new sticker. */
+    fun loadSticker(bitmap: Bitmap) {
+        reset(Source.IMAGE)
+        original = bitmap
+    }
+
     fun startText() {
         reset(Source.TEXT)
     }

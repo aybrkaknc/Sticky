@@ -1,37 +1,25 @@
 package com.aybrkaknc.sticky.screens
 
-import android.text.format.Formatter
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.aybrkaknc.sticky.util.navigateTo
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.CreateNewPackScreenDestination
@@ -39,21 +27,20 @@ import com.aybrkaknc.sticky.destinations.SettingsScreenDestination
 import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
 import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.ui.components.AppBarAction
-import com.aybrkaknc.sticky.ui.components.TopAppBarTitle
-import com.aybrkaknc.sticky.util.resolveStickerImage
+import com.aybrkaknc.sticky.ui.components.BottomActionBar
+import com.aybrkaknc.sticky.ui.components.PackCard
+import com.aybrkaknc.sticky.ui.components.StickyTopBar
+import com.aybrkaknc.sticky.util.navigateTo
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class)
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
-    val context = LocalContext.current
-
     val packs by StickerRepository.packs.collectAsState()
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { TopAppBarTitle(title = stringResource(R.string.app_label)) },
+            StickyTopBar(
+                title = stringResource(R.string.app_label),
                 actions = {
                     AppBarAction(
                         onClick = { navigator.navigateTo(SettingsScreenDestination) },
@@ -63,51 +50,29 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 }
             )
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { navigator.navigateTo(CreateNewPackScreenDestination) },
-                icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = null) },
-                text = { Text(text = stringResource(R.string.new_pack)) },
-                modifier = Modifier.testTag("homeFab")
+        bottomBar = {
+            BottomActionBar(
+                primaryLabel = stringResource(R.string.new_pack),
+                onPrimary = { navigator.navigateTo(CreateNewPackScreenDestination) },
+                primaryModifier = Modifier.testTag("homeFab")
             )
         },
         modifier = modifier
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
-                items(packs) {
-                    ListItem(
-                        leadingContent = {
-                            GlideImage(
-                                model = context.resolveStickerImage(it.pack.trayImageFile),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(CircleShape)
-                                    .padding(12.dp)
-                            )
-                        },
-                        headlineContent = { Text(text = it.pack.name) },
-                        supportingContent = {
-                            Text(
-                                text = stringResource(
-                                    R.string.format_sticker_count,
-                                    it.stickers.size
-                                )
-                            )
-                        },
-                        trailingContent = {
-                            Text(text = Formatter.formatShortFileSize(context, it.totalSize))
-                        },
-                        modifier = Modifier.clickable {
-                            navigator.navigateTo(
-                                StickerPackScreenDestination(packId = it.pack.id)
-                            )
-                        }
+        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            if (packs.isEmpty()) Text(
+                text = stringResource(R.string.home_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.Center).padding(32.dp)
+            ) else LazyColumn(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(packs, key = { it.pack.id }) {
+                    PackCard(
+                        pack = it,
+                        onClick = { navigator.navigateTo(StickerPackScreenDestination(packId = it.pack.id)) }
                     )
                 }
             }

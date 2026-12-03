@@ -3,11 +3,11 @@ package com.aybrkaknc.sticky.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,25 +20,18 @@ import com.aybrkaknc.sticky.stickers.BackupRepository
 import com.aybrkaknc.sticky.stickers.BackupRepository.backup
 import com.aybrkaknc.sticky.stickers.BackupRepository.restore
 import com.aybrkaknc.sticky.ui.components.EnumSelectorSettingsEntry
-import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
 import com.aybrkaknc.sticky.ui.components.SettingsEntry
 import com.aybrkaknc.sticky.ui.components.SettingsGroup
 import com.aybrkaknc.sticky.ui.components.SwitchSettingsEntry
-import com.aybrkaknc.sticky.ui.components.TopAppBarTitle
+import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.LanguageManager
 import com.aybrkaknc.sticky.util.findActivity
 import com.aybrkaknc.sticky.util.isAtLeastAndroid12
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Destination<RootGraph>
 @Composable
 fun SettingsScreen() = Scaffold(
-    topBar = {
-        TopAppBar(
-            title = { TopAppBarTitle(title = stringResource(R.string.settings)) },
-            navigationIcon = { NavigationAwareBack() }
-        )
-    }
+    topBar = { StickyTopBar(title = stringResource(R.string.settings)) }
 ) { paddingValues ->
     val context = LocalContext.current
 
@@ -70,6 +63,7 @@ fun SettingsScreen() = Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
+            .verticalScroll(rememberScrollState())
     ) {
         SettingsGroup(title = stringResource(R.string.language)) {
             EnumSelectorSettingsEntry(

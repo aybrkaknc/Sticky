@@ -201,4 +201,15 @@
     <string name="drive_delete">Drive\'dan sil</string>
     <string name="drive_signin_failed">Google girişi yapılamadı.</string>
     <string name="drive_reauthorize">Erişim süresi doldu. Google Drive\'a yeniden bağlan.</string>
+    <string name="home_empty">Henüz paket yok. Çıkartma yapmaya başlamak için ilk paketini oluştur.</string>
+    <string name="pack_edit_menu">Paketi düzenle</string>
+    <string name="pack_delete_menu">Paketi sil</string>
+    <string name="pack_add_to_whatsapp">WhatsApp\'a ekle</string>
+    <string name="sticker">Çıkartma</string>
+    <string name="sticker_size">Boyut</string>
+    <string name="sticker_emojis">Emojiler</string>
+    <string name="pack_count_label">%1$d / %2$d</string>
+    <string name="sticker_select">Seç</string>
+    <string name="sticker_share">Paylaş</string>
+    <string name="sticker_edit">Düzenle</string>
 </resources>

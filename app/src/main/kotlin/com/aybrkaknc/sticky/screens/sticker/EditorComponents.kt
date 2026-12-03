@@ -64,6 +64,7 @@ private val CheckerLight = Color(0xFF171719)
 /** Sweeping light band over a dimmed canvas, shown while the background is being removed. */
 @Composable
 fun ScanOverlay(modifier: Modifier = Modifier) {
+    val scanColor = MaterialTheme.colorScheme.primary
     val transition = rememberInfiniteTransition(label = "scan")
     val position by transition.animateFloat(
         initialValue = 0f,
@@ -85,7 +86,7 @@ fun ScanOverlay(modifier: Modifier = Modifier) {
             val center = size.height * position
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, ScanColor.copy(alpha = 0.45f * pulse), Color.Transparent),
+                    colors = listOf(Color.Transparent, scanColor.copy(alpha = 0.45f * pulse), Color.Transparent),
                     startY = center - band,
                     endY = center + band
                 ),
@@ -93,7 +94,7 @@ fun ScanOverlay(modifier: Modifier = Modifier) {
                 size = Size(size.width, band * 2)
             )
             drawLine(
-                color = ScanColor.copy(alpha = pulse),
+                color = scanColor.copy(alpha = pulse),
                 start = Offset(0f, center),
                 end = Offset(size.width, center),
                 strokeWidth = 2.dp.toPx()
@@ -108,8 +109,6 @@ fun ScanOverlay(modifier: Modifier = Modifier) {
         )
     }
 }
-
-private val ScanColor = Color(0xFF7DD3FC)
 
 /** [version] must change whenever the bitmap pixels are edited in place. */
 @Composable

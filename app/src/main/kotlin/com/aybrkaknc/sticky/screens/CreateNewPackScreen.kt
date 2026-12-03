@@ -6,31 +6,24 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,25 +33,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.bumptech.glide.integration.compose.GlideImage
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.aybrkaknc.sticky.util.navigateTo
-import kotlinx.coroutines.launch
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.NavRootDestination
 import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
 import com.aybrkaknc.sticky.stickers.StickerRepository
-import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
-import com.aybrkaknc.sticky.ui.components.TopAppBarTitle
+import com.aybrkaknc.sticky.ui.components.BottomActionBar
+import com.aybrkaknc.sticky.ui.components.StickyTopBar
+import com.aybrkaknc.sticky.util.navigateTo
 import com.aybrkaknc.sticky.util.uriSaver
 import com.aybrkaknc.sticky.util.useAsInput
+import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
+import com.bumptech.glide.integration.compose.GlideImage
+import com.ramcosta.composedestinations.annotation.Destination
+import com.ramcosta.composedestinations.annotation.RootGraph
+import kotlinx.coroutines.launch
 
 @Destination<RootGraph>
 @Composable
@@ -92,7 +85,8 @@ fun CreateNewPackScreen() {
     )
 }
 
-@OptIn(ExperimentalGlideComposeApi::class, ExperimentalMaterial3Api::class)
+@Suppress("LongParameterList")
+@OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun PackEditorScreen(
     title: String,
@@ -112,68 +106,14 @@ fun PackEditorScreen(
         onResult = { setImageUri(it) }
     )
     val coroutineScope = rememberCoroutineScope()
+    val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { TopAppBarTitle(title = title) },
-                navigationIcon = { NavigationAwareBack() }
-            )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        modifier = modifier
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { setName(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                singleLine = true,
-                maxLines = 1,
-                placeholder = { Text(text = stringResource(R.string.pack_name_placeholder)) },
-                label = { Text(text = stringResource(R.string.name)) }
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            OutlinedTextField(
-                value = publisher,
-                onValueChange = { setPublisher(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                singleLine = true,
-                maxLines = 1,
-                label = { Text(text = stringResource(R.string.publisher)) }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(
-                    space = 4.dp,
-                    alignment = Alignment.CenterHorizontally
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ElevatedButton(
-                    onClick = {
-                        picker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    }
-                ) {
-                    Icon(imageVector = Icons.Filled.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(text = stringResource(R.string.choose_icon))
-                }
-                Button(onClick = {
+        topBar = { StickyTopBar(title = title) },
+        bottomBar = {
+            BottomActionBar(
+                primaryLabel = stringResource(R.string.save),
+                onPrimary = {
                     coroutineScope.launch {
                         if (name.isBlank() || publisher.isBlank()) return@launch snackbarHostState
                             .showSnackbar(context.getString(R.string.error_pack_empty_field))
@@ -184,22 +124,54 @@ fun PackEditorScreen(
 
                         with(context) { onSave() }
                     }
-                }) {
-                    Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(text = stringResource(R.string.save))
                 }
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        modifier = modifier
+    ) { paddingValues ->
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(vertical = 8.dp)
+                    .size(112.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .clip(RoundedCornerShape(24.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+                    .clickable(onClick = pickImage)
+            ) {
+                if (imageUri == null) Text(
+                    text = stringResource(R.string.choose_icon),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                ) else GlideImage(model = imageUri, contentDescription = null, modifier = Modifier.fillMaxSize())
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            GlideImage(
-                model = imageUri,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(128.dp)
-                    .let { if (imageUri == null) it.background(Color.Black.copy(alpha = 0.8f)) else it }
-                    .padding(12.dp)
-                    .align(Alignment.CenterHorizontally)
+            OutlinedTextField(
+                value = name,
+                onValueChange = { setName(it) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                maxLines = 1,
+                placeholder = { Text(text = stringResource(R.string.pack_name_placeholder)) },
+                label = { Text(text = stringResource(R.string.name)) }
+            )
+
+            OutlinedTextField(
+                value = publisher,
+                onValueChange = { setPublisher(it) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                maxLines = 1,
+                label = { Text(text = stringResource(R.string.publisher)) }
             )
         }
     }

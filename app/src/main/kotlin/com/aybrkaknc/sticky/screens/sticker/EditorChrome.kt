@@ -75,14 +75,14 @@ fun EditorTopBar(
     onOpenEdits: () -> Unit,
     onNewImage: () -> Unit,
     modifier: Modifier = Modifier
-) = Surface(color = MaterialTheme.colorScheme.surface, modifier = modifier.statusBarsPadding()) {
+) = Surface(color = MaterialTheme.colorScheme.surface, modifier = modifier) {
     var menuOpen by remember { mutableStateOf(false) }
     val tool = vm.tool
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)
+        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         if (tool != null) {
             Text(

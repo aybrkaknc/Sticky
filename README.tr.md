@@ -11,12 +11,11 @@ Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıc
 - Kırpma, döndürme, aynalama, kesimi düzeltmek için fırça, yazı, kenarlık, gölge ve filtreler.
 - Çıkartmalar WhatsApp sınırlarına otomatik uydurulur: 512x512 WebP, en fazla 100 KB, 1 ila 3 emoji, pakette 3 ila 30 çıkartma.
 - İngilizce ve Türkçe, uygulama bazlı dil ayarıyla.
-- Reklam yok, takip yok, hesap yok.
+- **Google Drive yedeği**: tüm paketler Drive'ında görünür bir `Sticky` klasörüne yedeklenir, isteğe bağlı günlük otomatik yedek.
+- Reklam yok, takip yok, hesap zorunlu değil.
 
 ## Planlananlar
 
-- Kendi API anahtarlarınla yapay zekâ ile görsel üretme (anahtarlar Android Keystore'da saklanır).
-- Google Drive'ında görünür bir klasöre yedekleme.
 - Bulutta arka plan kaldırma seçeneği.
 
 ## Kurulum
@@ -36,7 +35,7 @@ Sürüm derlemeleri imzalama anahtarını `SIGNING_KEYSTORE_FILE`, `SIGNING_STOR
 
 ## Gizlilik
 
-Sticky'de analiz aracı ve reklam yoktur. Ağ yalnızca arka plan kaldırma modelini indirmek için kullanılır. Görsellerin cihazında kalır.
+Sticky'de analiz aracı ve reklam yoktur. Ağ kullanımı isteğe bağlıdır ve her zaman senin başlattığın işlemlerdir: arka plan kaldırma modelini indirme, kendi Google Drive'ına yedekleme.
 
 ## Katkıda bulunma
 

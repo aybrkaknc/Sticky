@@ -203,4 +203,15 @@
     <string name="drive_delete">Delete from Drive</string>
     <string name="drive_signin_failed">Could not sign in to Google.</string>
     <string name="drive_reauthorize">Access expired. Connect Google Drive again.</string>
+    <string name="home_empty">No packs yet. Create your first pack to start making stickers.</string>
+    <string name="pack_edit_menu">Edit pack</string>
+    <string name="pack_delete_menu">Delete pack</string>
+    <string name="pack_add_to_whatsapp">Add to WhatsApp</string>
+    <string name="sticker">Sticker</string>
+    <string name="sticker_size">Size</string>
+    <string name="sticker_emojis">Emojis</string>
+    <string name="pack_count_label">%1$d / %2$d</string>
+    <string name="sticker_select">Select</string>
+    <string name="sticker_share">Share</string>
+    <string name="sticker_edit">Edit</string>
 </resources>

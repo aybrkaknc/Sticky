@@ -11,12 +11,11 @@ A free, open-source, ad-free WhatsApp sticker maker for Android. Forked from [sn
 - Crop, rotate and mirror, brush to fix the cutout, text, outline, shadow and filters.
 - Stickers are fitted to WhatsApp limits automatically: 512x512 WebP, at most 100 KB, 1 to 3 emojis, 3 to 30 stickers per pack.
 - English and Turkish, with a per-app language setting.
-- No ads, no tracking, no account.
+- **Google Drive backup** of every pack into a visible `Sticky` folder, with optional daily automatic backup.
+- No ads, no tracking, no account required.
 
 ## Planned
 
-- AI image generation with your own API keys (stored in the Android Keystore).
-- Backup to a visible folder in your Google Drive.
 - Cloud background removal option.
 
 ## Install
@@ -36,7 +35,7 @@ Release builds read the signing key from the environment variables `SIGNING_KEYS
 
 ## Privacy
 
-Sticky has no analytics and no ads. The only network use is downloading the background removal model. Your images stay on your device.
+Sticky has no analytics and no ads. Network use is optional and always started by you: downloading the background removal model, backing up to your own Google Drive.
 
 ## Contributing
 

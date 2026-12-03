@@ -56,6 +56,8 @@ import com.aybrkaknc.sticky.util.navigateTo
 import com.aybrkaknc.sticky.util.safeBack
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
+import android.graphics.BitmapFactory
+import com.aybrkaknc.sticky.util.resolveStickerImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,12 +68,12 @@ private const val PREVIEW_DELAY_MS = 120L
 
 /** The editor is a dark, image-first screen whatever the app theme is. */
 private val EditorColors = darkColorScheme(
-    primary = Color(0xFFA99DFA),
-    onPrimary = Color(0xFF15112B),
-    primaryContainer = Color(0xFF2A2650),
-    onPrimaryContainer = Color(0xFFE6E0FF),
-    tertiary = Color(0xFFE8A35C),
-    onTertiary = Color(0xFF1D1204),
+    primary = Color(0xFFFFB872),
+    onPrimary = Color(0xFF4A2800),
+    primaryContainer = Color(0xFF6A3C00),
+    onPrimaryContainer = Color(0xFFFFDCBE),
+    tertiary = Color(0xFFFFB782),
+    onTertiary = Color(0xFF4F2500),
     background = Color.Black,
     onBackground = Color(0xFFEDEDEF),
     surface = Color(0xFF121214),
@@ -86,7 +88,7 @@ private val EditorColors = darkColorScheme(
 @Suppress("ViewModelInjection", "LongMethod")
 @Destination<RootGraph>
 @Composable
-fun CreateNewStickerScreen(packId: Long) {
+fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val vm = viewModel<StickerEditorViewModel>()
@@ -106,6 +108,13 @@ fun CreateNewStickerScreen(packId: Long) {
         if (BackgroundModel.isReady(context)) scope.launch {
             if (!vm.removeBackground(context)) snackbar.showSnackbar(context.getString(R.string.error_background_failed))
         } else vm.openTool(Tool.BACKGROUND)
+    }
+
+    LaunchedEffect(sourceFile) {
+        if (sourceFile != null && vm.source == null) {
+            withContext(Dispatchers.IO) { BitmapFactory.decodeFile(context.resolveStickerImage(sourceFile).path) }
+                ?.let { vm.loadSticker(it) }
+        }
     }
 
     LaunchedEffect(vm.source, vm.settings, vm.cutout, vm.cutoutVersion, vm.original) {
