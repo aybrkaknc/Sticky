@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Color
 import androidx.annotation.StringRes
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.stickers.Decoration
 import com.aybrkaknc.sticky.stickers.StickerFilter
 import com.aybrkaknc.sticky.stickers.hasShadow
 import kotlin.math.roundToInt
@@ -24,8 +25,16 @@ private val FilterNames = mapOf(
     StickerFilter.ORIGINAL to R.string.filter_original,
     StickerFilter.VIVID to R.string.filter_vivid,
     StickerFilter.FADED to R.string.filter_faded,
-    StickerFilter.MONO to R.string.filter_mono
+    StickerFilter.MONO to R.string.filter_mono,
+    StickerFilter.WARM to R.string.filter_warm,
+    StickerFilter.COOL to R.string.filter_cool,
+    StickerFilter.SEPIA to R.string.filter_sepia,
+    StickerFilter.RETRO to R.string.filter_retro,
+    StickerFilter.NOIR to R.string.filter_noir,
+    StickerFilter.POP to R.string.filter_pop
 )
+
+internal fun filterName(filter: StickerFilter) = FilterNames.getValue(filter)
 
 enum class ParamKind { NUMBER, COLOR, CHOICE }
 
@@ -41,7 +50,9 @@ class ToolParam(
     val format: (Context, Float) -> String,
     /** Set for color params: the exact color, which may be a custom one outside [Palette]. */
     val readColor: ((StickerEditorViewModel) -> Int)? = null,
-    val writeColor: ((StickerEditorViewModel, Int) -> Unit)? = null
+    val writeColor: ((StickerEditorViewModel, Int) -> Unit)? = null,
+    /** Set for sliders that have a neutral value; a double tap on the label puts the slider back there. */
+    val resetTo: Float? = null
 )
 
 private fun number(
@@ -50,8 +61,9 @@ private fun number(
     step: Float = 1f,
     read: (StickerEditorViewModel) -> Float,
     write: (StickerEditorViewModel, Float) -> Unit,
-    format: (Context, Float) -> String = { _, v -> v.roundToInt().toString() }
-) = ToolParam(label, range, step, ParamKind.NUMBER, read, write, format)
+    format: (Context, Float) -> String = { _, v -> v.roundToInt().toString() },
+    resetTo: Float? = null
+) = ToolParam(label, range, step, ParamKind.NUMBER, read, write, format, resetTo = resetTo)
 
 private fun color(
     @StringRes label: Int,
@@ -69,43 +81,24 @@ private fun color(
     writeColor = { vm, value -> vm.change(live = true) { write(it, value) } }
 )
 
-private fun toggle(
-    @StringRes label: Int,
-    read: (StickerEditorViewModel) -> Boolean,
-    write: (StickerEditorViewModel, Boolean) -> Unit,
-    @StringRes on: Int = R.string.on,
-    @StringRes off: Int = R.string.off
-) = ToolParam(
-    label = label,
-    range = 0f..1f,
-    step = 1f,
-    kind = ParamKind.CHOICE,
-    read = { if (read(it)) 1f else 0f },
-    write = { vm, v -> write(vm, v >= 0.5f) },
-    format = { context, v -> context.getString(if (v >= 0.5f) on else off) }
-)
-
 private fun cropParams() = listOf(
+    number(
+        label = R.string.crop_angle,
+        range = -45f..45f,
+        step = 0.5f,
+        read = { it.settings.crop.angle },
+        write = { vm, v -> vm.change(live = true) { it.copy(crop = it.crop.copy(angle = v)) } },
+        format = { _, v -> "%.1f°".format(v) },
+        resetTo = 0f
+    ),
     number(
         label = R.string.crop_zoom,
         range = 0.3f..4f,
         step = 0.05f,
         read = { it.settings.crop.multiplier },
         write = { vm, v -> vm.change(live = true) { it.copy(crop = it.crop.copy(multiplier = v)) } },
-        format = { _, v -> "%.2f×".format(v) }
-    ),
-    number(
-        label = R.string.param_rotate,
-        range = -180f..180f,
-        step = 5f,
-        read = { it.settings.crop.rotation.toFloat() },
-        write = { vm, v -> vm.change(live = true) { it.copy(crop = it.crop.copy(rotation = v.roundToInt())) } },
-        format = { _, v -> "${v.roundToInt()}°" }
-    ),
-    toggle(
-        label = R.string.crop_mirror,
-        read = { it.settings.crop.mirror },
-        write = { vm, v -> vm.change(live = true) { it.copy(crop = it.crop.copy(mirror = v)) } }
+        format = { _, v -> "%.2f×".format(v) },
+        resetTo = 1f
     )
 )
 
@@ -225,35 +218,34 @@ private fun shadowParams() = listOf(
     )
 )
 
+/** One Adjust slider: a whole number kept in [Decoration]; sliders that go below zero show a sign and reset to zero. */
+private fun adjust(
+    @StringRes label: Int,
+    range: ClosedFloatingPointRange<Float> = -100f..100f,
+    read: (Decoration) -> Int,
+    write: (Decoration, Int) -> Decoration
+) = number(
+    label = label,
+    range = range,
+    step = 5f,
+    read = { read(it.settings.decoration).toFloat() },
+    write = { vm, v -> vm.change(live = true) { it.copy(decoration = write(it.decoration, v.roundToInt())) } },
+    format = { _, v -> if (range.start < 0f && v.roundToInt() > 0) "+${v.roundToInt()}" else v.roundToInt().toString() },
+    resetTo = 0f
+)
+
 private fun adjustParams() = listOf(
-    number(
-        label = R.string.adjust_brightness,
-        range = -100f..100f,
-        step = 5f,
-        read = { it.settings.decoration.brightness.toFloat() },
-        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(brightness = v.roundToInt())) } }
-    ),
-    number(
-        label = R.string.adjust_contrast,
-        range = -100f..100f,
-        step = 5f,
-        read = { it.settings.decoration.contrast.toFloat() },
-        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(contrast = v.roundToInt())) } }
-    ),
-    number(
-        label = R.string.adjust_saturation,
-        range = -100f..100f,
-        step = 5f,
-        read = { it.settings.decoration.saturation.toFloat() },
-        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(saturation = v.roundToInt())) } }
-    ),
-    number(
-        label = R.string.adjust_warmth,
-        range = -100f..100f,
-        step = 5f,
-        read = { it.settings.decoration.warmth.toFloat() },
-        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(warmth = v.roundToInt())) } }
-    )
+    adjust(R.string.adjust_exposure, read = { it.exposure }, write = { d, v -> d.copy(exposure = v) }),
+    adjust(R.string.adjust_brightness, read = { it.brightness }, write = { d, v -> d.copy(brightness = v) }),
+    adjust(R.string.adjust_contrast, read = { it.contrast }, write = { d, v -> d.copy(contrast = v) }),
+    adjust(R.string.adjust_highlights, read = { it.highlights }, write = { d, v -> d.copy(highlights = v) }),
+    adjust(R.string.adjust_shadows, read = { it.shadows }, write = { d, v -> d.copy(shadows = v) }),
+    adjust(R.string.adjust_saturation, read = { it.saturation }, write = { d, v -> d.copy(saturation = v) }),
+    adjust(R.string.adjust_warmth, read = { it.warmth }, write = { d, v -> d.copy(warmth = v) }),
+    adjust(R.string.adjust_tint, read = { it.tint }, write = { d, v -> d.copy(tint = v) }),
+    adjust(R.string.adjust_fade, range = 0f..100f, read = { it.fade }, write = { d, v -> d.copy(fade = v) }),
+    adjust(R.string.adjust_sharpness, range = 0f..100f, read = { it.sharpness }, write = { d, v -> d.copy(sharpness = v) }),
+    adjust(R.string.adjust_vignette, range = 0f..100f, read = { it.vignette }, write = { d, v -> d.copy(vignette = v) })
 )
 
 private fun filterParams() = listOf(
@@ -264,9 +256,21 @@ private fun filterParams() = listOf(
         kind = ParamKind.CHOICE,
         read = { it.settings.decoration.filter.ordinal.toFloat() },
         write = { vm, v ->
-            vm.change(live = true) { it.copy(decoration = it.decoration.copy(filter = StickerFilter.entries[v.roundToInt()])) }
+            val picked = StickerFilter.entries[v.roundToInt()]
+            // A different look starts at full strength; picking the same one again keeps the strength.
+            vm.change(live = true) {
+                if (it.decoration.filter == picked) it else it.copy(decoration = it.decoration.copy(filter = picked, filterStrength = 100))
+            }
         },
         format = { context, v -> context.getString(FilterNames.getValue(StickerFilter.entries[v.roundToInt()])) }
+    ),
+    number(
+        label = R.string.filter_strength,
+        range = 0f..100f,
+        step = 5f,
+        read = { it.settings.decoration.filterStrength.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(filterStrength = v.roundToInt())) } },
+        format = { _, v -> "${v.roundToInt()}%" }
     )
 )
 

@@ -11,14 +11,14 @@ const val CROP_OUTPUT_SIZE = 1024
 
 /** Draws [bitmap] as seen through the unit crop frame, scaled to a square of [out] pixels. */
 fun Canvas.drawCropped(bitmap: Bitmap, crop: CropState, out: Float, paint: Paint?) {
-    val quarterTurn = crop.rotation % 180 != 0
+    val quarterTurn = crop.turns % 2 != 0
     val w = if (quarterTurn) bitmap.height else bitmap.width
     val h = if (quarterTurn) bitmap.width else bitmap.height
     val fit = min(1f / w, 1f / h) * crop.multiplier * out
 
     save()
     translate(out / 2f + crop.offsetX * out, out / 2f + crop.offsetY * out)
-    rotate(crop.rotation.toFloat())
+    rotate(crop.rotation)
     if (crop.mirror) scale(-1f, 1f)
     scale(fit, fit)
     drawBitmap(bitmap, -bitmap.width / 2f, -bitmap.height / 2f, paint)

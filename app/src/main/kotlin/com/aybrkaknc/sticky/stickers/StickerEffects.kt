@@ -18,37 +18,61 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 
 const val STICKER_SIZE = 512
 private const val OUTLINE_STEPS = 36
+private const val FADE_LIFT = 0.25f
 
-enum class StickerFilter(val saturation: Float, val brightness: Float) {
-    ORIGINAL(1f, 0f),
-    VIVID(1.5f, 0f),
-    FADED(0.55f, 22f),
-    MONO(0f, 0f);
-
-    fun colorFilter() = ColorMatrixColorFilter(
-        ColorMatrix().apply {
-            setSaturation(saturation)
-            if (brightness != 0f) postConcat(
-                ColorMatrix(
-                    floatArrayOf(
-                        1f, 0f, 0f, 0f, brightness,
-                        0f, 1f, 0f, 0f, brightness,
-                        0f, 0f, 1f, 0f, brightness,
-                        0f, 0f, 0f, 1f, 0f
-                    )
-                )
+/** Colour looks for the picture. Each one is a single colour matrix, so [Decoration.filterStrength] can fade it in. */
+enum class StickerFilter(private val build: () -> ColorMatrix) {
+    ORIGINAL({ ColorMatrix() }),
+    VIVID({ saturated(1.5f) }),
+    FADED({ saturated(0.55f).apply { postConcat(channelMatrix(1f, 1f, 1f, 22f, 22f, 22f)) } }),
+    MONO({ saturated(0f) }),
+    WARM({ channelMatrix(1.08f, 1.02f, 0.9f, 10f, 0f, -10f) }),
+    COOL({ channelMatrix(0.9f, 1f, 1.1f, -8f, 0f, 10f) }),
+    SEPIA({
+        ColorMatrix(
+            floatArrayOf(
+                0.393f, 0.769f, 0.189f, 0f, 0f,
+                0.349f, 0.686f, 0.168f, 0f, 0f,
+                0.272f, 0.534f, 0.131f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
             )
-        }
-    )
+        )
+    }),
+    RETRO({ saturated(0.75f).apply { postConcat(channelMatrix(1.05f, 1f, 0.9f, 18f, 8f, -4f)) } }),
+    NOIR({ saturated(0f).apply { postConcat(contrast(1.35f)) } }),
+    POP({ saturated(1.35f).apply { postConcat(contrast(1.2f)) } });
+
+    /** The look at [strength] percent: a blend between "no change" and the full matrix. */
+    fun matrix(strength: Int): ColorMatrix {
+        val full = build().array
+        val mix = strength.coerceIn(0, 100) / 100f
+        val identity = ColorMatrix().array
+        return ColorMatrix(FloatArray(full.size) { identity[it] + (full[it] - identity[it]) * mix })
+    }
 }
+
+private fun saturated(value: Float) = ColorMatrix().apply { setSaturation(value) }
+
+private fun channelMatrix(r: Float, g: Float, b: Float, rShift: Float, gShift: Float, bShift: Float) = ColorMatrix(
+    floatArrayOf(
+        r, 0f, 0f, 0f, rShift,
+        0f, g, 0f, 0f, gShift,
+        0f, 0f, b, 0f, bShift,
+        0f, 0f, 0f, 1f, 0f
+    )
+)
+
+private fun contrast(scale: Float) = channelMatrix(scale, scale, scale, 128f * (1f - scale), 128f * (1f - scale), 128f * (1f - scale))
 
 /** Everything the Decorate step can change. Widths are in pixels of the 512 px sticker. */
 data class Decoration(
     val filter: StickerFilter = StickerFilter.ORIGINAL,
+    val filterStrength: Int = 100,
     val outlineWidth: Float = 0f,
     val outlineColor: Int = Color.WHITE,
     val outlineInside: Boolean = false,
@@ -61,6 +85,13 @@ data class Decoration(
     val contrast: Int = 0,
     val saturation: Int = 0,
     val warmth: Int = 0,
+    val exposure: Int = 0,
+    val highlights: Int = 0,
+    val shadows: Int = 0,
+    val tint: Int = 0,
+    val fade: Int = 0,
+    val sharpness: Int = 0,
+    val vignette: Int = 0,
     val text: String = "",
     val textSize: Float = 48f,
     val textStroke: Float = 10f,
@@ -70,14 +101,32 @@ data class Decoration(
     val textX: Float = 0f,
     val textY: Float = 30f
 ) {
-    val adjusted get() = brightness != 0 || contrast != 0 || saturation != 0 || warmth != 0
+    val adjusted get() = brightness != 0 || contrast != 0 || saturation != 0 || warmth != 0 || exposure != 0 ||
+        highlights != 0 || shadows != 0 || tint != 0 || fade != 0 || sharpness != 0 || vignette != 0
+
+    /** The same decoration with every Adjust slider back at zero. */
+    fun withoutAdjustments() = copy(
+        brightness = 0, contrast = 0, saturation = 0, warmth = 0, exposure = 0,
+        highlights = 0, shadows = 0, tint = 0, fade = 0, sharpness = 0, vignette = 0
+    )
 
     /** The chosen [filter] followed by the manual adjustments, as one color matrix. */
     fun colorFilter(): ColorMatrixColorFilter {
-        val matrix = ColorMatrix().apply { setSaturation(filter.saturation * (1f + saturation / 100f).coerceAtLeast(0f)) }
+        val matrix = filter.matrix(filterStrength)
+        matrix.postConcat(ColorMatrix().apply { setSaturation((1f + saturation / 100f).coerceAtLeast(0f)) })
+        // Exposure is a gain in stops; the tint pushes green against magenta; fade lifts the blacks.
+        val gain = 2f.pow(exposure / 100f)
+        val magenta = tint / 100f
+        val lift = fade / 100f * FADE_LIFT
+        matrix.postConcat(
+            channelMatrix(
+                gain * (1f + magenta * 0.1f) * (1f - lift), gain * (1f - magenta * 0.2f) * (1f - lift), gain * (1f + magenta * 0.1f) * (1f - lift),
+                lift * 255f, lift * 255f, lift * 255f
+            )
+        )
         val scale = 1f + contrast / 100f
-        val shift = 128f * (1f - scale) + filter.brightness + brightness * 1.28f
-        val warm = warmth / 400f
+        val shift = 128f * (1f - scale) + brightness * 1.28f
+        val warm = warmth / 600f
         matrix.postConcat(
             ColorMatrix(
                 floatArrayOf(
@@ -144,6 +193,9 @@ fun Bitmap.decorate(decoration: Decoration): Bitmap {
             colorFilter = decoration.colorFilter()
         }
     )
+    subject.toneMapped(decoration.highlights, decoration.shadows)
+    subject.sharpened(decoration.sharpness)
+    subject.vignetted(dst, decoration.vignette)
 
     val body = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
     val bodyCanvas = Canvas(body)

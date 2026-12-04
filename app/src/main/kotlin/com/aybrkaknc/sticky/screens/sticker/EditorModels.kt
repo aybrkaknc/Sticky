@@ -22,7 +22,6 @@ enum class Tool(@StringRes val label: Int, @DrawableRes val icon: Int) {
     ADJUST(R.string.tool_adjust, R.drawable.ic_tune)
 }
 
-enum class MainTab { LOOKS, TOOLS }
 
 /** What the background tool is doing: nothing yet, picking with taps, or fixing the edges with the brush. */
 enum class BgMode { NONE, SMART, BRUSH }
@@ -42,9 +41,6 @@ val Looks = listOf(
             shadowBlur = 10, shadowOffsetY = 5, shadowOpacity = 60
         )
     ),
-    Look(R.string.look_mono, Decoration(filter = StickerFilter.MONO, outlineWidth = 4f, outlineColor = Color.BLACK)),
-    Look(R.string.look_faded, Decoration(filter = StickerFilter.FADED, shadowBlur = 3, shadowOffsetY = 2, shadowOpacity = 30)),
-    Look(R.string.look_plain, Decoration())
 )
 
 /**
@@ -55,7 +51,10 @@ data class CropState(
     val multiplier: Float = 1f,
     val offsetX: Float = 0f,
     val offsetY: Float = 0f,
-    val rotation: Int = 0,
+    /** Quarter turns, 0 to 3; the fine angle below is added on top. */
+    val turns: Int = 0,
+    /** Fine straightening angle in degrees, about -45 to 45. */
+    val angle: Float = 0f,
     val mirror: Boolean = false,
     /** The crop rectangle inside the frame, as fractions of it. The whole frame by default. */
     val left: Float = 0f,
@@ -64,7 +63,10 @@ data class CropState(
     val bottom: Float = 1f,
     /** Width divided by height the rectangle is locked to, or 0 for a free rectangle. */
     val aspect: Float = 0f
-)
+) {
+    /** Total rotation in degrees. */
+    val rotation get() = turns * 90f + angle
+}
 
 /** Style of a sticker that is made from text only. */
 data class StickerText(

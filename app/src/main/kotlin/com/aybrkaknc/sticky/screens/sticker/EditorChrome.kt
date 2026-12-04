@@ -96,7 +96,6 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val LOOK_THUMB_SIZE = 200
 private val STRIP_ITEM_WIDTH = 84.dp
 private const val MAX_TEXT_LINES = 3
 
@@ -207,7 +206,7 @@ private fun CompareButton(vm: StickerEditorViewModel) = Box(
     )
 }
 
-/** Tool strip or looks strip, plus the three tabs. */
+/** The tool wheel, plus the two actions under it. */
 @Composable
 fun EditorBottomBar(
     vm: StickerEditorViewModel,
@@ -220,37 +219,22 @@ fun EditorBottomBar(
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val sidePadding = (maxWidth - STRIP_ITEM_WIDTH) / 2
             val stripState = rememberLazyListState()
-            val lookThumbs = if (vm.tab == MainTab.LOOKS) rememberLookThumbs(vm) else emptyList()
-            LaunchedEffect(vm.tab) {
-                val first = if (vm.tab == MainTab.TOOLS) vm.tools.indexOf(Tool.TEXT).coerceAtLeast(0) else 0
-                stripState.scrollToItem(first)
-            }
+            LaunchedEffect(Unit) { stripState.scrollToItem(vm.tools.indexOf(Tool.TEXT).coerceAtLeast(0)) }
             LazyRow(
                 state = stripState,
                 flingBehavior = rememberSnapFlingBehavior(stripState, SnapPosition.Center),
                 contentPadding = PaddingValues(horizontal = sidePadding, vertical = 10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                if (vm.tab == MainTab.LOOKS) {
-                    val thumbs = lookThumbs
-                    itemsIndexed(Looks) { index, look -> LookItem(vm, look, thumbs.getOrNull(index)) }
-                } else {
-                    items(vm.tools) { ToolItem(vm, it) }
-                }
+                items(vm.tools) { ToolItem(vm, it) }
             }
         }
-        // Three equal cells, each label centred in its own cell; Tools lands on the centre line.
+        // Three equal cells keep Tools on the centre line, right under the wheel's resting item.
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             verticalAlignment = Alignment.Bottom
         ) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                TabLabel(
-                    text = stringResource(R.string.tab_looks),
-                    selected = vm.tab == MainTab.LOOKS,
-                    onClick = { vm.tab = MainTab.LOOKS }
-                )
-            }
+            Spacer(modifier = Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_up),
@@ -259,11 +243,7 @@ fun EditorBottomBar(
                         .size(24.dp)
                         .clickable(enabled = vm.source != null, onClick = onOpenGrid)
                 )
-                TabLabel(
-                    text = stringResource(R.string.tab_tools),
-                    selected = vm.tab == MainTab.TOOLS,
-                    onClick = { vm.tab = MainTab.TOOLS }
-                )
+                TabLabel(text = stringResource(R.string.tab_tools), selected = true, onClick = {})
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TabLabel(
@@ -327,64 +307,12 @@ fun ToolItem(vm: StickerEditorViewModel, tool: Tool, modifier: Modifier = Modifi
     }
 }
 
-@Composable
-private fun rememberLookThumbs(vm: StickerEditorViewModel): List<Bitmap?> {
-    val thumbs by produceState<List<Bitmap?>>(
-        initialValue = emptyList(),
-        vm.source, vm.original, vm.settings.crop, vm.cutout, vm.cutoutVersion, vm.settings.text, vm.settings.decoration.text
-    ) {
-        value = withContext(Dispatchers.Default) {
-            val base = vm.base()?.let { Bitmap.createScaledBitmap(it, LOOK_THUMB_SIZE, LOOK_THUMB_SIZE, true) }
-            Looks.map { look ->
-                base?.decorate(vm.decorationFor(look.decoration.copy(text = vm.settings.decoration.text)))
-            }
-        }
-    }
-    return thumbs
-}
-
-@Composable
-private fun LookItem(vm: StickerEditorViewModel, look: Look, thumb: Bitmap?) {
-    val current = vm.settings.decoration
-    val active = current.filter == look.decoration.filter &&
-        current.outlineWidth == look.decoration.outlineWidth &&
-        current.shadowBlur == look.decoration.shadowBlur
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .widthIn(min = STRIP_ITEM_WIDTH)
-            .clickable(enabled = vm.source != null) { vm.applyLook(look) }
-            .padding(vertical = 2.dp)
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(62.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color.Black)
-                .border(
-                    if (active) 2.dp else 0.dp,
-                    if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    RoundedCornerShape(10.dp)
-                )
-        ) {
-            thumb?.let { Image(it.asImageBitmap(), contentDescription = null) }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(text = stringResource(look.label), style = MaterialTheme.typography.labelMedium)
-    }
-}
-
 /** Cancel, parameter menu and apply, shown while a tool is open. */
 @Composable
 fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: Modifier = Modifier) = Surface(
     color = MaterialTheme.colorScheme.surface,
     modifier = modifier
 ) {
-    val context = LocalContext.current
-    val params = vm.params
-    val current = params.getOrNull(vm.paramIndex)
-    var menuOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Row(
@@ -400,31 +328,30 @@ fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: M
         )
         if (vm.tool == Tool.BACKGROUND) {
             BackgroundModes(vm, snackbar)
-        } else if (params.isNotEmpty()) Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { menuOpen = true }.padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.params), modifier = Modifier.size(26.dp))
-                if (current != null) Text(text = stringResource(current.label), style = MaterialTheme.typography.labelMedium)
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                params.forEachIndexed { index, param ->
-                    DropdownMenuItem(
-                        text = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Text(text = stringResource(param.label), modifier = Modifier.widthIn(min = 120.dp))
-                                Text(text = param.format(context, param.read(vm)), color = MaterialTheme.colorScheme.primary)
-                            }
-                        },
-                        onClick = {
-                            menuOpen = false
-                            vm.selectParam(index)
-                            vm.showPopup(param, context)
-                        }
-                    )
-                }
-            }
+        } else if (vm.tool == Tool.CROP) {
+            ToolBarButton(
+                icon = painterResource(R.drawable.ic_flip),
+                label = stringResource(R.string.crop_flip),
+                selected = vm.settings.crop.mirror,
+                onClick = vm::flipCrop
+            )
+            ToolBarButton(
+                icon = painterResource(R.drawable.ic_turn),
+                label = stringResource(R.string.crop_turn),
+                onClick = vm::turnCrop
+            )
+        } else if (vm.tool == Tool.ADJUST) {
+            ToolBarButton(
+                icon = painterResource(R.drawable.ic_auto),
+                label = stringResource(R.string.adjust_auto),
+                onClick = { scope.launch { vm.autoAdjust() } }
+            )
+            ToolBarButton(
+                icon = painterResource(R.drawable.ic_reset),
+                label = stringResource(R.string.adjust_reset),
+                enabled = vm.settings.decoration.adjusted,
+                onClick = vm::resetAdjustments
+            )
         }
         ToolBarButton(
             icon = rememberVectorPainter(Icons.Filled.Check),
@@ -453,11 +380,13 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
 ) {
     val tool = vm.tool
     if (tool == Tool.BACKGROUND) BackgroundExtras(vm, snackbar)
+    if ((tool == Tool.OUTLINE || tool == Tool.SHADOW) && vm.source == Source.IMAGE && vm.validCutout == null) CutoutNote(vm)
+    if (tool == Tool.ADJUST || tool == Tool.CROP || tool == Tool.OUTLINE || tool == Tool.SHADOW) ParamRuler(vm)
+    else if (tool != Tool.BACKGROUND && tool !in PanelTools) ParamHeader(vm)
     if (tool == Tool.CROP) CropRatioRow(vm)
     if (tool == Tool.TEXT) {
         val text = if (vm.source == Source.TEXT) vm.settings.text.text else vm.settings.decoration.text
         val focus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         var showEmoji by remember { mutableStateOf(false) }
         val focusManager = LocalFocusManager.current
         OutlinedTextField(
@@ -494,48 +423,68 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
     Spacer(modifier = Modifier.height(2.dp))
 }
 
-private val CropRatios = listOf(0f, 1f, 4f / 3f, 3f / 4f, 16f / 9f, 9f / 16f)
-private val CropRatioLabels = listOf(null, "1:1", "4:3", "3:4", "16:9", "9:16")
+/** Ratio of 0 is the free rectangle; a negative one stands for the shape of the picture itself. */
+private class CropShape(val label: String?, val ratio: Float)
 
-/** Fixed crop shapes as small icons; the first one releases the lock. */
+private val CropShapes = listOf(
+    CropShape(null, 0f), CropShape("", -1f), CropShape("1:1", 1f), CropShape("3:2", 3f / 2f), CropShape("2:3", 2f / 3f),
+    CropShape("4:3", 4f / 3f), CropShape("3:4", 3f / 4f), CropShape("16:9", 16f / 9f), CropShape("9:16", 9f / 16f)
+)
+
+/** Crop shapes as small icons with names; the first one releases the lock. */
 @Composable
-private fun CropRatioRow(vm: StickerEditorViewModel) = Row(
-    horizontalArrangement = Arrangement.SpaceBetween,
-    modifier = Modifier.fillMaxWidth()
-) {
+private fun CropRatioRow(vm: StickerEditorViewModel) {
+    val original = vm.original
+    val turned = vm.settings.crop.turns % 2 != 0
+    val originalRatio = if (original == null) 1f else if (turned) original.height / original.width.toFloat() else original.width / original.height.toFloat()
     val current = vm.settings.crop.aspect
-    CropRatios.forEachIndexed { index, ratio ->
-        val selected = abs(current - ratio) < RATIO_EPSILON
-        val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .clickable { vm.change { it.copy(crop = it.crop.withAspect(ratio)) } }
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-                if (ratio == 0f) Canvas(modifier = Modifier.size(26.dp)) {
-                    drawRoundRect(
-                        color = tint,
-                        cornerRadius = CornerRadius(3.dp.toPx()),
-                        style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f)))
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        items(CropShapes) { shape ->
+            val ratio = if (shape.ratio < 0f) originalRatio else shape.ratio
+            val selected = abs(current - ratio) < RATIO_EPSILON
+            val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .width(CROP_SHAPE_WIDTH)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(
+                        if (selected) 2.dp else 0.dp,
+                        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        RoundedCornerShape(8.dp)
                     )
-                } else {
-                    val w = if (ratio >= 1f) 28.dp else (28f * ratio).dp
-                    val h = if (ratio >= 1f) (28f / ratio).dp else 28.dp
-                    Box(modifier = Modifier.size(w, h).border(2.dp, tint, RoundedCornerShape(3.dp)))
+                    .clickable { vm.change { it.copy(crop = it.crop.withAspect(ratio)) } }
+                    .padding(vertical = 8.dp)
+            ) {
+                Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                    if (ratio == 0f) Canvas(modifier = Modifier.size(26.dp)) {
+                        drawRoundRect(
+                            color = tint,
+                            cornerRadius = CornerRadius(3.dp.toPx()),
+                            style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f)))
+                        )
+                    } else {
+                        val w = if (ratio >= 1f) 28.dp else (28f * ratio).dp
+                        val h = if (ratio >= 1f) (28f / ratio).dp else 28.dp
+                        Box(modifier = Modifier.size(w, h).border(2.dp, tint, RoundedCornerShape(3.dp)))
+                    }
                 }
+                Text(
+                    text = when {
+                        shape.ratio == 0f -> stringResource(R.string.crop_free)
+                        shape.ratio < 0f -> stringResource(R.string.crop_original)
+                        else -> shape.label.orEmpty()
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tint,
+                    maxLines = 1
+                )
             }
-            Text(
-                text = CropRatioLabels[index] ?: stringResource(R.string.crop_free),
-                style = MaterialTheme.typography.labelSmall,
-                color = tint
-            )
         }
     }
 }
 
+private val CROP_SHAPE_WIDTH = 72.dp
 private const val RATIO_EPSILON = 0.01f
 
 @Composable

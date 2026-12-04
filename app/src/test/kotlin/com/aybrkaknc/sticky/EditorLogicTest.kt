@@ -256,7 +256,7 @@ class EditorLogicTest {
     fun croppedIsAlwaysOutputSize() {
         val wide = Bitmap.createBitmap(800, 300, Bitmap.Config.ARGB_8888)
         assertEquals(1024, wide.cropped(CropState()).width)
-        assertEquals(1024, wide.cropped(CropState(rotation = 90, mirror = true)).height)
+        assertEquals(1024, wide.cropped(CropState(turns = 1, mirror = true)).height)
     }
 
     @Test
@@ -316,7 +316,7 @@ class EditorLogicTest {
         val vm = loaded()
         vm.change {
             it.copy(
-                crop = CropState(multiplier = 1.5f, rotation = -35, mirror = true),
+                crop = CropState(multiplier = 1.5f, angle = -35f, mirror = true),
                 decoration = it.decoration.copy(outlineWidth = 7f, shadowColor = 0xFF123456.toInt(), warmth = -20, text = "hi", textY = -10f),
                 emojis = listOf("😀", "🎉")
             )

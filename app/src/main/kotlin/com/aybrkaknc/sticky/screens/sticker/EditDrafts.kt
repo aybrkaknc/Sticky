@@ -53,7 +53,8 @@ private fun EditSettings.toJson() = JSONObject()
     .put("multiplier", crop.multiplier.toDouble())
     .put("offsetX", crop.offsetX.toDouble())
     .put("offsetY", crop.offsetY.toDouble())
-    .put("rotation", crop.rotation)
+    .put("turns", crop.turns)
+    .put("angle", crop.angle.toDouble())
     .put("left", crop.left.toDouble()).put("top", crop.top.toDouble())
     .put("right", crop.right.toDouble()).put("bottom", crop.bottom.toDouble())
     .put("aspect", crop.aspect.toDouble())
@@ -64,10 +65,11 @@ private fun EditSettings.toJson() = JSONObject()
     .put("decoration", decoration.toJson())
 
 private fun Decoration.toJson() = JSONObject()
-    .put("filter", filter.name).put("outlineWidth", outlineWidth.toDouble()).put("outlineColor", outlineColor).put("outlineInside", outlineInside)
+    .put("filter", filter.name).put("filterStrength", filterStrength).put("outlineWidth", outlineWidth.toDouble()).put("outlineColor", outlineColor).put("outlineInside", outlineInside)
     .put("shadowBlur", shadowBlur).put("shadowOpacity", shadowOpacity)
     .put("shadowOffsetX", shadowOffsetX).put("shadowOffsetY", shadowOffsetY).put("shadowColor", shadowColor)
-    .put("brightness", brightness).put("contrast", contrast).put("saturation", saturation).put("warmth", warmth)
+    .put("brightness", brightness).put("contrast", contrast).put("saturation", saturation).put("warmth", warmth).put("exposure", exposure).put("highlights", highlights).put("shadows", shadows)
+    .put("tint", tint).put("fade", fade).put("sharpness", sharpness).put("vignette", vignette)
     .put("text", text).put("textSize", textSize.toDouble()).put("textStroke", textStroke.toDouble())
     .put("textFill", textFill).put("textStrokeColor", textStrokeColor).put("textX", textX.toDouble()).put("textY", textY.toDouble())
 
@@ -79,7 +81,8 @@ private fun JSONObject.toSettings(): EditSettings {
             multiplier = getDouble("multiplier").toFloat(),
             offsetX = getDouble("offsetX").toFloat(),
             offsetY = getDouble("offsetY").toFloat(),
-            rotation = getInt("rotation"),
+            turns = if (has("turns")) getInt("turns") else Math.floorMod(Math.round(getInt("rotation") / 90f), 4),
+            angle = if (has("angle")) getDouble("angle").toFloat() else getInt("rotation") - 90f * Math.round(getInt("rotation") / 90f),
             mirror = getBoolean("mirror"),
             left = optDouble("left", 0.0).toFloat(),
             top = optDouble("top", 0.0).toFloat(),
@@ -101,6 +104,7 @@ private fun JSONObject.toSettings(): EditSettings {
 
 private fun JSONObject.toDecoration() = Decoration(
     filter = StickerFilter.valueOf(getString("filter")),
+    filterStrength = optInt("filterStrength", 100),
     outlineWidth = getDouble("outlineWidth").toFloat(),
     outlineInside = optBoolean("outlineInside", false),
     outlineColor = getInt("outlineColor"),
@@ -113,6 +117,13 @@ private fun JSONObject.toDecoration() = Decoration(
     contrast = getInt("contrast"),
     saturation = getInt("saturation"),
     warmth = getInt("warmth"),
+    exposure = optInt("exposure", 0),
+    highlights = optInt("highlights", 0),
+    shadows = optInt("shadows", 0),
+    tint = optInt("tint", 0),
+    fade = optInt("fade", 0),
+    sharpness = optInt("sharpness", 0),
+    vignette = optInt("vignette", 0),
     text = getString("text"),
     textSize = getDouble("textSize").toFloat(),
     textStroke = getDouble("textStroke").toFloat(),

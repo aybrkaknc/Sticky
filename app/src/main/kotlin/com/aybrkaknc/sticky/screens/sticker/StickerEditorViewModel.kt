@@ -31,6 +31,7 @@ import com.aybrkaknc.sticky.stickers.WebpResult
 import com.aybrkaknc.sticky.stickers.background.BackgroundModel
 import com.aybrkaknc.sticky.stickers.background.SamModel
 import com.aybrkaknc.sticky.stickers.background.removeBackground
+import com.aybrkaknc.sticky.stickers.autoAdjust
 import com.aybrkaknc.sticky.stickers.decorate
 import com.aybrkaknc.sticky.stickers.hasShadow
 import com.aybrkaknc.sticky.stickers.textBounds
@@ -65,9 +66,11 @@ class StickerEditorViewModel : ViewModel() {
     /** The tool being edited full screen, or null while browsing. */
     var tool by mutableStateOf<Tool?>(null)
         private set
-    var tab by mutableStateOf(MainTab.TOOLS)
     var paramIndex by mutableIntStateOf(0)
     var popup by mutableStateOf<ParamPopup?>(null)
+
+    /** True while a finger moves up or down to pick another value, so the list of values shows over the picture. */
+    var paramMenu by mutableStateOf(false)
     var gestureHintSeen by mutableStateOf(false)
     var comparing by mutableStateOf(false)
     var previewInfo by mutableStateOf<PreviewInfo?>(null)
@@ -262,6 +265,7 @@ class StickerEditorViewModel : ViewModel() {
     }
 
     private fun closeTool() {
+        paramMenu = false
         smart.reset()
         bgNeed = null
         bgMode = BgMode.NONE
@@ -280,11 +284,34 @@ class StickerEditorViewModel : ViewModel() {
         popup = ParamPopup(param.label, param.format(context, param.read(this)), System.nanoTime())
     }
 
+    fun turnCrop() = change(live = true) { it.copy(crop = it.crop.copy(turns = (it.crop.turns + 1) % 4)) }
+
+    fun flipCrop() = change(live = true) { it.copy(crop = it.crop.copy(mirror = !it.crop.mirror)) }
+
+    /** Puts every Adjust slider back to zero. */
+    fun resetAdjustments() = change(live = true) { it.copy(decoration = it.decoration.withoutAdjustments()) }
+
+    /** Sets exposure, contrast and saturation from what the picture looks like. Other sliders are left alone. */
+    suspend fun autoAdjust() {
+        val picture = base() ?: return
+        val suggestion = withContext(Dispatchers.Default) { picture.autoAdjust() }
+        change(live = true) {
+            it.copy(
+                decoration = it.decoration.copy(
+                    exposure = suggestion.exposure,
+                    contrast = suggestion.contrast,
+                    saturation = suggestion.saturation
+                )
+            )
+        }
+    }
+
     fun applyLook(look: Look) = change {
         val deco = look.decoration
         it.copy(
             decoration = it.decoration.copy(
                 filter = deco.filter,
+                filterStrength = deco.filterStrength,
                 outlineWidth = deco.outlineWidth,
                 outlineColor = deco.outlineColor,
                 outlineInside = deco.outlineInside,
@@ -306,8 +333,8 @@ class StickerEditorViewModel : ViewModel() {
                 else it.copy(decoration = deco.copy(text = ""))
                 Tool.OUTLINE -> it.copy(decoration = deco.copy(outlineWidth = 0f))
                 Tool.SHADOW -> it.copy(decoration = deco.copy(shadowBlur = 0, shadowOffsetX = 0, shadowOffsetY = 0))
-                Tool.FILTER -> it.copy(decoration = deco.copy(filter = StickerFilter.ORIGINAL))
-                Tool.ADJUST -> it.copy(decoration = deco.copy(brightness = 0, contrast = 0, saturation = 0, warmth = 0))
+                Tool.FILTER -> it.copy(decoration = deco.copy(filter = StickerFilter.ORIGINAL, filterStrength = 100))
+                Tool.ADJUST -> it.copy(decoration = deco.withoutAdjustments())
                 Tool.BACKGROUND -> it
             }
         }
@@ -372,7 +399,6 @@ class StickerEditorViewModel : ViewModel() {
     private fun reset(newSource: Source) {
         source = newSource
         tool = null
-        tab = MainTab.TOOLS
         session = null
         original = null
         settings = EditSettings()

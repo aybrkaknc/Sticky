@@ -159,6 +159,8 @@ private fun Overlays(
         )
     }
 
+    ParamMenuOverlay(vm)
+
     if (popup != null) Surface(
         shape = RoundedCornerShape(50),
         color = Color.Black.copy(alpha = 0.6f),
@@ -180,7 +182,7 @@ private fun Overlays(
             vm.gestureHintSeen = true
         }
     }
-    if (vm.tool in GESTURE_TOOLS && !vm.gestureHintSeen) CanvasChip(
+    if (vm.tool in GESTURE_TOOLS && vm.tool !in PanelTools && !vm.gestureHintSeen) CanvasChip(
         text = stringResource(R.string.gesture_hint),
         modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
     )
@@ -352,6 +354,7 @@ private fun ParamGestureLayer(vm: StickerEditorViewModel) {
                             param.write(vm, snapped.coerceIn(param.range))
                             vm.showPopup(param, context)
                         } else if (axis == 2 && abs(accY - lastStepY) > stepPx) {
+                            vm.paramMenu = true
                             vm.selectParam(vm.paramIndex + if (accY > lastStepY) 1 else -1)
                             lastStepY = accY
                             accX = 0f
@@ -360,7 +363,9 @@ private fun ParamGestureLayer(vm: StickerEditorViewModel) {
                                 vm.showPopup(it, context)
                             }
                         }
-                    }
+                    },
+                    onDragEnd = { vm.paramMenu = false },
+                    onDragCancel = { vm.paramMenu = false }
                 )
             }
     )

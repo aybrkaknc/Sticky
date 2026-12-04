@@ -117,16 +117,12 @@
     <string name="redo">Redo</string>
     <string name="error_pack_full">The pack is full (30 stickers)</string>
 
-    <string name="tab_looks">LOOKS</string>
     <string name="tab_tools">TOOLS</string>
     <string name="tab_save">SAVE</string>
     <string name="tab_tools_title">Tools</string>
     <string name="tab_save_title">Save</string>
     <string name="look_classic">Classic</string>
     <string name="look_neon">Neon</string>
-    <string name="look_mono">Mono</string>
-    <string name="look_faded">Faded</string>
-    <string name="look_plain">Plain</string>
 
     <string name="param_rotate">Rotate</string>
     <string name="param_brush_mode">Brush mode</string>
@@ -281,4 +277,24 @@
     <string name="outline_inside">Inside</string>
     <string name="effect_needs_cutout">This effect follows the subject. Remove the background first.</string>
     <string name="effect_cut_out">Remove</string>
+    <string name="filter_warm">Warm</string>
+    <string name="filter_cool">Cool</string>
+    <string name="filter_sepia">Sepia</string>
+    <string name="filter_retro">Retro</string>
+    <string name="filter_noir">Noir</string>
+    <string name="filter_pop">Pop</string>
+    <string name="filter_strength">Strength</string>
+    <string name="adjust_exposure">Exposure</string>
+    <string name="adjust_highlights">Highlights</string>
+    <string name="adjust_shadows">Shadows</string>
+    <string name="adjust_tint">Tint</string>
+    <string name="adjust_fade">Fade</string>
+    <string name="adjust_sharpness">Sharpness</string>
+    <string name="adjust_vignette">Vignette</string>
+    <string name="adjust_auto">Auto</string>
+    <string name="adjust_reset">Reset</string>
+    <string name="crop_angle">Angle</string>
+    <string name="crop_original">Original</string>
+    <string name="crop_flip">Flip</string>
+    <string name="crop_turn">Rotate</string>
 </resources>

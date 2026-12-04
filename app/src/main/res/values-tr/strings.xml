@@ -115,16 +115,12 @@
     <string name="redo">Yinele</string>
     <string name="error_pack_full">Paket dolu (30 çıkartma)</string>
 
-    <string name="tab_looks">STİLLER</string>
     <string name="tab_tools">ARAÇLAR</string>
     <string name="tab_save">KAYDET</string>
     <string name="tab_tools_title">Araçlar</string>
     <string name="tab_save_title">Kaydet</string>
     <string name="look_classic">Klasik</string>
     <string name="look_neon">Neon</string>
-    <string name="look_mono">Mono</string>
-    <string name="look_faded">Soluk</string>
-    <string name="look_plain">Düz</string>
 
     <string name="param_rotate">Döndür</string>
     <string name="param_brush_mode">Fırça modu</string>
@@ -279,4 +275,24 @@
     <string name="outline_inside">İç</string>
     <string name="effect_needs_cutout">Bu efekt nesneyi izler. Önce arka planı kaldır.</string>
     <string name="effect_cut_out">Kaldır</string>
+    <string name="filter_warm">Sıcak</string>
+    <string name="filter_cool">Soğuk</string>
+    <string name="filter_sepia">Sepya</string>
+    <string name="filter_retro">Retro</string>
+    <string name="filter_noir">Noir</string>
+    <string name="filter_pop">Pop</string>
+    <string name="filter_strength">Şiddet</string>
+    <string name="adjust_exposure">Pozlama</string>
+    <string name="adjust_highlights">Açık tonlar</string>
+    <string name="adjust_shadows">Koyu tonlar</string>
+    <string name="adjust_tint">Ton (yeşil / mor)</string>
+    <string name="adjust_fade">Solma</string>
+    <string name="adjust_sharpness">Keskinlik</string>
+    <string name="adjust_vignette">Vinyet</string>
+    <string name="adjust_auto">Otomatik</string>
+    <string name="adjust_reset">Sıfırla</string>
+    <string name="crop_angle">Açı</string>
+    <string name="crop_original">Orijinal</string>
+    <string name="crop_flip">Çevir</string>
+    <string name="crop_turn">Döndür</string>
 </resources>
