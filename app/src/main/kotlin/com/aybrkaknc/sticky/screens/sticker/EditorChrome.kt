@@ -35,11 +35,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -49,8 +51,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -60,15 +74,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.background.BackgroundModel
+import com.aybrkaknc.sticky.ui.components.ColorPickerDialog
 import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.ui.components.ToolBarButton
 import com.aybrkaknc.sticky.ui.kit.StickyType
 import com.aybrkaknc.sticky.stickers.decorate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val LOOK_THUMB_SIZE = 200
+private const val MAX_TEXT_LINES = 3
+
 
 @Suppress("ViewModelForwarding")
 @Composable
@@ -88,11 +107,12 @@ fun EditorTopBar(
         modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         if (tool != null) {
-            Text(
-                text = stringResource(tool.label),
-                style = StickyType.B2,
-                modifier = Modifier.padding(start = 12.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = vm::cancelTool) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
+                Text(text = stringResource(tool.label), style = StickyType.B2)
+            }
             CompareButton(vm)
             return@Row
         }
@@ -337,7 +357,7 @@ private fun LooksStrip(vm: StickerEditorViewModel) {
 
 /** Cancel, parameter menu and apply, shown while a tool is open. */
 @Composable
-fun ToolBar(vm: StickerEditorViewModel, modifier: Modifier = Modifier) = Surface(
+fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: Modifier = Modifier) = Surface(
     color = MaterialTheme.colorScheme.surface,
     modifier = modifier
 ) {
@@ -345,16 +365,21 @@ fun ToolBar(vm: StickerEditorViewModel, modifier: Modifier = Modifier) = Surface
     val params = vm.params
     val current = params.getOrNull(vm.paramIndex)
     var menuOpen by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        IconButton(onClick = vm::cancelTool, modifier = Modifier.size(52.dp)) {
-            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel), modifier = Modifier.size(28.dp))
-        }
-        Box {
+        ToolBarButton(
+            icon = rememberVectorPainter(Icons.Filled.Close),
+            label = stringResource(R.string.cancel),
+            onClick = vm::cancelTool
+        )
+        if (vm.tool == Tool.BACKGROUND) {
+            BackgroundModes(vm, snackbar)
+        } else if (params.isNotEmpty()) Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { menuOpen = true }.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -380,14 +405,18 @@ fun ToolBar(vm: StickerEditorViewModel, modifier: Modifier = Modifier) = Surface
                 }
             }
         }
-        IconButton(onClick = vm::applyTool, modifier = Modifier.size(52.dp)) {
-            Icon(
-                Icons.Filled.Check,
-                contentDescription = stringResource(R.string.apply),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
-            )
-        }
+        ToolBarButton(
+            icon = rememberVectorPainter(Icons.Filled.Check),
+            label = stringResource(R.string.apply),
+            accent = true,
+            enabled = vm.toolChanged,
+            onClick = {
+                scope.launch {
+                    if (vm.bgMode == BgMode.SMART && vm.smart.hasSelection) vm.commitSmart()
+                    vm.applyTool()
+                }
+            }
+        )
     }
 }
 
@@ -398,13 +427,16 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
     modifier = modifier
         .fillMaxWidth()
         .background(MaterialTheme.colorScheme.surface)
-        .padding(horizontal = 16.dp),
+        .padding(start = 16.dp, end = 16.dp, top = 18.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp)
 ) {
     val tool = vm.tool
-    if (tool == Tool.BACKGROUND) BackgroundCard(vm, snackbar)
+    if (tool == Tool.BACKGROUND) BackgroundExtras(vm, snackbar)
+    if (tool == Tool.CROP) CropRatioRow(vm)
     if (tool == Tool.TEXT) {
         val text = if (vm.source == Source.TEXT) vm.settings.text.text else vm.settings.decoration.text
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         OutlinedTextField(
             value = text,
             onValueChange = { value ->
@@ -414,106 +446,183 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
                 }
             },
             label = { Text(text = stringResource(R.string.text)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            maxLines = MAX_TEXT_LINES,
+            modifier = Modifier.fillMaxWidth().focusRequester(focus)
         )
     }
     val param = vm.params.getOrNull(vm.paramIndex)
-    if (param?.kind == ParamKind.COLOR) Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        val selected = param.read(vm).roundToInt()
-        Palette.forEachIndexed { index, color ->
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .background(Color(color), CircleShape)
-                    .border(
-                        if (index == selected) 2.dp else 1.dp,
-                        if (index == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        CircleShape
-                    )
-                    .clickable { param.write(vm, index.toFloat()) }
-            )
-        }
-    }
+    if (param?.kind == ParamKind.COLOR) ColorRow(vm, param)
     Spacer(modifier = Modifier.height(2.dp))
 }
 
+private val CropRatios = listOf(0f, 1f, 4f / 3f, 3f / 4f, 16f / 9f, 9f / 16f)
+private val CropRatioLabels = listOf(null, "1:1", "4:3", "3:4", "16:9", "9:16")
+
+/** Fixed crop shapes as small icons; the first one releases the lock. */
 @Composable
-private fun BackgroundCard(vm: StickerEditorViewModel, snackbar: SnackbarHostState) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var modelReady by remember { mutableStateOf(BackgroundModel.isReady(context)) }
-    var running by remember { mutableStateOf(false) }
-    val progress = vm.modelProgress
-
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            when {
-                !modelReady && progress != null -> {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(text = stringResource(R.string.model_downloading), style = MaterialTheme.typography.titleSmall)
-                        Text(text = "${(progress * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
-                    }
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                }
-
-                !modelReady -> {
-                    Text(text = stringResource(R.string.model_not_downloaded), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = stringResource(R.string.model_not_downloaded_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun CropRatioRow(vm: StickerEditorViewModel) = Row(
+    horizontalArrangement = Arrangement.SpaceBetween,
+    modifier = Modifier.fillMaxWidth()
+) {
+    val current = vm.settings.crop.aspect
+    CropRatios.forEachIndexed { index, ratio ->
+        val selected = abs(current - ratio) < RATIO_EPSILON
+        val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { vm.change { it.copy(crop = it.crop.withAspect(ratio)) } }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
+            Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                if (ratio == 0f) Canvas(modifier = Modifier.size(26.dp)) {
+                    drawRoundRect(
+                        color = tint,
+                        cornerRadius = CornerRadius(3.dp.toPx()),
+                        style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 6f)))
                     )
-                    StickyButton(text = stringResource(R.string.model_download), onClick = {
-                        scope.launch {
-                            if (vm.downloadModel(context)) modelReady = true
-                            else snackbar.showSnackbar(context.getString(R.string.model_download_failed))
-                        }
-                    })
-                }
-
-                vm.validCutout == null -> {
-                    Text(
-                        text = stringResource(if (vm.backgroundStale) R.string.bg_stale else R.string.model_ready),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = stringResource(R.string.model_ready_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    StickyButton(
-                        text = stringResource(if (vm.backgroundStale) R.string.bg_reapply else R.string.remove_background),
-                        enabled = !running,
-                        onClick = {
-                            scope.launch {
-                                running = true
-                                val ok = vm.removeBackground(context)
-                                running = false
-                                if (!ok) snackbar.showSnackbar(context.getString(R.string.error_background_failed))
-                            }
-                        }
-                    )
-                }
-
-                else -> {
-                    Text(text = stringResource(R.string.bg_removed), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = stringResource(R.string.bg_removed_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row {
-                        TextButton(enabled = vm.strokeCount > 0, onClick = vm::undoStroke) {
-                            Text(text = stringResource(R.string.brush_undo))
-                        }
-                        TextButton(onClick = vm::discardCutout) { Text(text = stringResource(R.string.bg_retry)) }
-                    }
+                } else {
+                    val w = if (ratio >= 1f) 28.dp else (28f * ratio).dp
+                    val h = if (ratio >= 1f) (28f / ratio).dp else 28.dp
+                    Box(modifier = Modifier.size(w, h).border(2.dp, tint, RoundedCornerShape(3.dp)))
                 }
             }
+            Text(
+                text = CropRatioLabels[index] ?: stringResource(R.string.crop_free),
+                style = MaterialTheme.typography.labelSmall,
+                color = tint
+            )
         }
     }
 }
+
+private const val RATIO_EPSILON = 0.01f
+
+@Composable
+private fun ColorRow(vm: StickerEditorViewModel, param: ToolParam) {
+    var picking by remember { mutableStateOf(false) }
+    val current = param.readColor?.invoke(vm) ?: Palette[param.read(vm).roundToInt().coerceIn(Palette.indices)]
+    val custom = current !in Palette
+
+    Row(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Palette.forEachIndexed { index, color ->
+            Swatch(
+                color = Color(color),
+                selected = color == current,
+                description = null,
+                onClick = { param.write(vm, index.toFloat()) }
+            )
+        }
+        Swatch(
+            color = if (custom) Color(current) else Color.Transparent,
+            selected = custom,
+            description = stringResource(R.string.color_custom),
+            onClick = { picking = true },
+            rainbow = !custom
+        )
+    }
+    if (picking) ColorPickerDialog(
+        initialColor = Color(current),
+        setColor = { param.writeColor?.invoke(vm, it.copy(alpha = 1f).toArgb()) },
+        onDismiss = { picking = false }
+    )
+}
+
+@Composable
+private fun Swatch(
+    color: Color,
+    selected: Boolean,
+    description: String?,
+    onClick: () -> Unit,
+    rainbow: Boolean = false
+) = Box(
+    modifier = Modifier
+        .size(30.dp)
+        .clip(CircleShape)
+        .then(
+            if (rainbow) Modifier.background(Brush.sweepGradient(RainbowColors)) else Modifier.background(color)
+        )
+        .border(
+            if (selected) 2.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            CircleShape
+        )
+        .semantics { if (description != null) contentDescription = description }
+        .clickable(onClick = onClick)
+)
+
+private val RainbowColors = listOf(
+    Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red
+)
+
+@Composable
+internal fun BrushControls(vm: StickerEditorViewModel) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        StickyButton(
+            text = stringResource(R.string.brush_erase),
+            onClick = { vm.brushErase = true },
+            secondary = !vm.brushErase,
+            modifier = Modifier.weight(1f)
+        )
+        StickyButton(
+            text = stringResource(R.string.brush_restore),
+            onClick = { vm.brushErase = false },
+            secondary = vm.brushErase,
+            modifier = Modifier.weight(1f)
+        )
+    }
+    BrushSlider(
+        label = stringResource(R.string.brush_size),
+        value = vm.brushRadius,
+        range = BRUSH_MIN..BRUSH_MAX,
+        text = vm.brushRadius.roundToInt().toString(),
+        vm = vm,
+        onChange = { vm.brushRadius = it }
+    )
+    BrushSlider(
+        label = stringResource(R.string.brush_softness),
+        value = vm.brushSoftness,
+        range = 0f..1f,
+        text = "${(vm.brushSoftness * 100).roundToInt()}%",
+        vm = vm,
+        onChange = { vm.brushSoftness = it }
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(enabled = vm.strokeCount > 0, onClick = vm::undoStroke) {
+            Text(text = stringResource(R.string.brush_undo))
+        }
+        TextButton(onClick = vm::discardCutout) { Text(text = stringResource(R.string.bg_retry)) }
+    }
+}
+
+@Composable
+private fun BrushSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    text: String,
+    vm: StickerEditorViewModel,
+    onChange: (Float) -> Unit
+) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(text = label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(SLIDER_LABEL_WIDTH))
+    Slider(
+        value = value,
+        onValueChange = {
+            vm.brushAdjusting = true
+            onChange(it)
+        },
+        onValueChangeFinished = { vm.brushAdjusting = false },
+        valueRange = range,
+        modifier = Modifier.weight(1f)
+    )
+    Text(text = text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(SLIDER_VALUE_WIDTH), textAlign = TextAlign.End)
+}
+
+private const val BRUSH_MIN = 8f
+private const val BRUSH_MAX = 160f
+private val SLIDER_LABEL_WIDTH = 96.dp
+private val SLIDER_VALUE_WIDTH = 40.dp

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -33,8 +32,12 @@ import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.StickerRepository
+import com.aybrkaknc.sticky.destinations.CreateNewStickerScreenDestination
+import com.aybrkaknc.sticky.ui.components.BottomActionBar
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
+import com.aybrkaknc.sticky.ui.components.StickyMenuItem
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
+import com.aybrkaknc.sticky.util.navigateTo
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import com.aybrkaknc.sticky.util.safeBack
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -71,8 +74,9 @@ fun StickerScreen(stickerId: Long) {
             StickyTopBar(
                 title = stringResource(R.string.sticker),
                 overflow = { close ->
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.delete)) },
+                    StickyMenuItem(
+                        text = stringResource(R.string.delete),
+                        icon = Icons.Filled.Delete,
                         onClick = {
                             close()
                             confirmDelete = true
@@ -80,6 +84,21 @@ fun StickerScreen(stickerId: Long) {
                     )
                 }
             )
+        },
+        bottomBar = {
+            sticker?.let { actualSticker ->
+                BottomActionBar(
+                    primaryLabel = stringResource(R.string.sticker_edit),
+                    onPrimary = {
+                        navigator.navigateTo(
+                            CreateNewStickerScreenDestination(
+                                packId = actualSticker.packId,
+                                sourceFile = actualSticker.imageFileName
+                            )
+                        )
+                    }
+                )
+            }
         }
     ) { paddingValues ->
         Column(

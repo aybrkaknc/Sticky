@@ -15,7 +15,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.CreateNewPackScreenDestination
+import com.aybrkaknc.sticky.destinations.CreateNewStickerScreenDestination
 import com.aybrkaknc.sticky.destinations.EditPackScreenDestination
 import com.aybrkaknc.sticky.destinations.SettingsScreenDestination
 import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
@@ -47,6 +51,7 @@ import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.PackCard
 import com.aybrkaknc.sticky.ui.components.StickyMenuItem
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
+import com.aybrkaknc.sticky.util.IncomingImages
 import com.aybrkaknc.sticky.util.navigateTo
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -86,6 +91,22 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 with(context) { doomed.forEach { StickerRepository.deletePack(it) } }
             }
         }
+    )
+
+    if (IncomingImages.uris.isNotEmpty()) AlertDialog(
+        onDismissRequest = IncomingImages::dismiss,
+        title = { Text(text = stringResource(R.string.share_pick_pack)) },
+        text = {
+            if (packs.isEmpty()) Text(text = stringResource(R.string.share_no_pack))
+            else Column {
+                packs.forEach { entry ->
+                    TextButton(onClick = {
+                        navigator.navigateTo(CreateNewStickerScreenDestination(packId = entry.pack.id))
+                    }) { Text(text = entry.pack.name) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = IncomingImages::dismiss) { Text(text = stringResource(R.string.cancel)) } }
     )
 
     Scaffold(

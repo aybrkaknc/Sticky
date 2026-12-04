@@ -5,9 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -16,6 +19,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aybrkaknc.sticky.Database
@@ -57,6 +65,14 @@ import com.aybrkaknc.sticky.util.safeBack
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aybrkaknc.sticky.screens.sticker.EditDrafts
+import com.aybrkaknc.sticky.util.IncomingImages
+import java.io.File
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -65,6 +81,8 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_STICKERS_PER_PACK = 30
 private const val PREVIEW_DELAY_MS = 120L
+private const val MAX_PICKED = 10
+private val CANVAS_TOP_GAP = 24.dp
 
 /** The editor is a dark, image-first screen whatever the app theme is. */
 private val EditorColors = darkColorScheme(
@@ -100,10 +118,24 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
     var confirmDiscard by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<EditorSheet?>(null) }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { vm.loadImage(context, uri) }
+    fun openImages(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        vm.queue.clear()
+        vm.queue.addAll(uris)
+        scope.launch { vm.loadNext(context) }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKED)) { uris ->
+        openImages(uris)
     }
     val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val photoFile = remember { File(context.cacheDir, "shared").apply { mkdirs() }.resolve("camera.jpg") }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        if (taken) openImages(listOf(Uri.fromFile(photoFile)))
+    }
+    val takePhoto = {
+        camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile))
+    }
     val reapplyBackground = {
         if (BackgroundModel.isReady(context)) scope.launch {
             if (!vm.removeBackground(context)) snackbar.showSnackbar(context.getString(R.string.error_background_failed))
@@ -111,21 +143,53 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
     }
 
     LaunchedEffect(sourceFile) {
-        if (sourceFile != null && vm.source == null) {
-            withContext(Dispatchers.IO) { BitmapFactory.decodeFile(context.resolveStickerImage(sourceFile).path) }
-                ?.let { vm.loadSticker(it) }
+        if (vm.source != null) return@LaunchedEffect
+        val shared = IncomingImages.take()
+        when {
+            shared.isNotEmpty() -> openImages(shared)
+            sourceFile != null -> withContext(Dispatchers.IO) {
+                BitmapFactory.decodeFile(context.resolveStickerImage(sourceFile).path)
+            }?.let { vm.loadSticker(it) }
+            else -> EditDrafts.load(context, packId)?.let {
+                vm.restoreDraft(it)
+                snackbar.showSnackbar(context.getString(R.string.draft_restored))
+            }
         }
     }
 
-    LaunchedEffect(vm.source, vm.settings, vm.cutout, vm.cutoutVersion, vm.original) {
-        if (vm.source == null) {
-            vm.previewInfo = null
-            return@LaunchedEffect
+    // An unfinished sticker survives the app being closed; it is dropped once it is saved or discarded.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val keepDraft = remember { booleanArrayOf(true) }
+    DisposableEffect(lifecycleOwner, packId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && sourceFile == null && keepDraft[0]) EditDrafts.save(context, packId, vm)
         }
-        delay(PREVIEW_DELAY_MS)
-        vm.previewInfo = withContext(Dispatchers.Default) {
-            vm.render()?.let { PreviewInfo(it, it.encodeWebp(STICKER_MAX_BYTES)) }
-        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // The picture is redrawn as fast as it can be while a drag goes on. The slow WebP size check only runs once the edits pause.
+    LaunchedEffect(vm) {
+        var encodeJob: Job? = null
+        snapshotFlow { listOf(vm.source, vm.settings, vm.cutout, vm.cutoutVersion, vm.original) }
+            .conflate()
+            .collect {
+                encodeJob?.cancel()
+                val bitmap = if (vm.source == null) null else withContext(Dispatchers.Default) { vm.render() }
+                val last = vm.previewInfo
+                if (bitmap == null) {
+                    vm.previewInfo = null
+                } else if (last == null) {
+                    vm.previewInfo = withContext(Dispatchers.Default) { PreviewInfo(bitmap, bitmap.encodeWebp(STICKER_MAX_BYTES)) }
+                } else {
+                    vm.previewInfo = PreviewInfo(bitmap, last.webp)
+                    encodeJob = launch {
+                        delay(PREVIEW_DELAY_MS)
+                        val webp = withContext(Dispatchers.Default) { bitmap.encodeWebp(STICKER_MAX_BYTES) }
+                        vm.previewInfo = PreviewInfo(bitmap, webp)
+                    }
+                }
+            }
     }
 
     // The editor is always dark, so the system bar icons must be light on it.
@@ -138,26 +202,38 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
         onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
     }
 
-    BackHandler(enabled = vm.tool != null) { vm.cancelTool() }
-    BackHandler(enabled = vm.tool == null && vm.source != null) { confirmDiscard = true }
+    // While a picture is being edited the system back gesture and button do nothing, so an edge swipe cannot
+    // throw the work away. The arrows on screen are the only way out.
+    BackHandler(enabled = vm.source != null) {}
 
     if (confirmDiscard) ConfirmationDialog(
         title = stringResource(R.string.discard_title),
         question = stringResource(R.string.discard_question),
         onDismiss = { confirmed ->
             confirmDiscard = false
-            if (confirmed) navigator.safeBack()
+            if (confirmed) {
+                keepDraft[0] = false
+                EditDrafts.clear(context, packId)
+                navigator.safeBack()
+            }
         }
     )
 
     pack?.let { actualPack ->
-        val save = {
-            scope.launch { save(vm, actualPack, context, snackbar, { saving = it }, navigator::navigateTo) }
+        val save = { another: Boolean ->
+            scope.launch {
+                val saved = save(vm, actualPack, context, snackbar, another, { saving = it }, navigator::navigateTo)
+                if (saved) {
+                    keepDraft[0] = another
+                    EditDrafts.clear(context, packId)
+                }
+            }
             Unit
         }
 
         MaterialTheme(colorScheme = EditorColors, typography = MaterialTheme.typography) {
             Scaffold(
+                modifier = Modifier.systemGestureExclusion(),
                 containerColor = Color.Black,
                 topBar = {
                     EditorTopBar(
@@ -175,17 +251,21 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
                         onOpenSave = { sheet = EditorSheet.SAVE }
                     ) else Column {
                         ToolExtras(vm, snackbar)
-                        ToolBar(vm)
+                        ToolBar(vm, snackbar)
                     }
                 }
             ) { paddingValues ->
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxSize().padding(paddingValues)
+                BoxWithConstraints(
+                    contentAlignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize().padding(paddingValues).padding(top = CANVAS_TOP_GAP)
                 ) {
+                    // A tall panel under the canvas leaves less room than the screen is wide, so the square shrinks to fit.
+                    val side = minOf(maxWidth, maxHeight)
                     EditorCanvas(
+                        modifier = Modifier.size(side),
                         vm = vm,
                         onPickImage = pickImage,
+                        onTakePhoto = takePhoto,
                         onOpenSave = { sheet = EditorSheet.SAVE },
                         onReapplyBackground = { reapplyBackground() }
                     )
@@ -200,7 +280,11 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
                 onDismiss = { sheet = null },
                 onSave = {
                     sheet = null
-                    save()
+                    save(false)
+                },
+                onSaveAnother = {
+                    sheet = null
+                    save(true)
                 }
             )
         }
@@ -213,26 +297,42 @@ private suspend fun save(
     pack: StickerPackWithStickers,
     context: android.content.Context,
     snackbar: SnackbarHostState,
+    another: Boolean,
     setSaving: (Boolean) -> Unit,
     openSticker: (com.ramcosta.composedestinations.spec.Direction, androidx.navigation.NavOptionsBuilder.() -> Unit) -> Unit
-) {
-    when {
-        vm.source == null -> snackbar.showSnackbar(context.getString(R.string.hint_choose_image))
+) : Boolean {
+    val problem = when {
+        vm.source == null -> R.string.hint_choose_image
         vm.source == Source.TEXT && vm.settings.text.text.isBlank() -> {
             vm.openTool(Tool.TEXT)
-            snackbar.showSnackbar(context.getString(R.string.hint_enter_text))
+            R.string.hint_enter_text
         }
-
-        !vm.hasEmoji -> snackbar.showSnackbar(context.getString(R.string.hint_pick_emoji))
-        pack.stickers.size >= MAX_STICKERS_PER_PACK -> snackbar.showSnackbar(context.getString(R.string.error_pack_full))
-        else -> {
-            setSaving(true)
-            val sticker = vm.save(context, pack.pack)
-            setSaving(false)
-            if (sticker == null) snackbar.showSnackbar(context.getString(R.string.error_save_failed))
-            else openSticker(StickerScreenDestination(stickerId = sticker.id)) {
-                popUpTo(StickerPackScreenDestination.route)
-            }
-        }
+        !vm.hasEmoji -> R.string.hint_pick_emoji
+        (vm.previewInfo?.webp?.bytes?.size ?: 0) > STICKER_MAX_BYTES -> R.string.error_too_large
+        pack.stickers.size >= MAX_STICKERS_PER_PACK -> R.string.error_pack_full
+        else -> null
     }
+    if (problem != null) {
+        snackbar.showSnackbar(context.getString(problem))
+        return false
+    }
+
+    setSaving(true)
+    val sticker = vm.save(context, pack.pack)
+    setSaving(false)
+    if (sticker == null) {
+        snackbar.showSnackbar(context.getString(R.string.error_save_failed))
+        return false
+    }
+    if (another) {
+        vm.clear()
+        val more = vm.queue.size
+        vm.loadNext(context)
+        snackbar.showSnackbar(
+            if (more > 0) context.getString(R.string.sticker_added_more, more) else context.getString(R.string.sticker_added)
+        )
+    } else openSticker(StickerScreenDestination(stickerId = sticker.id)) {
+        popUpTo(StickerPackScreenDestination.route)
+    }
+    return true
 }

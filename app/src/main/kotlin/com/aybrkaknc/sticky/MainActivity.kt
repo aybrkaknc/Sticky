@@ -24,7 +24,11 @@ import androidx.navigation.compose.rememberNavController
 import com.ramcosta.composedestinations.annotation.Destination
 import com.aybrkaknc.sticky.screens.HomeScreen
 import com.aybrkaknc.sticky.ui.theme.StickyTheme
+import com.aybrkaknc.sticky.util.IncomingImages
 import com.aybrkaknc.sticky.util.LanguageManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) =
@@ -36,7 +40,17 @@ class MainActivity : ComponentActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        if (savedInstanceState == null) shareImages(intent)
         setContent { ApplicationContent() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        shareImages(intent)
+    }
+
+    private fun shareImages(intent: Intent?) {
+        lifecycleScope.launch(Dispatchers.IO) { IncomingImages.handle(applicationContext, intent) }
     }
 
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")

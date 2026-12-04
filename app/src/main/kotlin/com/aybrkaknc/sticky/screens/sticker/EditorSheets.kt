@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.sticker
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,12 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
@@ -33,6 +36,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +49,7 @@ import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
 import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.ui.kit.StickyKit
 import com.aybrkaknc.sticky.ui.kit.StickyType
 
 enum class EditorSheet { GRID, EDITS, SAVE }
@@ -59,7 +66,8 @@ fun EditorSheets(
     packName: String,
     packStickerCount: Int,
     onDismiss: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onSaveAnother: () -> Unit
 ) {
     if (sheet == null) return
     ModalBottomSheet(
@@ -70,9 +78,18 @@ fun EditorSheets(
         when (sheet) {
             EditorSheet.GRID -> GridSheet(vm, onDismiss)
             EditorSheet.EDITS -> EditsSheet(vm, onDismiss)
-            EditorSheet.SAVE -> SaveSheet(vm, packName, packStickerCount, onSave)
+            EditorSheet.SAVE -> SaveSheet(vm, packName, packStickerCount, onSave, onSaveAnother, onDismiss)
         }
     }
+}
+
+/** Sheet title with a back arrow that closes the sheet. */
+@Composable
+private fun SheetBack(title: String, onBack: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+    }
+    Text(text = title, style = StickyType.B2, modifier = Modifier.offset(x = (-12).dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,7 +97,7 @@ fun EditorSheets(
 private fun GridSheet(vm: StickerEditorViewModel, onDismiss: () -> Unit) = Column(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)
 ) {
-    Text(text = stringResource(R.string.tab_tools_title), style = StickyType.B2)
+    SheetBack(title = stringResource(R.string.tab_tools_title), onBack = onDismiss)
     Spacer(modifier = Modifier.height(12.dp))
     FlowRow(maxItemsInEachRow = GRID_COLUMNS, modifier = Modifier.fillMaxWidth()) {
         vm.tools.forEach { tool ->
@@ -98,7 +115,7 @@ private fun EditsSheet(vm: StickerEditorViewModel, onDismiss: () -> Unit) = Colu
     val context = LocalContext.current
     val applied = vm.tools.filter { vm.isApplied(it) }
 
-    Text(text = stringResource(R.string.edits), style = StickyType.B2)
+    SheetBack(title = stringResource(R.string.edits), onBack = onDismiss)
     Text(
         text = stringResource(if (applied.isEmpty()) R.string.edits_empty else R.string.edits_help),
         style = MaterialTheme.typography.bodySmall,
@@ -145,7 +162,9 @@ private fun SaveSheet(
     vm: StickerEditorViewModel,
     packName: String,
     packStickerCount: Int,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onSaveAnother: () -> Unit,
+    onDismiss: () -> Unit
 ) = Column(
     modifier = Modifier
         .fillMaxWidth()
@@ -153,13 +172,27 @@ private fun SaveSheet(
         .padding(horizontal = 16.dp)
         .padding(bottom = 24.dp)
 ) {
-    Text(text = stringResource(R.string.tab_save_title), style = StickyType.B2)
-    Text(
-        text = stringResource(R.string.emoji_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        vm.previewInfo?.let {
+            Image(
+                bitmap = it.bitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            SheetBack(title = stringResource(R.string.tab_save_title), onBack = onDismiss)
+            Text(
+                text = stringResource(R.string.emoji_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    Spacer(modifier = Modifier.height(10.dp))
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         for (index in 0 until MAX_EMOJIS) {
@@ -170,14 +203,9 @@ private fun SaveSheet(
                     .weight(1f)
                     .height(56.dp)
                     .background(
-                        if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                        RoundedCornerShape(12.dp)
+                        if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                     )
-                    .border(
-                        1.dp,
-                        if (emoji != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        RoundedCornerShape(12.dp)
-                    )
+                    .border(StickyKit.TileBorder, StickyKit.Ink)
                     .clickable(enabled = emoji != null) {
                         vm.change { settings -> settings.copy(emojis = settings.emojis.filterIndexed { i, _ -> i != index }) }
                     }
@@ -230,6 +258,13 @@ private fun SaveSheet(
         enabled = vm.hasEmoji,
         onClick = onSave,
         modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
+    )
+    StickyButton(
+        text = stringResource(R.string.save_add_another),
+        enabled = vm.hasEmoji,
+        secondary = true,
+        onClick = onSaveAnother,
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
     )
 }
 

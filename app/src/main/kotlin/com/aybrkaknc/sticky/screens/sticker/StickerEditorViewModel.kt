@@ -4,10 +4,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
+import android.graphics.RectF
+import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.media.ExifInterface
@@ -15,6 +18,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -25,15 +29,20 @@ import com.aybrkaknc.sticky.stickers.StickerFilter
 import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.stickers.WebpResult
 import com.aybrkaknc.sticky.stickers.background.BackgroundModel
+import com.aybrkaknc.sticky.stickers.background.SamModel
 import com.aybrkaknc.sticky.stickers.background.removeBackground
 import com.aybrkaknc.sticky.stickers.decorate
+import com.aybrkaknc.sticky.stickers.textBounds
 import com.aybrkaknc.sticky.util.useAsInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 private const val MAX_SOURCE_PIXELS = 2048
-private const val HISTORY_LIMIT = 12
+private const val HISTORY_LIMIT = 30
+private const val MIN_SOFTNESS = 0.03f
+private const val PERCENT = 100f
+private const val TEXT_LIMIT = 50f
 
 private class Snapshot(val settings: EditSettings, val cutout: Cutout?)
 
@@ -72,6 +81,15 @@ class StickerEditorViewModel : ViewModel() {
     var cutoutVersion by mutableIntStateOf(0)
         private set
     var modelProgress by mutableStateOf<Float?>(null)
+
+    /** The background tool's current mode, the model it is waiting to download, and the smart selection state. */
+    var bgMode by mutableStateOf(BgMode.NONE)
+    var bgNeed by mutableStateOf<BgNeed?>(null)
+    var samProgress by mutableStateOf<Float?>(null)
+    val smart = SmartSelector()
+    private var manualCutout: Cutout? = null
+    private var smartBase: Bitmap? = null
+    private var smartBaseCrop: CropState? = null
     var removing by mutableStateOf(false)
         private set
     var undoCount by mutableIntStateOf(0)
@@ -82,6 +100,13 @@ class StickerEditorViewModel : ViewModel() {
     // Brush settings are tool state, not part of the sticker, so they are not undoable.
     var brushErase by mutableStateOf(true)
     var brushRadius by mutableFloatStateOf(36f)
+    /** 0 is a hard edge; 1 blurs the stroke over its whole radius. */
+    var brushSoftness by mutableFloatStateOf(0.25f)
+    /** True while a brush slider is being dragged, so the canvas can show the brush size. */
+    var brushAdjusting by mutableStateOf(false)
+
+    /** Images waiting to be edited one after another, after "add and make another". */
+    val queue = mutableStateListOf<Uri>()
 
     private val undoStack = ArrayDeque<Snapshot>()
     private val redoStack = ArrayDeque<Snapshot>()
@@ -91,6 +116,47 @@ class StickerEditorViewModel : ViewModel() {
     // history entry when the tool is applied, or is restored when it is cancelled.
     private var session: Snapshot? = null
     private val strokeUndo = ArrayDeque<Cutout?>()
+
+    /**
+     * Whether the open tool has changed anything yet. Drives the Apply button. A cut-out that was only just started
+     * for the brush, with no stroke on it, is not a change.
+     */
+    val toolChanged: Boolean
+        get() {
+            val start = session ?: return false
+            val cutoutChanged = cutout !== start.cutout && !(cutout === manualCutout && strokeCount == 0)
+            return start.settings != settings || cutoutChanged || smart.hasSelection
+        }
+
+    /** Where the overlay text is in the 512 px sticker, so a touch on it can be told from a touch beside it. */
+    var textRect by mutableStateOf<RectF?>(null)
+        private set
+
+    suspend fun refreshTextRect() {
+        val deco = settings.decoration
+        val rect = if (source == Source.IMAGE) withContext(Dispatchers.Default) { deco.textBounds() } else null
+        textRect = rect
+    }
+
+    /** Moves the overlay text by a fraction of the sticker; the history entry waits for [commit]. */
+    fun moveText(dx: Float, dy: Float) {
+        val before = settings.decoration
+        change(live = true) {
+            it.copy(
+                decoration = it.decoration.copy(
+                    textX = (it.decoration.textX + dx * PERCENT).coerceIn(-TEXT_LIMIT, TEXT_LIMIT),
+                    textY = (it.decoration.textY + dy * PERCENT).coerceIn(-TEXT_LIMIT, TEXT_LIMIT)
+                )
+            )
+        }
+        // Move the frame with the text now; the measured bounds catch up later and match.
+        val after = settings.decoration
+        textRect?.let {
+            val shiftX = STICKER_SIZE * (after.textX - before.textX) / PERCENT
+            val shiftY = STICKER_SIZE * (after.textY - before.textY) / PERCENT
+            textRect = RectF(it).apply { offset(shiftX, shiftY) }
+        }
+    }
 
     /** The cut-out, if it still matches the current crop. */
     val validCutout get() = cutout?.takeIf { it.crop == settings.crop }
@@ -157,6 +223,9 @@ class StickerEditorViewModel : ViewModel() {
 
     fun openTool(value: Tool) {
         commit()
+        smart.reset()
+        bgNeed = null
+        bgMode = if (value == Tool.BACKGROUND && validCutout != null) BgMode.BRUSH else BgMode.NONE
         session = snapshot()
         strokeUndo.clear()
         strokeCount = 0
@@ -176,6 +245,9 @@ class StickerEditorViewModel : ViewModel() {
     }
 
     private fun closeTool() {
+        smart.reset()
+        bgNeed = null
+        bgMode = BgMode.NONE
         session = null
         tool = null
         strokeUndo.clear()
@@ -215,6 +287,7 @@ class StickerEditorViewModel : ViewModel() {
                 Tool.OUTLINE -> it.copy(decoration = deco.copy(outlineWidth = 0))
                 Tool.SHADOW -> it.copy(decoration = deco.copy(shadowBlur = 0))
                 Tool.FILTER -> it.copy(decoration = deco.copy(filter = StickerFilter.ORIGINAL))
+                Tool.ADJUST -> it.copy(decoration = deco.copy(brightness = 0, contrast = 0, saturation = 0, warmth = 0))
                 Tool.BACKGROUND -> it
             }
         }
@@ -228,7 +301,7 @@ class StickerEditorViewModel : ViewModel() {
     }
 
     // Source
-    suspend fun loadImage(context: Context, uri: Uri) {
+    suspend fun loadImage(context: Context, uri: Uri): Boolean {
         val bitmap = withContext(Dispatchers.IO) {
             with(context) {
                 val orientation = uri.useAsInput("image/*") {
@@ -238,19 +311,42 @@ class StickerEditorViewModel : ViewModel() {
                     ?.downscaled(MAX_SOURCE_PIXELS)
                     ?.oriented(orientation)
             }
-        } ?: return
+        } ?: return false
         reset(Source.IMAGE)
         original = bitmap
+        return true
     }
 
     /** Opens an existing sticker (already 512 px) as the source; saving adds it to the pack as a new sticker. */
     fun loadSticker(bitmap: Bitmap) {
         reset(Source.IMAGE)
-        original = bitmap
+        original = bitmap.trimmedToContent()
     }
 
     fun startText() {
         reset(Source.TEXT)
+    }
+
+    /** Opens the next waiting image. Returns false when the queue is empty or the image cannot be read. */
+    suspend fun loadNext(context: Context): Boolean {
+        while (queue.isNotEmpty()) {
+            val next = queue.removeAt(0)
+            if (loadImage(context, next)) return true
+        }
+        return false
+    }
+
+    fun restoreDraft(draft: Draft) {
+        reset(draft.source)
+        original = draft.original
+        settings = draft.settings
+    }
+
+    /** Back to the empty editor, used after "add and make another". */
+    fun clear() {
+        reset(Source.IMAGE)
+        source = null
+        previewInfo = null
     }
 
     private fun reset(newSource: Source) {
@@ -276,6 +372,53 @@ class StickerEditorViewModel : ViewModel() {
         return ok
     }
 
+    suspend fun downloadSam(context: Context): Boolean {
+        samProgress = 0f
+        val ok = runCatching { SamModel.download(context) { samProgress = it } }.isSuccess
+        samProgress = null
+        return ok
+    }
+
+    /** The picture the smart selection works on: the original through the current crop. */
+    fun smartBase(): Bitmap? {
+        val crop = settings.crop
+        if (smartBase == null || smartBaseCrop != crop) {
+            smartBase = original?.cropped(crop)
+            smartBaseCrop = crop
+        }
+        return smartBase
+    }
+
+    /** Opens the smart selection: loads the models and runs the encoder once for this picture. */
+    suspend fun startSmart(context: Context) {
+        val base = smartBase() ?: return
+        bgMode = BgMode.SMART
+        smart.prepare(context, base)
+    }
+
+    suspend fun tapSmart(x: Float, y: Float) {
+        val base = smartBase() ?: return
+        smart.tap(x, y, base)
+    }
+
+    suspend fun refreshSmart() {
+        val base = smartBase() ?: return
+        smart.refresh(base)
+    }
+
+    /** Turns the smart selection into the cut-out. Does nothing when nothing is selected. */
+    suspend fun commitSmart(): Boolean {
+        val base = smartBase() ?: return false
+        val result = smart.cutOut(base) ?: return false
+        if (session == null) record()
+        strokeUndo.clear()
+        strokeCount = 0
+        cutout = Cutout(result, base, settings.crop)
+        cutoutVersion++
+        smart.reset()
+        return true
+    }
+
     suspend fun removeBackground(context: Context): Boolean {
         val crop = settings.crop
         removing = true
@@ -295,6 +438,18 @@ class StickerEditorViewModel : ViewModel() {
             cutoutVersion++
         }
         return result != null
+    }
+
+    /** Starts a cut-out that keeps everything, so the brush can erase by hand without the automatic removal. */
+    fun startManualCutout(): Boolean {
+        val crop = settings.crop
+        val base = original?.cropped(crop) ?: return false
+        if (session == null) record()
+        strokeUndo.clear()
+        strokeCount = 0
+        cutout = Cutout(base.copy(Bitmap.Config.ARGB_8888, true), base, crop).also { manualCutout = it }
+        cutoutVersion++
+        return true
     }
 
     fun discardCutout() {
@@ -330,6 +485,7 @@ class StickerEditorViewModel : ViewModel() {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
             strokeWidth = radius * 2
+            if (brushSoftness > MIN_SOFTNESS) maskFilter = BlurMaskFilter(radius * brushSoftness, BlurMaskFilter.Blur.NORMAL)
             if (erase) xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
             else shader = BitmapShader(target.source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         }
@@ -358,6 +514,7 @@ class StickerEditorViewModel : ViewModel() {
     }
 
     override fun onCleared() {
+        smart.close()
         undoStack.clear()
         redoStack.clear()
         strokeUndo.clear()
@@ -388,3 +545,26 @@ private fun Bitmap.oriented(orientation: Int): Bitmap {
     }
     return Bitmap.createBitmap(this, 0, 0, width, height, matrix, true)
 }
+
+/** Crops away the transparent border, so editing a saved sticker again does not shrink it every time. */
+fun Bitmap.trimmedToContent(threshold: Int = 8): Bitmap {
+    val pixels = IntArray(width * height)
+    getPixels(pixels, 0, width, 0, 0, width, height)
+    var left = width
+    var top = height
+    var right = -1
+    var bottom = -1
+    for (y in 0 until height) for (x in 0 until width) {
+        if ((pixels[y * width + x] ushr ALPHA_SHIFT) > threshold) {
+            if (x < left) left = x
+            if (x > right) right = x
+            if (y < top) top = y
+            if (y > bottom) bottom = y
+        }
+    }
+    if (right < left || bottom < top) return this
+    if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) return this
+    return Bitmap.createBitmap(this, left, top, right - left + 1, bottom - top + 1)
+}
+
+private const val ALPHA_SHIFT = 24

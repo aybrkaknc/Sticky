@@ -44,6 +44,8 @@ slf4j-android = { group = "org.slf4j", name = "slf4j-android", version = "1.7.36
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version = "21.4.0" }
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version = "2.10.0" }
 litert = { group = "com.google.ai.edge.litert", name = "litert", version = "2.4.1" }
+litert-api = { group = "com.google.ai.edge.litert", name = "litert-api", version = "2.4.1" }
+litert-gpu = { group = "com.google.ai.edge.litert", name = "litert-gpu", version = "2.4.1" }
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 glide-compose = { group = "com.github.bumptech.glide", name = "compose", version.ref = "glide-compose" }
 glide-ksp = { group = "com.github.bumptech.glide", name = "ksp", version.ref = "glide" }

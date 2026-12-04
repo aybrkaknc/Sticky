@@ -12,6 +12,8 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import androidx.core.graphics.withTranslation
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -49,15 +51,47 @@ data class Decoration(
     val outlineColor: Int = Color.WHITE,
     val shadowBlur: Int = 0,
     val shadowOpacity: Int = 90,
+    val shadowOffsetX: Int = 0,
+    val shadowOffsetY: Int = 0,
+    val shadowColor: Int = Color.BLACK,
+    val brightness: Int = 0,
+    val contrast: Int = 0,
+    val saturation: Int = 0,
+    val warmth: Int = 0,
     val text: String = "",
     val textSize: Float = 48f,
     val textStroke: Float = 10f,
     val textFill: Int = Color.WHITE,
-    val textStrokeColor: Int = Color.BLACK
-)
+    val textStrokeColor: Int = Color.BLACK,
+    /** Where the text sits, as a percent of the sticker away from the centre. */
+    val textX: Float = 0f,
+    val textY: Float = 30f
+) {
+    val adjusted get() = brightness != 0 || contrast != 0 || saturation != 0 || warmth != 0
+
+    /** The chosen [filter] followed by the manual adjustments, as one color matrix. */
+    fun colorFilter(): ColorMatrixColorFilter {
+        val matrix = ColorMatrix().apply { setSaturation(filter.saturation * (1f + saturation / 100f).coerceAtLeast(0f)) }
+        val scale = 1f + contrast / 100f
+        val shift = 128f * (1f - scale) + filter.brightness + brightness * 1.28f
+        val warm = warmth / 400f
+        matrix.postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    scale * (1f + warm), 0f, 0f, 0f, shift,
+                    0f, scale, 0f, 0f, shift,
+                    0f, 0f, scale * (1f - warm), 0f, shift,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+        return ColorMatrixColorFilter(matrix)
+    }
+}
 
 /** Room kept free around the subject so outline and shadow are not clipped. */
-fun Decoration.margin() = outlineWidth + if (shadowBlur > 0) shadowBlur * 2 else 0
+fun Decoration.margin() = outlineWidth +
+    if (shadowBlur > 0) shadowBlur * 2 + max(abs(shadowOffsetX), abs(shadowOffsetY)) else 0
 
 /** Renders [this] centered on a transparent 512x512 canvas with [decoration] applied. */
 fun Bitmap.decorate(decoration: Decoration): Bitmap {
@@ -73,7 +107,7 @@ fun Bitmap.decorate(decoration: Decoration): Bitmap {
         null,
         dst,
         Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-            colorFilter = decoration.filter.colorFilter()
+            colorFilter = decoration.colorFilter()
         }
     )
 
@@ -103,16 +137,23 @@ fun Bitmap.decorate(decoration: Decoration): Bitmap {
         )
         canvas.drawBitmap(
             shadow,
-            offset[0].toFloat(),
-            offset[1] + decoration.shadowBlur / 2f,
-            Paint().apply { color = Color.argb(decoration.shadowOpacity * 255 / 100, 0, 0, 0) }
+            offset[0] + decoration.shadowOffsetX.toFloat(),
+            offset[1] + decoration.shadowBlur / 2f + decoration.shadowOffsetY,
+            Paint().apply {
+                color = Color.argb(
+                    decoration.shadowOpacity * 255 / 100,
+                    Color.red(decoration.shadowColor),
+                    Color.green(decoration.shadowColor),
+                    Color.blue(decoration.shadowColor)
+                )
+            }
         )
         shadow.recycle()
     }
     canvas.drawBitmap(body, 0f, 0f, null)
     body.recycle()
 
-    if (decoration.text.isNotBlank()) canvas.withTranslation(0f, STICKER_SIZE * 0.3f) {
+    if (decoration.text.isNotBlank()) canvas.withTranslation(STICKER_SIZE * decoration.textX / 100f, STICKER_SIZE * decoration.textY / 100f) {
         drawText(
             text = decoration.text,
             size = decoration.textSize,
@@ -123,3 +164,31 @@ fun Bitmap.decorate(decoration: Decoration): Bitmap {
     }
     return result
 }
+
+/** The pixels the text covers in the 512 px sticker, or null when there is no text. Measured by drawing it. */
+fun Decoration.textBounds(): RectF? {
+    if (text.isBlank()) return null
+    val bitmap = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
+    Canvas(bitmap).withTranslation(STICKER_SIZE * textX / 100f, STICKER_SIZE * textY / 100f) {
+        drawText(text = text, size = textSize, stroke = textStroke, fillColor = textFill, strokeColor = textStrokeColor)
+    }
+    val pixels = IntArray(STICKER_SIZE * STICKER_SIZE)
+    bitmap.getPixels(pixels, 0, STICKER_SIZE, 0, 0, STICKER_SIZE, STICKER_SIZE)
+    bitmap.recycle()
+    var left = STICKER_SIZE
+    var top = STICKER_SIZE
+    var right = -1
+    var bottom = -1
+    for (y in 0 until STICKER_SIZE) for (x in 0 until STICKER_SIZE) {
+        if ((pixels[y * STICKER_SIZE + x] ushr ALPHA_SHIFT) > TEXT_ALPHA_THRESHOLD) {
+            if (x < left) left = x
+            if (x > right) right = x
+            if (y < top) top = y
+            if (y > bottom) bottom = y
+        }
+    }
+    return if (right < left || bottom < top) null else RectF(left.toFloat(), top.toFloat(), right + 1f, bottom + 1f)
+}
+
+private const val ALPHA_SHIFT = 24
+private const val TEXT_ALPHA_THRESHOLD = 16

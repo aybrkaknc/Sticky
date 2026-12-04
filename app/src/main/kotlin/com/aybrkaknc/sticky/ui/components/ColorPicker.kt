@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,15 +24,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.godaddy.android.colorpicker.ClassicColorPicker
 import com.godaddy.android.colorpicker.HsvColor
 import com.aybrkaknc.sticky.R
 
+private val PICKER_HEIGHT = 220.dp
+
 private fun Color.toHsv(): HsvColor {
     val out = FloatArray(3)
-    val color = value.toInt()
+    val color = toArgb()
     val r = color shr 16 and 0xFF
     val g = color shr 8 and 0xFF
     val b = color and 0xFF
@@ -49,14 +53,15 @@ fun ColorPickerDialog(
     onDismiss: () -> Unit
 ) = AlertDialog(
     onDismissRequest = { onDismiss() },
-    icon = { Icon(imageVector = Icons.Filled.Edit, contentDescription = null) },
     title = { Text(text = stringResource(R.string.color_picker)) },
     text = {
         Column {
             text?.let { Text(text = it) }
             Spacer(modifier = Modifier.height(4.dp))
             ClassicColorPicker(
+                modifier = Modifier.fillMaxWidth().height(PICKER_HEIGHT),
                 color = initialColor.toHsv(),
+                showAlphaBar = false,
                 onColorChanged = { setColor(it.toColor()) }
             )
         }

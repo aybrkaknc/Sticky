@@ -37,7 +37,10 @@ class ToolParam(
     val kind: ParamKind,
     val read: (StickerEditorViewModel) -> Float,
     val write: (StickerEditorViewModel, Float) -> Unit,
-    val format: (Context, Float) -> String
+    val format: (Context, Float) -> String,
+    /** Set for color params: the exact color, which may be a custom one outside [Palette]. */
+    val readColor: ((StickerEditorViewModel) -> Int)? = null,
+    val writeColor: ((StickerEditorViewModel, Int) -> Unit)? = null
 )
 
 private fun number(
@@ -60,7 +63,9 @@ private fun color(
     kind = ParamKind.COLOR,
     read = { Palette.indexOf(read(it.settings)).coerceAtLeast(0).toFloat() },
     write = { vm, v -> vm.change(live = true) { write(it, Palette[v.roundToInt().coerceIn(Palette.indices)]) } },
-    format = { context, v -> context.getString(PaletteNames[v.roundToInt().coerceIn(Palette.indices)]) }
+    format = { context, v -> context.getString(PaletteNames[v.roundToInt().coerceIn(Palette.indices)]) },
+    readColor = { read(it.settings) },
+    writeColor = { vm, value -> vm.change(live = true) { write(it, value) } }
 )
 
 private fun toggle(
@@ -90,8 +95,8 @@ private fun cropParams() = listOf(
     ),
     number(
         label = R.string.param_rotate,
-        range = 0f..270f,
-        step = 90f,
+        range = -180f..180f,
+        step = 5f,
         read = { it.settings.crop.rotation.toFloat() },
         write = { vm, v -> vm.change(live = true) { it.copy(crop = it.crop.copy(rotation = v.roundToInt())) } },
         format = { _, v -> "${v.roundToInt()}°" }
@@ -103,22 +108,8 @@ private fun cropParams() = listOf(
     )
 )
 
-private fun backgroundParams() = listOf(
-    number(
-        label = R.string.brush_size,
-        range = 8f..120f,
-        step = 4f,
-        read = { it.brushRadius },
-        write = { vm, v -> vm.brushRadius = v }
-    ),
-    toggle(
-        label = R.string.param_brush_mode,
-        read = { it.brushErase },
-        write = { vm, v -> vm.brushErase = v },
-        on = R.string.brush_erase,
-        off = R.string.brush_restore
-    )
-)
+/** The brush has its own controls under the canvas, so the background tool has no drag parameters. */
+private fun backgroundParams() = emptyList<ToolParam>()
 
 private fun textParams(source: Source?): List<ToolParam> = if (source == Source.TEXT) listOf(
     number(
@@ -147,6 +138,18 @@ private fun textParams(source: Source?): List<ToolParam> = if (source == Source.
         range = 0f..48f,
         read = { it.settings.decoration.textStroke },
         write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(textStroke = v)) } }
+    ),
+    number(
+        label = R.string.text_position_y,
+        range = -45f..45f,
+        read = { it.settings.decoration.textY },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(textY = v)) } }
+    ),
+    number(
+        label = R.string.text_position_x,
+        range = -30f..30f,
+        read = { it.settings.decoration.textX },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(textX = v)) } }
     ),
     color(R.string.text_color, { it.decoration.textFill }, { s, c -> s.copy(decoration = s.decoration.copy(textFill = c)) }),
     color(
@@ -184,6 +187,54 @@ private fun shadowParams() = listOf(
         read = { it.settings.decoration.shadowOpacity.toFloat() },
         write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(shadowOpacity = v.roundToInt())) } },
         format = { _, v -> "${v.roundToInt()}%" }
+    ),
+    number(
+        label = R.string.shadow_offset_x,
+        range = -24f..24f,
+        read = { it.settings.decoration.shadowOffsetX.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(shadowOffsetX = v.roundToInt())) } }
+    ),
+    number(
+        label = R.string.shadow_offset_y,
+        range = -24f..24f,
+        read = { it.settings.decoration.shadowOffsetY.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(shadowOffsetY = v.roundToInt())) } }
+    ),
+    color(
+        R.string.shadow_color,
+        { it.decoration.shadowColor },
+        { s, c -> s.copy(decoration = s.decoration.copy(shadowColor = c)) }
+    )
+)
+
+private fun adjustParams() = listOf(
+    number(
+        label = R.string.adjust_brightness,
+        range = -100f..100f,
+        step = 5f,
+        read = { it.settings.decoration.brightness.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(brightness = v.roundToInt())) } }
+    ),
+    number(
+        label = R.string.adjust_contrast,
+        range = -100f..100f,
+        step = 5f,
+        read = { it.settings.decoration.contrast.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(contrast = v.roundToInt())) } }
+    ),
+    number(
+        label = R.string.adjust_saturation,
+        range = -100f..100f,
+        step = 5f,
+        read = { it.settings.decoration.saturation.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(saturation = v.roundToInt())) } }
+    ),
+    number(
+        label = R.string.adjust_warmth,
+        range = -100f..100f,
+        step = 5f,
+        read = { it.settings.decoration.warmth.toFloat() },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(warmth = v.roundToInt())) } }
     )
 )
 
@@ -208,6 +259,7 @@ fun paramsFor(tool: Tool, source: Source?): List<ToolParam> = when (tool) {
     Tool.OUTLINE -> outlineParams()
     Tool.SHADOW -> shadowParams()
     Tool.FILTER -> filterParams()
+    Tool.ADJUST -> adjustParams()
 }
 
 /** Whether [tool] currently changes the sticker. Drives the dots in the tool strip and the edits list. */
@@ -218,6 +270,7 @@ fun StickerEditorViewModel.isApplied(tool: Tool) = when (tool) {
     Tool.OUTLINE -> settings.decoration.outlineWidth > 0
     Tool.SHADOW -> settings.decoration.shadowBlur > 0
     Tool.FILTER -> settings.decoration.filter != StickerFilter.ORIGINAL
+    Tool.ADJUST -> settings.decoration.adjusted
 }
 
 fun StickerEditorViewModel.summary(context: Context, tool: Tool): String {

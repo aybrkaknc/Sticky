@@ -18,10 +18,17 @@ enum class Tool(@StringRes val label: Int, @DrawableRes val icon: Int) {
     TEXT(R.string.text, R.drawable.text),
     OUTLINE(R.string.tool_outline, R.drawable.ic_outline),
     SHADOW(R.string.tool_shadow, R.drawable.ic_shadow),
-    FILTER(R.string.tool_filter, R.drawable.ic_vintage)
+    FILTER(R.string.tool_filter, R.drawable.ic_vintage),
+    ADJUST(R.string.tool_adjust, R.drawable.ic_tune)
 }
 
 enum class MainTab { LOOKS, TOOLS }
+
+/** What the background tool is doing: nothing yet, picking with taps, or fixing the edges with the brush. */
+enum class BgMode { NONE, SMART, BRUSH }
+
+/** The model the background tool is waiting for the user to download. */
+enum class BgNeed { AUTO, SMART }
 
 /** One-tap combination of outline, shadow and filter, like the Looks of a photo editor. */
 class Look(@StringRes val label: Int, val decoration: Decoration)
@@ -41,7 +48,7 @@ val Looks = listOf(
 )
 
 /**
- * The crop frame is a unit square. [multiplier] 1 means the whole image fits inside it, and
+ * The crop frame is a unit square; the crop rectangle ([CropState.left] to [CropState.bottom]) is cut out of it. [multiplier] 1 means the whole image fits inside it, and
  * ([offsetX], [offsetY]) moves the image centre away from the frame centre, in frame units.
  */
 data class CropState(
@@ -49,7 +56,14 @@ data class CropState(
     val offsetX: Float = 0f,
     val offsetY: Float = 0f,
     val rotation: Int = 0,
-    val mirror: Boolean = false
+    val mirror: Boolean = false,
+    /** The crop rectangle inside the frame, as fractions of it. The whole frame by default. */
+    val left: Float = 0f,
+    val top: Float = 0f,
+    val right: Float = 1f,
+    val bottom: Float = 1f,
+    /** Width divided by height the rectangle is locked to, or 0 for a free rectangle. */
+    val aspect: Float = 0f
 )
 
 /** Style of a sticker that is made from text only. */

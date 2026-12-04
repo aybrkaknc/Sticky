@@ -4,10 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.aybrkaknc.sticky.screens.sticker.CropState
+import com.aybrkaknc.sticky.screens.sticker.EditDrafts
+import com.aybrkaknc.sticky.screens.sticker.FrameHandle
+import com.aybrkaknc.sticky.screens.sticker.resized
+import com.aybrkaknc.sticky.screens.sticker.withAspect
+import com.aybrkaknc.sticky.screens.sticker.Source
 import com.aybrkaknc.sticky.screens.sticker.StickerEditorViewModel
 import com.aybrkaknc.sticky.screens.sticker.Tool
 import com.aybrkaknc.sticky.screens.sticker.cropped
 import com.aybrkaknc.sticky.screens.sticker.isApplied
+import com.aybrkaknc.sticky.screens.sticker.trimmedToContent
 import com.aybrkaknc.sticky.stickers.Decoration
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
@@ -88,10 +94,10 @@ class EditorLogicTest {
     }
 
     @Test
-    fun historyIsLimitedToTwelveEntries() {
+    fun historyIsLimitedToThirtyEntries() {
         val vm = loaded()
-        repeat(20) { vm.setOutline(it + 1) }
-        assertEquals(12, vm.undoCount)
+        repeat(40) { vm.setOutline(it % 24 + 1) }
+        assertEquals(30, vm.undoCount)
     }
 
     @Test
@@ -241,6 +247,118 @@ class EditorLogicTest {
         val result = bitmap.cropped(CropState(), out = 100)
         assertEquals(Color.BLUE, result.getPixel(50, 50))
         assertEquals(0, Color.alpha(result.getPixel(50, 5)))
+    }
+
+    // Added behaviour
+    @Test
+    fun trimmedToContentKeepsOnlyOpaqueBounds() {
+        val trimmed = disc(radius = 100).trimmedToContent()
+        assertEquals(201, trimmed.width)
+        assertEquals(201, trimmed.height)
+        val empty = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        assertEquals(64, empty.trimmedToContent().width)
+    }
+
+    @Test
+    fun reopeningASavedStickerKeepsItsSize() {
+        val vm = StickerEditorViewModel().apply { loadSticker(disc(radius = 100)) }
+        val first = vm.render()!!
+        val again = StickerEditorViewModel().apply { loadSticker(first) }.render()!!
+        // Without trimming the second pass would shrink; with it the subject is refitted to the same size.
+        fun width(b: Bitmap): Int {
+            var min = b.width
+            var max = 0
+            for (x in 0 until b.width) if (Color.alpha(b.getPixel(x, b.height / 2)) > 128) { if (x < min) min = x; if (x > max) max = x }
+            return max - min
+        }
+        assertTrue(Math.abs(width(first) - width(again)) <= 4)
+    }
+
+    @Test
+    fun brightnessAdjustmentBrightensAndDarkens() {
+        fun red(decoration: Decoration) = Color.red(disc().apply { eraseColor(Color.rgb(100, 100, 100)) }
+            .decorate(decoration).getPixel(STICKER_SIZE / 2, STICKER_SIZE / 2))
+        val normal = red(Decoration())
+        assertTrue(red(Decoration(brightness = 60)) > normal)
+        assertTrue(red(Decoration(brightness = -60)) < normal)
+        assertFalse(Decoration().adjusted)
+        assertTrue(Decoration(warmth = 10).adjusted)
+    }
+
+    @Test
+    fun shadowOffsetGrowsTheMargin() {
+        assertEquals(4 * 2 + 10, Decoration(shadowBlur = 4, shadowOffsetX = -10, shadowOffsetY = 3).margin())
+        assertEquals(0, Decoration(shadowOffsetX = 10).margin())
+    }
+
+    @Test
+    fun draftKeepsEverySetting() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val vm = loaded()
+        vm.change {
+            it.copy(
+                crop = CropState(multiplier = 1.5f, rotation = -35, mirror = true),
+                decoration = it.decoration.copy(outlineWidth = 7, shadowColor = 0xFF123456.toInt(), warmth = -20, text = "hi", textY = -10f),
+                emojis = listOf("😀", "🎉")
+            )
+        }
+        EditDrafts.save(context, 7L, vm)
+        val draft = EditDrafts.load(context, 7L)
+        assertNotNull(draft)
+        assertEquals(vm.settings, draft!!.settings)
+        assertEquals(Source.IMAGE, draft.source)
+        EditDrafts.clear(context, 7L)
+        assertEquals(null, EditDrafts.load(context, 7L))
+    }
+
+    // Crop rectangle
+    @Test
+    fun aspectPresetFitsACenteredRectangle() {
+        val wide = CropState().withAspect(16f / 9f)
+        assertEquals(1f, wide.right - wide.left, 0.001f)
+        assertEquals(9f / 16f, wide.bottom - wide.top, 0.001f)
+        assertEquals(0.5f, (wide.top + wide.bottom) / 2f, 0.001f)
+
+        val tall = CropState().withAspect(3f / 4f)
+        assertEquals(0.75f, tall.right - tall.left, 0.001f)
+        assertEquals(1f, tall.bottom - tall.top, 0.001f)
+        assertEquals(0f, CropState(aspect = 1f).withAspect(0f).aspect, 0f)
+    }
+
+    @Test
+    fun lockedCornerDragKeepsTheAspect() {
+        val crop = CropState().withAspect(3f / 4f)
+        val moved = crop.resized(FrameHandle.TOP_LEFT, dx = 0.2f, dy = 0.05f)
+        val ratio = (moved.right - moved.left) / (moved.bottom - moved.top)
+        assertEquals(3f / 4f, ratio, 0.01f)
+        assertEquals(crop.right, moved.right, 0.001f)
+        assertEquals(crop.bottom, moved.bottom, 0.001f)
+    }
+
+    @Test
+    fun lockedEdgeDragKeepsTheAspectInsideTheFrame() {
+        val crop = CropState().withAspect(1f)
+        val moved = crop.resized(FrameHandle.RIGHT, dx = -0.3f, dy = 0f)
+        assertEquals(1f, (moved.right - moved.left) / (moved.bottom - moved.top), 0.01f)
+        assertTrue(moved.left >= 0f && moved.top >= 0f && moved.right <= 1f && moved.bottom <= 1f)
+    }
+
+    @Test
+    fun freeDragNeverLeavesTheFrameOrCollapses() {
+        val moved = CropState().resized(FrameHandle.BOTTOM_RIGHT, dx = -5f, dy = -5f)
+        assertTrue(moved.right - moved.left >= 0.1f)
+        assertTrue(moved.bottom - moved.top >= 0.1f)
+        val outside = CropState().resized(FrameHandle.TOP_LEFT, dx = -5f, dy = -5f)
+        assertEquals(0f, outside.left, 0f)
+        assertEquals(0f, outside.top, 0f)
+    }
+
+    @Test
+    fun croppedRectangleKeepsItsShape() {
+        val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        val result = bitmap.cropped(CropState().withAspect(16f / 9f), out = 160)
+        assertEquals(160, result.width)
+        assertEquals(90, result.height)
     }
 
     // Encoding

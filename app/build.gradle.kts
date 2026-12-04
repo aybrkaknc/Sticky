@@ -132,6 +132,8 @@ dependencies {
     implementation(libs.color.picker)
 
     implementation(libs.litert)
+    implementation(libs.litert.api)
+    implementation(libs.litert.gpu)
     implementation(libs.play.services.auth)
     implementation(libs.work.runtime.ktx)
 
