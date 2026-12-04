@@ -115,7 +115,7 @@
     <string name="redo">Yinele</string>
     <string name="error_pack_full">Paket dolu (30 çıkartma)</string>
 
-    <string name="tab_looks">GÖRÜNÜMLER</string>
+    <string name="tab_looks">STİLLER</string>
     <string name="tab_tools">ARAÇLAR</string>
     <string name="tab_save">KAYDET</string>
     <string name="tab_tools_title">Araçlar</string>
@@ -274,4 +274,9 @@
     <string name="model_need_auto">Arka planı kaldırmak için bir kez %1$d MB indirmek gerekir. Sonra çevrimdışı çalışır.</string>
     <string name="model_need_smart">Akıllı seçim için bir kez %1$d MB indirmek gerekir. Sonra çevrimdışı çalışır.</string>
     <string name="model_cancel">İptal</string>
+    <string name="outline_position">Konum</string>
+    <string name="outline_outside">Dış</string>
+    <string name="outline_inside">İç</string>
+    <string name="effect_needs_cutout">Bu efekt nesneyi izler. Önce arka planı kaldır.</string>
+    <string name="effect_cut_out">Kaldır</string>
 </resources>

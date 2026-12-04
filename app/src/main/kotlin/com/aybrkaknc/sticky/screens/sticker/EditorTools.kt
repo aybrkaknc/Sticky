@@ -7,6 +7,7 @@ import android.graphics.Color
 import androidx.annotation.StringRes
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.StickerFilter
+import com.aybrkaknc.sticky.stickers.hasShadow
 import kotlin.math.roundToInt
 
 val Palette = listOf(
@@ -163,8 +164,25 @@ private fun outlineParams() = listOf(
     number(
         label = R.string.outline_width,
         range = 0f..24f,
-        read = { it.settings.decoration.outlineWidth.toFloat() },
-        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = v.roundToInt())) } }
+        step = 0.5f,
+        read = { it.settings.decoration.outlineWidth },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = v)) } },
+        format = { context, v ->
+            when {
+                v < 0.25f -> context.getString(R.string.off)
+                v % 1f == 0f -> v.roundToInt().toString()
+                else -> "%.1f".format(v)
+            }
+        }
+    ),
+    ToolParam(
+        label = R.string.outline_position,
+        range = 0f..1f,
+        step = 1f,
+        kind = ParamKind.CHOICE,
+        read = { if (it.settings.decoration.outlineInside) 1f else 0f },
+        write = { vm, v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineInside = v >= 0.5f)) } },
+        format = { context, v -> context.getString(if (v >= 0.5f) R.string.outline_inside else R.string.outline_outside) }
     ),
     color(
         R.string.outline_color,
@@ -267,8 +285,8 @@ fun StickerEditorViewModel.isApplied(tool: Tool) = when (tool) {
     Tool.CROP -> settings.crop != CropState()
     Tool.BACKGROUND -> validCutout != null
     Tool.TEXT -> if (source == Source.TEXT) settings.text.text.isNotBlank() else settings.decoration.text.isNotBlank()
-    Tool.OUTLINE -> settings.decoration.outlineWidth > 0
-    Tool.SHADOW -> settings.decoration.shadowBlur > 0
+    Tool.OUTLINE -> settings.decoration.outlineWidth > 0f
+    Tool.SHADOW -> settings.decoration.hasShadow
     Tool.FILTER -> settings.decoration.filter != StickerFilter.ORIGINAL
     Tool.ADJUST -> settings.decoration.adjusted
 }

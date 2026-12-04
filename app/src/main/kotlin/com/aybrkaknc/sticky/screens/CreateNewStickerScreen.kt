@@ -202,9 +202,9 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
         onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
     }
 
-    // While a picture is being edited the system back gesture and button do nothing, so an edge swipe cannot
-    // throw the work away. The arrows on screen are the only way out.
-    BackHandler(enabled = vm.source != null) {}
+    // While a picture is being edited the system back gesture only closes an open tool, so an edge swipe cannot
+    // throw the whole sticker away. The arrow on screen is the only way out of the editor.
+    BackHandler(enabled = vm.source != null) { if (vm.tool != null) vm.cancelTool() }
 
     if (confirmDiscard) ConfirmationDialog(
         title = stringResource(R.string.discard_title),

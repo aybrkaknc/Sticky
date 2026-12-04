@@ -58,8 +58,8 @@ fun CheckerSquare(
     ) { content() }
 }
 
-private val CheckerDark = Color(0xFF0D0D0F)
-private val CheckerLight = Color(0xFF171719)
+private val CheckerDark = Color(0xFF2B2B2F)
+private val CheckerLight = Color(0xFF38383D)
 
 /** Sweeping light band over a dimmed canvas, shown while the background is being removed. */
 @Composable

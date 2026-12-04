@@ -276,4 +276,9 @@
     <string name="model_need_auto">Removing the background needs a one-time %1$d MB download. After that it works offline.</string>
     <string name="model_need_smart">Smart selection needs a one-time %1$d MB download. After that it works offline.</string>
     <string name="model_cancel">Cancel</string>
+    <string name="outline_position">Position</string>
+    <string name="outline_outside">Outside</string>
+    <string name="outline_inside">Inside</string>
+    <string name="effect_needs_cutout">This effect follows the subject. Remove the background first.</string>
+    <string name="effect_cut_out">Remove</string>
 </resources>

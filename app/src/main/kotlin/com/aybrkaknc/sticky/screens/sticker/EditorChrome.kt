@@ -6,9 +6,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +70,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.sp
+import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.asImageBitmap
@@ -86,6 +97,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val LOOK_THUMB_SIZE = 200
+private val STRIP_ITEM_WIDTH = 84.dp
 private const val MAX_TEXT_LINES = 3
 
 
@@ -204,35 +216,41 @@ fun EditorBottomBar(
     modifier: Modifier = Modifier
 ) = Surface(color = MaterialTheme.colorScheme.surface, modifier = modifier) {
     Column(modifier = Modifier.navigationBarsPadding()) {
-        val stripScroll = rememberScrollState()
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(stripScroll)
-                    .padding(horizontal = 6.dp, vertical = 10.dp)
-            ) {
-                if (vm.tab == MainTab.LOOKS) LooksStrip(vm) else vm.tools.forEach { ToolItem(vm, it) }
+        // A wheel: the strip snaps so one item always rests on the centre line, right above the arrow.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val sidePadding = (maxWidth - STRIP_ITEM_WIDTH) / 2
+            val stripState = rememberLazyListState()
+            val lookThumbs = if (vm.tab == MainTab.LOOKS) rememberLookThumbs(vm) else emptyList()
+            LaunchedEffect(vm.tab) {
+                val first = if (vm.tab == MainTab.TOOLS) vm.tools.indexOf(Tool.TEXT).coerceAtLeast(0) else 0
+                stripState.scrollToItem(first)
             }
-            if (stripScroll.canScrollForward) Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(36.dp)
-                    .height(84.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
-                        )
-                    )
-            )
+            LazyRow(
+                state = stripState,
+                flingBehavior = rememberSnapFlingBehavior(stripState, SnapPosition.Center),
+                contentPadding = PaddingValues(horizontal = sidePadding, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (vm.tab == MainTab.LOOKS) {
+                    val thumbs = lookThumbs
+                    itemsIndexed(Looks) { index, look -> LookItem(vm, look, thumbs.getOrNull(index)) }
+                } else {
+                    items(vm.tools) { ToolItem(vm, it) }
+                }
+            }
         }
-        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-            TabLabel(
-                text = stringResource(R.string.tab_looks),
-                selected = vm.tab == MainTab.LOOKS,
-                onClick = { vm.tab = MainTab.LOOKS },
-                modifier = Modifier.weight(1f)
-            )
+        // Three equal cells, each label centred in its own cell; Tools lands on the centre line.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                TabLabel(
+                    text = stringResource(R.string.tab_looks),
+                    selected = vm.tab == MainTab.LOOKS,
+                    onClick = { vm.tab = MainTab.LOOKS }
+                )
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_up),
@@ -287,7 +305,7 @@ fun ToolItem(vm: StickerEditorViewModel, tool: Tool, modifier: Modifier = Modifi
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .widthIn(min = 84.dp)
+            .widthIn(min = STRIP_ITEM_WIDTH)
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = enabled) {
                 vm.openTool(tool)
@@ -310,7 +328,7 @@ fun ToolItem(vm: StickerEditorViewModel, tool: Tool, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun LooksStrip(vm: StickerEditorViewModel) {
+private fun rememberLookThumbs(vm: StickerEditorViewModel): List<Bitmap?> {
     val thumbs by produceState<List<Bitmap?>>(
         initialValue = emptyList(),
         vm.source, vm.original, vm.settings.crop, vm.cutout, vm.cutoutVersion, vm.settings.text, vm.settings.decoration.text
@@ -322,36 +340,38 @@ private fun LooksStrip(vm: StickerEditorViewModel) {
             }
         }
     }
-    val current = vm.settings.decoration
+    return thumbs
+}
 
-    Looks.forEachIndexed { index, look ->
-        val active = current.filter == look.decoration.filter &&
-            current.outlineWidth == look.decoration.outlineWidth &&
-            current.shadowBlur == look.decoration.shadowBlur
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+@Composable
+private fun LookItem(vm: StickerEditorViewModel, look: Look, thumb: Bitmap?) {
+    val current = vm.settings.decoration
+    val active = current.filter == look.decoration.filter &&
+        current.outlineWidth == look.decoration.outlineWidth &&
+        current.shadowBlur == look.decoration.shadowBlur
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .widthIn(min = STRIP_ITEM_WIDTH)
+            .clickable(enabled = vm.source != null) { vm.applyLook(look) }
+            .padding(vertical = 2.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .widthIn(min = 84.dp)
-                .clickable(enabled = vm.source != null) { vm.applyLook(look) }
-                .padding(vertical = 2.dp)
+                .size(62.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.Black)
+                .border(
+                    if (active) 2.dp else 0.dp,
+                    if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    RoundedCornerShape(10.dp)
+                )
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(62.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black)
-                    .border(
-                        if (active) 2.dp else 0.dp,
-                        if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
-                        RoundedCornerShape(10.dp)
-                    )
-            ) {
-                thumbs.getOrNull(index)?.let { Image(it.asImageBitmap(), contentDescription = null) }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = stringResource(look.label), style = MaterialTheme.typography.labelMedium)
+            thumb?.let { Image(it.asImageBitmap(), contentDescription = null) }
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(text = stringResource(look.label), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -375,7 +395,8 @@ fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: M
         ToolBarButton(
             icon = rememberVectorPainter(Icons.Filled.Close),
             label = stringResource(R.string.cancel),
-            onClick = vm::cancelTool
+            enabled = vm.toolChanged,
+            onClick = vm::resetTool
         )
         if (vm.tool == Tool.BACKGROUND) {
             BackgroundModes(vm, snackbar)
@@ -437,6 +458,8 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
         val text = if (vm.source == Source.TEXT) vm.settings.text.text else vm.settings.decoration.text
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+        var showEmoji by remember { mutableStateOf(false) }
+        val focusManager = LocalFocusManager.current
         OutlinedTextField(
             value = text,
             onValueChange = { value ->
@@ -447,11 +470,27 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
             },
             label = { Text(text = stringResource(R.string.text)) },
             maxLines = MAX_TEXT_LINES,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus)
+            trailingIcon = {
+                IconButton(onClick = {
+                    showEmoji = !showEmoji
+                    if (showEmoji) focusManager.clearFocus() else runCatching { focus.requestFocus() }
+                }) { Text(text = "😀", fontSize = 22.sp) }
+            },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) showEmoji = false }
         )
+        if (showEmoji) {
+            StickerEmojiPicker(onPicked = { picked ->
+                vm.change(live = true) {
+                    if (vm.source == Source.TEXT) it.copy(text = it.text.copy(text = it.text.text + picked))
+                    else it.copy(decoration = it.decoration.copy(text = it.decoration.text + picked))
+                }
+            })
+        }
     }
-    val param = vm.params.getOrNull(vm.paramIndex)
-    if (param?.kind == ParamKind.COLOR) ColorRow(vm, param)
+    if (tool in PanelTools) ParamPanel(vm) else {
+        val param = vm.params.getOrNull(vm.paramIndex)
+        if (param?.kind == ParamKind.COLOR) ColorRow(vm, param)
+    }
     Spacer(modifier = Modifier.height(2.dp))
 }
 
@@ -500,7 +539,7 @@ private fun CropRatioRow(vm: StickerEditorViewModel) = Row(
 private const val RATIO_EPSILON = 0.01f
 
 @Composable
-private fun ColorRow(vm: StickerEditorViewModel, param: ToolParam) {
+internal fun ColorRow(vm: StickerEditorViewModel, param: ToolParam) {
     var picking by remember { mutableStateOf(false) }
     val current = param.readColor?.invoke(vm) ?: Palette[param.read(vm).roundToInt().coerceIn(Palette.indices)]
     val custom = current !in Palette

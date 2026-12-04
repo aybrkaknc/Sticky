@@ -32,6 +32,7 @@ import com.aybrkaknc.sticky.stickers.background.BackgroundModel
 import com.aybrkaknc.sticky.stickers.background.SamModel
 import com.aybrkaknc.sticky.stickers.background.removeBackground
 import com.aybrkaknc.sticky.stickers.decorate
+import com.aybrkaknc.sticky.stickers.hasShadow
 import com.aybrkaknc.sticky.stickers.textBounds
 import com.aybrkaknc.sticky.util.useAsInput
 import kotlinx.coroutines.Dispatchers
@@ -231,6 +232,10 @@ class StickerEditorViewModel : ViewModel() {
         strokeCount = 0
         paramIndex = 0
         tool = value
+        // An empty shadow shows nothing to adjust, so the tool opens with a soft drop shadow already in place.
+        if (value == Tool.SHADOW && !settings.decoration.hasShadow) {
+            settings = settings.copy(decoration = settings.decoration.copy(shadowBlur = 8, shadowOffsetY = 6, shadowOpacity = 60))
+        }
     }
 
     fun applyTool() {
@@ -242,6 +247,18 @@ class StickerEditorViewModel : ViewModel() {
     fun cancelTool() {
         session?.let { restore(it) }
         closeTool()
+    }
+
+    /** Throws away what was done since the tool opened, but keeps the tool open. */
+    fun resetTool() {
+        val start = session ?: return
+        restore(start)
+        smart.reset()
+        bgNeed = null
+        bgMode = if (tool == Tool.BACKGROUND && validCutout != null) BgMode.BRUSH else BgMode.NONE
+        strokeUndo.clear()
+        strokeCount = 0
+        popup = null
     }
 
     private fun closeTool() {
@@ -270,7 +287,10 @@ class StickerEditorViewModel : ViewModel() {
                 filter = deco.filter,
                 outlineWidth = deco.outlineWidth,
                 outlineColor = deco.outlineColor,
+                outlineInside = deco.outlineInside,
                 shadowBlur = deco.shadowBlur,
+                shadowOffsetX = deco.shadowOffsetX,
+                shadowOffsetY = deco.shadowOffsetY,
                 shadowOpacity = deco.shadowOpacity
             )
         )
@@ -284,8 +304,8 @@ class StickerEditorViewModel : ViewModel() {
                 Tool.CROP -> it.copy(crop = CropState())
                 Tool.TEXT -> if (source == Source.TEXT) it.copy(text = it.text.copy(text = ""))
                 else it.copy(decoration = deco.copy(text = ""))
-                Tool.OUTLINE -> it.copy(decoration = deco.copy(outlineWidth = 0))
-                Tool.SHADOW -> it.copy(decoration = deco.copy(shadowBlur = 0))
+                Tool.OUTLINE -> it.copy(decoration = deco.copy(outlineWidth = 0f))
+                Tool.SHADOW -> it.copy(decoration = deco.copy(shadowBlur = 0, shadowOffsetX = 0, shadowOffsetY = 0))
                 Tool.FILTER -> it.copy(decoration = deco.copy(filter = StickerFilter.ORIGINAL))
                 Tool.ADJUST -> it.copy(decoration = deco.copy(brightness = 0, contrast = 0, saturation = 0, warmth = 0))
                 Tool.BACKGROUND -> it

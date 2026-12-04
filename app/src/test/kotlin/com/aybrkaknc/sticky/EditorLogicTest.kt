@@ -15,6 +15,7 @@ import com.aybrkaknc.sticky.screens.sticker.cropped
 import com.aybrkaknc.sticky.screens.sticker.isApplied
 import com.aybrkaknc.sticky.screens.sticker.trimmedToContent
 import com.aybrkaknc.sticky.stickers.Decoration
+import com.aybrkaknc.sticky.stickers.hasShadow
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.stickers.StickerFilter
@@ -54,22 +55,22 @@ class EditorLogicTest {
     private fun loaded() = StickerEditorViewModel().apply { loadSticker(disc()) }
 
     private fun StickerEditorViewModel.setOutline(width: Int) =
-        change { it.copy(decoration = it.decoration.copy(outlineWidth = width)) }
+        change { it.copy(decoration = it.decoration.copy(outlineWidth = width.toFloat())) }
 
     // History
     @Test
     fun undoAndRedoRestoreSettings() {
         val vm = loaded()
         vm.setOutline(8)
-        assertEquals(8, vm.settings.decoration.outlineWidth)
+        assertEquals(8f, vm.settings.decoration.outlineWidth)
         assertEquals(1, vm.undoCount)
 
         vm.undo()
-        assertEquals(0, vm.settings.decoration.outlineWidth)
+        assertEquals(0f, vm.settings.decoration.outlineWidth)
         assertEquals(1, vm.redoCount)
 
         vm.redo()
-        assertEquals(8, vm.settings.decoration.outlineWidth)
+        assertEquals(8f, vm.settings.decoration.outlineWidth)
     }
 
     @Test
@@ -85,12 +86,12 @@ class EditorLogicTest {
     fun liveChangesBecomeOneHistoryEntry() {
         val vm = loaded()
         repeat(10) { step ->
-            vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = step)) }
+            vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = step.toFloat())) }
         }
         vm.commit()
         assertEquals(1, vm.undoCount)
         vm.undo()
-        assertEquals(0, vm.settings.decoration.outlineWidth)
+        assertEquals(0f, vm.settings.decoration.outlineWidth)
     }
 
     @Test
@@ -104,9 +105,9 @@ class EditorLogicTest {
     fun cancelToolRestoresValuesAndRecordsNothing() {
         val vm = loaded()
         vm.openTool(Tool.OUTLINE)
-        vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = 12)) }
+        vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = 12f)) }
         vm.cancelTool()
-        assertEquals(0, vm.settings.decoration.outlineWidth)
+        assertEquals(0f, vm.settings.decoration.outlineWidth)
         assertEquals(0, vm.undoCount)
     }
 
@@ -114,14 +115,31 @@ class EditorLogicTest {
     fun applyToolRecordsOneEntryAndIgnoresUntouchedTool() {
         val vm = loaded()
         vm.openTool(Tool.OUTLINE)
-        vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = 12)) }
-        vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = 14)) }
+        vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = 12f)) }
+        vm.change(live = true) { it.copy(decoration = it.decoration.copy(outlineWidth = 14f)) }
         vm.applyTool()
         assertEquals(1, vm.undoCount)
 
-        vm.openTool(Tool.SHADOW)
+        vm.openTool(Tool.FILTER)
         vm.applyTool()
         assertEquals(1, vm.undoCount)
+    }
+
+    @Test
+    fun shadowToolOpensWithASoftShadowAndCancelRemovesIt() {
+        val vm = loaded()
+        assertFalse(vm.settings.decoration.hasShadow)
+        vm.openTool(Tool.SHADOW)
+        assertTrue(vm.settings.decoration.hasShadow)
+        vm.cancelTool()
+        assertFalse(vm.settings.decoration.hasShadow)
+    }
+
+    @Test
+    fun hardShadowNeedsOnlyAnOffset() {
+        assertFalse(Decoration().hasShadow)
+        assertTrue(Decoration(shadowOffsetY = 4).hasShadow)
+        assertFalse(Decoration(shadowOffsetY = 4, shadowOpacity = 0).hasShadow)
     }
 
     @Test
@@ -130,7 +148,7 @@ class EditorLogicTest {
         vm.setOutline(8)
         vm.openTool(Tool.SHADOW)
         vm.undo()
-        assertEquals(8, vm.settings.decoration.outlineWidth)
+        assertEquals(8f, vm.settings.decoration.outlineWidth)
     }
 
     @Test
@@ -141,14 +159,14 @@ class EditorLogicTest {
         assertEquals(Decoration(), vm.settings.decoration)
         assertEquals(CropState(), vm.settings.crop)
         vm.undo()
-        assertEquals(8, vm.settings.decoration.outlineWidth)
+        assertEquals(8f, vm.settings.decoration.outlineWidth)
     }
 
     @Test
     fun removeEditResetsOnlyThatTool() {
         val vm = loaded()
         vm.change {
-            it.copy(decoration = it.decoration.copy(outlineWidth = 8, shadowBlur = 6, filter = StickerFilter.MONO))
+            it.copy(decoration = it.decoration.copy(outlineWidth = 8f, shadowBlur = 6, filter = StickerFilter.MONO))
         }
         assertTrue(vm.isApplied(Tool.OUTLINE) && vm.isApplied(Tool.SHADOW) && vm.isApplied(Tool.FILTER))
         vm.removeEdit(Tool.SHADOW)
@@ -163,7 +181,7 @@ class EditorLogicTest {
         vm.setOutline(8)
         vm.loadSticker(disc())
         assertEquals(0, vm.undoCount)
-        assertEquals(0, vm.settings.decoration.outlineWidth)
+        assertEquals(0f, vm.settings.decoration.outlineWidth)
     }
 
     @Test
@@ -180,7 +198,7 @@ class EditorLogicTest {
         assertEquals(STICKER_SIZE, vm.render()?.width)
         assertEquals(STICKER_SIZE, vm.render()?.height)
 
-        vm.change { it.copy(decoration = it.decoration.copy(outlineWidth = 24, shadowBlur = 30)) }
+        vm.change { it.copy(decoration = it.decoration.copy(outlineWidth = 24f, shadowBlur = 30)) }
         assertEquals(STICKER_SIZE, vm.render()?.width)
     }
 
@@ -197,14 +215,14 @@ class EditorLogicTest {
     @Test
     fun decorationMarginCountsOutlineAndShadow() {
         assertEquals(0, Decoration().margin())
-        assertEquals(8, Decoration(outlineWidth = 8).margin())
-        assertEquals(8 + 8, Decoration(outlineWidth = 8, shadowBlur = 4).margin())
+        assertEquals(8, Decoration(outlineWidth = 8f).margin())
+        assertEquals(8 + 8, Decoration(outlineWidth = 8f, shadowBlur = 4).margin())
     }
 
     @Test
     fun outlineAddsOpaquePixelsOutsideTheSubject() {
         val plain = disc().decorate(Decoration())
-        val outlined = disc().decorate(Decoration(outlineWidth = 12, outlineColor = Color.WHITE))
+        val outlined = disc().decorate(Decoration(outlineWidth = 12f, outlineColor = Color.WHITE))
         fun opaque(bitmap: Bitmap): Int {
             var count = 0
             for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
@@ -288,7 +306,8 @@ class EditorLogicTest {
     @Test
     fun shadowOffsetGrowsTheMargin() {
         assertEquals(4 * 2 + 10, Decoration(shadowBlur = 4, shadowOffsetX = -10, shadowOffsetY = 3).margin())
-        assertEquals(0, Decoration(shadowOffsetX = 10).margin())
+        assertEquals(10, Decoration(shadowOffsetX = 10).margin())
+        assertEquals(0, Decoration(shadowOffsetX = 10, shadowOpacity = 0).margin())
     }
 
     @Test
@@ -298,7 +317,7 @@ class EditorLogicTest {
         vm.change {
             it.copy(
                 crop = CropState(multiplier = 1.5f, rotation = -35, mirror = true),
-                decoration = it.decoration.copy(outlineWidth = 7, shadowColor = 0xFF123456.toInt(), warmth = -20, text = "hi", textY = -10f),
+                decoration = it.decoration.copy(outlineWidth = 7f, shadowColor = 0xFF123456.toInt(), warmth = -20, text = "hi", textY = -10f),
                 emojis = listOf("😀", "🎉")
             )
         }

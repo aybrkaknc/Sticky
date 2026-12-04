@@ -64,7 +64,7 @@ private fun EditSettings.toJson() = JSONObject()
     .put("decoration", decoration.toJson())
 
 private fun Decoration.toJson() = JSONObject()
-    .put("filter", filter.name).put("outlineWidth", outlineWidth).put("outlineColor", outlineColor)
+    .put("filter", filter.name).put("outlineWidth", outlineWidth.toDouble()).put("outlineColor", outlineColor).put("outlineInside", outlineInside)
     .put("shadowBlur", shadowBlur).put("shadowOpacity", shadowOpacity)
     .put("shadowOffsetX", shadowOffsetX).put("shadowOffsetY", shadowOffsetY).put("shadowColor", shadowColor)
     .put("brightness", brightness).put("contrast", contrast).put("saturation", saturation).put("warmth", warmth)
@@ -101,7 +101,8 @@ private fun JSONObject.toSettings(): EditSettings {
 
 private fun JSONObject.toDecoration() = Decoration(
     filter = StickerFilter.valueOf(getString("filter")),
-    outlineWidth = getInt("outlineWidth"),
+    outlineWidth = getDouble("outlineWidth").toFloat(),
+    outlineInside = optBoolean("outlineInside", false),
     outlineColor = getInt("outlineColor"),
     shadowBlur = getInt("shadowBlur"),
     shadowOpacity = getInt("shadowOpacity"),

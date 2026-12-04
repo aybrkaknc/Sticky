@@ -9,10 +9,12 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import androidx.core.graphics.withTranslation
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.cos
 import kotlin.math.min
@@ -47,8 +49,9 @@ enum class StickerFilter(val saturation: Float, val brightness: Float) {
 /** Everything the Decorate step can change. Widths are in pixels of the 512 px sticker. */
 data class Decoration(
     val filter: StickerFilter = StickerFilter.ORIGINAL,
-    val outlineWidth: Int = 0,
+    val outlineWidth: Float = 0f,
     val outlineColor: Int = Color.WHITE,
+    val outlineInside: Boolean = false,
     val shadowBlur: Int = 0,
     val shadowOpacity: Int = 90,
     val shadowOffsetX: Int = 0,
@@ -89,9 +92,40 @@ data class Decoration(
     }
 }
 
+/** A shadow shows when it is blurred or pushed away from the subject; a hard shadow needs only an offset. */
+val Decoration.hasShadow get() = shadowOpacity > 0 && (shadowBlur > 0 || shadowOffsetX != 0 || shadowOffsetY != 0)
+
 /** Room kept free around the subject so outline and shadow are not clipped. */
-fun Decoration.margin() = outlineWidth +
-    if (shadowBlur > 0) shadowBlur * 2 + max(abs(shadowOffsetX), abs(shadowOffsetY)) else 0
+fun Decoration.margin() = ceil(outlineWidth).toInt() +
+    if (hasShadow) shadowBlur * 2 + max(abs(shadowOffsetX), abs(shadowOffsetY)) else 0
+
+/** Draws [source] repeated around a circle of [width] pixels, tinted with [color]: a halo that follows the shape. */
+private fun Canvas.drawGrown(source: Bitmap, width: Float, color: Int) {
+    val tint = Paint(Paint.ANTI_ALIAS_FLAG).apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) }
+    for (radius in listOf(width / 2f, width)) {
+        for (i in 0 until OUTLINE_STEPS) {
+            val angle = 2 * PI * i / OUTLINE_STEPS
+            drawBitmap(source, (radius * cos(angle)).toFloat(), (radius * sin(angle)).toFloat(), tint)
+        }
+    }
+}
+
+/** A ring of [width] pixels just inside the edge of [subject]: the empty area grown inwards and clipped to the subject. */
+private fun Canvas.drawInnerRing(subject: Bitmap, width: Float, color: Int) {
+    val empty = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
+    Canvas(empty).apply {
+        drawColor(Color.BLACK)
+        drawBitmap(subject, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+    }
+    val ring = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
+    Canvas(ring).apply {
+        drawGrown(empty, width, Color.BLACK)
+        drawBitmap(subject, 0f, 0f, Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+    }
+    empty.recycle()
+    drawBitmap(ring, 0f, 0f, Paint().apply { colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN) })
+    ring.recycle()
+}
 
 /** Renders [this] centered on a transparent 512x512 canvas with [decoration] applied. */
 fun Bitmap.decorate(decoration: Decoration): Bitmap {
@@ -113,32 +147,27 @@ fun Bitmap.decorate(decoration: Decoration): Bitmap {
 
     val body = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
     val bodyCanvas = Canvas(body)
-    if (decoration.outlineWidth > 0) {
-        val tint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            colorFilter = PorterDuffColorFilter(decoration.outlineColor, PorterDuff.Mode.SRC_IN)
-        }
-        for (radius in listOf(decoration.outlineWidth / 2f, decoration.outlineWidth.toFloat())) {
-            for (i in 0 until OUTLINE_STEPS) {
-                val angle = 2 * PI * i / OUTLINE_STEPS
-                bodyCanvas.drawBitmap(subject, (radius * cos(angle)).toFloat(), (radius * sin(angle)).toFloat(), tint)
-            }
-        }
+    val outlined = decoration.outlineWidth > 0f
+    if (outlined && !decoration.outlineInside) {
+        bodyCanvas.drawGrown(subject, decoration.outlineWidth, decoration.outlineColor)
     }
     bodyCanvas.drawBitmap(subject, 0f, 0f, null)
+    if (outlined && decoration.outlineInside) bodyCanvas.drawInnerRing(subject, decoration.outlineWidth, decoration.outlineColor)
     subject.recycle()
 
     val result = Bitmap.createBitmap(STICKER_SIZE, STICKER_SIZE, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(result)
-    if (decoration.shadowBlur > 0) {
+    if (decoration.hasShadow) {
         val offset = IntArray(2)
+        val blur = decoration.shadowBlur
         val shadow = body.extractAlpha(
-            Paint().apply { maskFilter = BlurMaskFilter(decoration.shadowBlur.toFloat(), BlurMaskFilter.Blur.NORMAL) },
+            Paint().apply { if (blur > 0) maskFilter = BlurMaskFilter(blur.toFloat(), BlurMaskFilter.Blur.NORMAL) },
             offset
         )
         canvas.drawBitmap(
             shadow,
             offset[0] + decoration.shadowOffsetX.toFloat(),
-            offset[1] + decoration.shadowBlur / 2f + decoration.shadowOffsetY,
+            offset[1] + decoration.shadowOffsetY.toFloat(),
             Paint().apply {
                 color = Color.argb(
                     decoration.shadowOpacity * 255 / 100,
