@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.style.TextAlign
+import com.aybrkaknc.sticky.preferences.PackPreferences
+import com.aybrkaknc.sticky.ui.components.StickyButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -143,7 +148,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             if (selecting) BottomActionBar(
                 primaryLabel = stringResource(R.string.delete),
                 onPrimary = { confirmDelete = true }
-            ) else BottomActionBar(
+            ) else if (!PackPreferences.gifTab) BottomActionBar(
                 primaryLabel = stringResource(R.string.new_pack),
                 onPrimary = { navigator.navigateTo(CreateNewPackScreenDestination) },
                 primaryModifier = Modifier.testTag("homeFab")
@@ -151,59 +156,94 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         },
         modifier = modifier
     ) { paddingValues ->
-        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            if (packs.isEmpty()) Text(
-                text = stringResource(R.string.home_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center).padding(32.dp)
-            ) else LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            if (!selecting) Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                items(packs, key = { it.pack.id }) {
-                    Box {
-                        PackCard(
-                            pack = it,
-                            selected = it.pack.id in selected,
-                            onClick = {
-                                if (selecting) toggle(it.pack.id)
-                                else navigator.navigateTo(StickerPackScreenDestination(packId = it.pack.id))
-                            },
-                            onLongClick = { menuPack = it.pack.id }
-                        )
-                        DropdownMenu(expanded = menuPack == it.pack.id, onDismissRequest = { menuPack = null }) {
-                            StickyMenuItem(
-                                text = stringResource(R.string.sticker_edit),
-                                icon = Icons.Filled.Edit,
+                StickyButton(
+                    text = stringResource(R.string.tab_sticker),
+                    onClick = { PackPreferences.gifTab = false },
+                    secondary = PackPreferences.gifTab,
+                    modifier = Modifier.weight(1f)
+                )
+                StickyButton(
+                    text = stringResource(R.string.tab_gif),
+                    onClick = { PackPreferences.gifTab = true },
+                    secondary = !PackPreferences.gifTab,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                if (PackPreferences.gifTab) GifSoon(modifier = Modifier.align(Alignment.Center))
+            else if (packs.isEmpty()) Text(
+                    text = stringResource(R.string.home_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center).padding(32.dp)
+                ) else LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(packs, key = { it.pack.id }) {
+                        Box {
+                            PackCard(
+                                pack = it,
+                                selected = it.pack.id in selected,
                                 onClick = {
-                                    menuPack = null
-                                    navigator.navigateTo(EditPackScreenDestination(packId = it.pack.id))
-                                }
+                                    if (selecting) toggle(it.pack.id)
+                                    else navigator.navigateTo(StickerPackScreenDestination(packId = it.pack.id))
+                                },
+                                onLongClick = { menuPack = it.pack.id }
                             )
-                            StickyMenuItem(
-                                text = stringResource(R.string.sticker_select),
-                                icon = Icons.Filled.CheckCircle,
-                                onClick = {
-                                    menuPack = null
-                                    selecting = true
-                                    if (it.pack.id !in selected) selected += it.pack.id
-                                }
-                            )
-                            StickyMenuItem(
-                                text = stringResource(R.string.delete),
-                                icon = Icons.Filled.Delete,
-                                onClick = {
-                                    menuPack = null
-                                    selected.clear()
-                                    selected += it.pack.id
-                                    confirmDelete = true
-                                }
-                            )
+                            DropdownMenu(expanded = menuPack == it.pack.id, onDismissRequest = { menuPack = null }) {
+                                StickyMenuItem(
+                                    text = stringResource(R.string.sticker_edit),
+                                    icon = Icons.Filled.Edit,
+                                    onClick = {
+                                        menuPack = null
+                                        navigator.navigateTo(EditPackScreenDestination(packId = it.pack.id))
+                                    }
+                                )
+                                StickyMenuItem(
+                                    text = stringResource(R.string.sticker_select),
+                                    icon = Icons.Filled.CheckCircle,
+                                    onClick = {
+                                        menuPack = null
+                                        selecting = true
+                                        if (it.pack.id !in selected) selected += it.pack.id
+                                    }
+                                )
+                                StickyMenuItem(
+                                    text = stringResource(R.string.delete),
+                                    icon = Icons.Filled.Delete,
+                                    onClick = {
+                                        menuPack = null
+                                        selected.clear()
+                                        selected += it.pack.id
+                                        confirmDelete = true
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun GifSoon(modifier: Modifier = Modifier) = Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+    modifier = modifier.padding(32.dp)
+) {
+    Text(text = stringResource(R.string.gif_soon_title), style = MaterialTheme.typography.titleMedium)
+    Text(
+        text = stringResource(R.string.gif_soon_description),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
 }

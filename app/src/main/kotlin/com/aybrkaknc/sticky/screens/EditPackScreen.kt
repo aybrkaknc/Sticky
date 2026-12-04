@@ -53,13 +53,14 @@ fun EditPackScreen(packId: Long) {
             setImageUri = { imageUri = it },
             preset = presetName?.let { PresetIcon.valueOf(it) },
             setPreset = { presetName = it?.name },
+            dirty = name != actualPack.pack.name || publisher != actualPack.pack.publisher || presetName != null ||
+                imageUri != context.resolveStickerImage(actualPack.pack.trayImageFile).toUri(),
             onSave = {
                 val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
                     ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }
-                if (tray != null) {
-                    StickerRepository.updatePack(packId, name, publisher, tray)
-                    navigator.safeBack()
-                }
+                val saved = tray != null && StickerRepository.updatePack(packId, name.trim(), publisher.trim(), tray).isSuccess
+                if (saved) navigator.safeBack()
+                saved
             }
         )
     }

@@ -20,3 +20,18 @@ fun Context.shareSticker(imageFileName: String) {
     }
     startActivity(Intent.createChooser(send, null))
 }
+
+/** Shares freshly encoded sticker bytes that are not in a pack yet. */
+fun Context.shareStickerBytes(bytes: ByteArray) {
+    val target = File(cacheDir, "shared/sticker.webp").apply {
+        parentFile?.mkdirs()
+        writeBytes(bytes)
+    }
+    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", target)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "image/webp"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    startActivity(Intent.createChooser(send, null))
+}

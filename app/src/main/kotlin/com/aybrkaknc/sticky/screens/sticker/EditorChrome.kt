@@ -134,16 +134,8 @@ fun EditorTopBar(
             IconButton(enabled = vm.undoCount > 0, onClick = vm::undo) {
                 Icon(painterResource(R.drawable.ic_undo), contentDescription = stringResource(R.string.undo))
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = vm.source != null, onClick = onOpenEdits)
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            ) {
-                val tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (vm.source != null) 1f else 0.38f)
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = null, tint = tint)
-                Text(text = stringResource(R.string.edits), style = MaterialTheme.typography.labelSmall, color = tint)
+            IconButton(enabled = vm.source != null, onClick = onOpenEdits) {
+                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.edits))
             }
             IconButton(enabled = vm.redoCount > 0, onClick = vm::redo) {
                 Icon(painterResource(R.drawable.ic_redo), contentDescription = stringResource(R.string.redo))

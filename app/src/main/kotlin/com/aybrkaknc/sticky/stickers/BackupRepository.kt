@@ -131,31 +131,37 @@ object BackupRepository {
         destination: Uri,
         author: String
     ) = withContext(Dispatchers.IO) {
-        runCatching {
+        val failure = runCatching {
             destination.useAsOutput(MIME_TYPE) { output ->
                 buildBackup(StickerRepository.packs.value, author).inputStream().copyTo(output)
             }
-        }.exceptionOrNull()?.printStackTrace()
+        }.exceptionOrNull()
+        failure?.printStackTrace()
+        toast(if (failure == null) R.string.backup_saved else R.string.backup_failed)
     }
 
     context(context: Context)
     suspend fun BackupScope.restore(
         source: Uri
     ) = withContext(Dispatchers.IO) {
-        runCatching {
+        val result = runCatching {
             val backup = source.useAsInput(MIME_TYPE) { input -> Backup.restore(input) }
-                ?: return@runCatching
-            importSnapshot(backup)
+            if (backup == null) null else importSnapshot(backup)
+        }
+        result.exceptionOrNull()?.printStackTrace()
+        val added = result.getOrNull()
+        when {
+            added == null -> toast(R.string.backup_restore_failed)
+            added == 0 -> toast(R.string.backup_restore_none)
+            else -> toast(context.getString(R.string.backup_restored_count, added))
+        }
+    }
 
-            withContext(Dispatchers.Main) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.backup_restored, backup.meta.author),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }.exceptionOrNull()?.printStackTrace()
+    context(context: Context)
+    private suspend fun toast(@androidx.annotation.StringRes message: Int) = toast(context.getString(message))
+
+    context(context: Context)
+    private suspend fun toast(message: String) = withContext(Dispatchers.Main) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 }
-
-fun ByteArray.toBitmap(): Bitmap = BitmapFactory.decodeByteArray(this, 0, size)

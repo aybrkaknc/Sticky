@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -50,14 +50,13 @@ inline fun <T> ValueSelectorDialog(
                 modifier = Modifier.padding(start = 24.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 values.forEach { value ->
                     ListItem(
                         headlineContent = { Text(text = valueDisplayText(value)) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = {
                             RadioButton(
                                 selected = selectedValue == value,

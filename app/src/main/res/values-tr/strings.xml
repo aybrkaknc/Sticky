@@ -19,11 +19,18 @@
     <string name="error_pack_out_of_bounds">WhatsApp\'ın paketi kabul etmesi için pakette 3 ile 30 arasında (dahil) çıkartma olmalı</string>
     <string name="error_whatsapp_not_installed">WhatsApp açılamadı, lütfen WhatsApp\'ın düzgün kurulduğunu kontrol et…</string>
 
+    <string name="tab_sticker">Sticker</string>
+    <string name="tab_gif">GIF</string>
+    <string name="gif_soon_title">GIF paketleri yakında</string>
+    <string name="gif_soon_description">Animasyonlu sticker paketleri burada olacak.</string>
     <string name="new_pack">Yeni paket</string>
     <string name="name">Ad</string>
     <string name="pack_name_placeholder">örn. \'çıkartmalar\'</string>
     <string name="publisher">Yazar</string>
     <string name="choose_icon">Simge seç</string>
+    <string name="pack_discard_title">Değişiklikler silinsin mi?</string>
+    <string name="error_pack_save_failed">Paket kaydedilemedi.</string>
+    <string name="pack_icon_hint">96 x 96 kare olarak gösterilir</string>
 
     <string name="new_sticker">Yeni çıkartma</string>
     <string name="image">Görsel</string>
@@ -95,7 +102,6 @@
     <string name="filter_faded">Soluk</string>
     <string name="filter_mono">Siyah beyaz</string>
 
-    <string name="emoji_hint">Seçmek için kutuya dokun, silmek için çift dokun.</string>
 
     <string name="error_save_failed">Çıkartma kaydedilemedi</string>
 
@@ -177,6 +183,14 @@
     <string name="drive_connect_description">Tüm paketlerini Drive\'ında görünür bir Sticky klasöründe sakla.</string>
     <string name="drive_disconnect">Bağlantıyı kes</string>
     <string name="drive_connected_description">Bağlı. Erişimi Google hesap ayarlarından kaldırabilirsin.</string>
+    <string name="drive_found_count">Bulunan paket: %1$d</string>
+    <string name="drive_select_new">Yenileri seç</string>
+    <string name="drive_on_device">Bu cihazda zaten var</string>
+    <string name="drive_restore_selected">Seçilenleri geri yükle (%1$d)</string>
+    <plurals name="drive_sticker_count">
+        <item quantity="one">%1$d çıkartma</item>
+        <item quantity="other">%1$d çıkartma</item>
+    </plurals>
     <string name="drive_backup_now">Şimdi yedekle</string>
     <string name="drive_backup_progress">%2$d paketten %1$d yedekleniyor…</string>
     <string name="drive_backup_done">Yedekleme bitti.</string>
@@ -214,6 +228,32 @@
     <string name="preset_symbols">Semboller</string>
     <string name="packs_delete_question">%1$d paket ve içindeki tüm çıkartmalar silinecek.</string>
     <string name="about">Hakkında</string>
+    <string name="backup_saved">Yedek kaydedildi.</string>
+    <string name="backup_failed">Yedek oluşturulamadı.</string>
+    <string name="backup_restore_title">Yedek geri yüklensin mi?</string>
+    <string name="backup_restore_question">Bu cihazda zaten bulunan paketler atlanır. Dosyadaki diğer tüm paketler eklenir.</string>
+    <string name="backup_restore_none">Bu yedekte yeni bir şey yok.</string>
+    <string name="backup_restore_failed">Bu yedek dosyası okunamadı.</string>
+    <string name="backup_restored_count">%1$d paket geri yüklendi.</string>
+    <string name="drive_disconnect_title">Google Drive bağlantısı kesilsin mi?</string>
+    <string name="drive_disconnect_question">Otomatik yedekleme durur. Drive\'ındaki mevcut yedekler yerinde kalır.</string>
+    <string name="drive_network_error">Bağlantı yok. İnternetini kontrol edip tekrar dene.</string>
+    <string name="about_version_copied">Sürüm kopyalandı.</string>
+    <string name="about_privacy_title">Gizlilik</string>
+    <string name="about_privacy_full">Sticky\'de reklam ve izleyici yok. Paketlerin ve taslakların cihazında kalır. Yalnızca Google Drive\'ı bağlarsan, yedeklediğin paketler kendi Drive\'ındaki bir klasöre gönderilir ve uygulama yalnızca kendi oluşturduğu dosyaları görebilir.</string>
+    <string name="about_report">Sorun bildir</string>
+    <string name="about_report_description">GitHub\'da bir kayıt aç</string>
+    <string name="editor_title">Editör</string>
+    <string name="default_author">Varsayılan yazar</string>
+    <string name="default_author_empty">Ayarlanmadı</string>
+    <string name="default_author_description">Yeni paket yaparken otomatik doldurulur.</string>
+    <string name="drafts_clear">Taslakları temizle</string>
+    <string name="drafts_clear_description">Sonra devam etmek için saklanan bitmemiş çıkartmaları sil.</string>
+    <string name="drafts_cleared">Taslaklar temizlendi.</string>
+    <string name="storage_title">Depolama</string>
+    <string name="cache_clear">Önbelleği temizle</string>
+    <string name="cache_clear_description">Paylaşılan görseller gibi geçici dosyalar: %1$s</string>
+    <string name="cache_cleared">Önbellek temizlendi.</string>
     <string name="about_version">Sürüm</string>
     <string name="about_license">Lisans</string>
     <string name="about_license_description">GPL-3.0, özgür ve açık kaynak</string>
@@ -233,6 +273,9 @@
     <string name="color_custom">Özel renk</string>
     <string name="error_too_large">Çıkartma 100 KB\'ı aşıyor. Efektleri azalt.</string>
     <string name="save_add_another">Ekle ve yenisini yap</string>
+    <string name="save_copy">Kopyasını kaydet</string>
+    <string name="share">Paylaş</string>
+    <string name="copy_saved">Kopya kaydedildi.</string>
     <string name="take_photo">Fotoğraf çek</string>
     <string name="zoom_hint">İki parmakla sıkıştırarak yakınlaştır ve taşı</string>
     <string name="share_pick_pack">Görsel hangi pakete eklensin?</string>

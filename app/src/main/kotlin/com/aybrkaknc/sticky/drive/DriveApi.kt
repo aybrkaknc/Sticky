@@ -14,7 +14,10 @@ data class DriveFile(
     val id: String,
     val name: String,
     val isFolder: Boolean,
-    val properties: Map<String, String>
+    val properties: Map<String, String>,
+    val size: Long = 0,
+    /** Last change in epoch milliseconds, 0 when unknown. */
+    val modified: Long = 0
 )
 
 /** Minimal Drive v3 REST client. Under the drive.file scope it only ever sees files this app created. */
@@ -26,7 +29,7 @@ class DriveApi(private val token: String) {
         var pageToken: String? = null
         do {
             val url = "$FILES?q=${query.encode()}&pageSize=1000" +
-                "&fields=${"nextPageToken,files(id,name,mimeType,appProperties)".encode()}" +
+                "&fields=${"nextPageToken,files(id,name,mimeType,appProperties,size,modifiedTime)".encode()}" +
                 (pageToken?.let { "&pageToken=${it.encode()}" } ?: "")
             val json = JSONObject(request("GET", url).decodeToString())
             json.optJSONArray("files")?.let { files ->
@@ -41,7 +44,7 @@ class DriveApi(private val token: String) {
     suspend fun findRootFolder(name: String): DriveFile? = withContext(Dispatchers.IO) {
         val query = "mimeType='$FOLDER_MIME' and name='${name.replace("'", "\\'")}' " +
             "and 'root' in parents and trashed=false"
-        val url = "$FILES?q=${query.encode()}&fields=${"files(id,name,mimeType,appProperties)".encode()}"
+        val url = "$FILES?q=${query.encode()}&fields=${"files(id,name,mimeType,appProperties,size,modifiedTime)".encode()}"
         JSONObject(request("GET", url).decodeToString())
             .optJSONArray("files")
             ?.takeIf { it.length() > 0 }
@@ -58,7 +61,7 @@ class DriveApi(private val token: String) {
                     parentId?.let { put("parents", JSONArray().put(it)) }
                     if (properties.isNotEmpty()) put("appProperties", JSONObject(properties))
                 }
-            JSONObject(request("POST", "$FILES?fields=id,name,mimeType,appProperties", body.toString().toByteArray(), JSON_MIME).decodeToString())
+            JSONObject(request("POST", "$FILES?fields=id,name,mimeType,appProperties,size,modifiedTime", body.toString().toByteArray(), JSON_MIME).decodeToString())
                 .toDriveFile()
         }
 
@@ -84,8 +87,8 @@ class DriveApi(private val token: String) {
             write("\r\n--$boundary--".toByteArray())
         }.toByteArray()
 
-        val url = if (existingId == null) "$UPLOAD?uploadType=multipart&fields=id,name,mimeType,appProperties"
-        else "$UPLOAD/$existingId?uploadType=multipart&fields=id,name,mimeType,appProperties"
+        val url = if (existingId == null) "$UPLOAD?uploadType=multipart&fields=id,name,mimeType,appProperties,size,modifiedTime"
+        else "$UPLOAD/$existingId?uploadType=multipart&fields=id,name,mimeType,appProperties,size,modifiedTime"
         JSONObject(request(if (existingId == null) "POST" else "PATCH", url, body, "multipart/related; boundary=$boundary").decodeToString())
             .toDriveFile()
     }
@@ -135,14 +138,24 @@ class DriveApi(private val token: String) {
         id = getString("id"),
         name = optString("name"),
         isFolder = optString("mimeType") == FOLDER_MIME,
+        size = optString("size").toLongOrNull() ?: 0,
+        modified = parseTime(optString("modifiedTime")),
         properties = optJSONObject("appProperties")?.let { props ->
             props.keys().asSequence().associateWith { props.getString(it) }
         }.orEmpty()
     )
 
+    private fun parseTime(value: String): Long = runCatching {
+        // Drive sends "2026-12-04T06:54:19.123Z"; whole seconds are enough here.
+        java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US)
+            .apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            .parse(value.take(TIME_LENGTH))?.time ?: 0L
+    }.getOrDefault(0L)
+
     private fun String.encode() = URLEncoder.encode(this, "UTF-8")
 
     companion object {
+        private const val TIME_LENGTH = 19
         private const val FILES = "https://www.googleapis.com/drive/v3/files"
         private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
         private const val FOLDER_MIME = "application/vnd.google-apps.folder"

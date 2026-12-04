@@ -1,5 +1,8 @@
 package com.aybrkaknc.sticky.screens.sticker
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
+import com.aybrkaknc.sticky.stickers.shareStickerBytes
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
 import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.ui.kit.StickyKit
@@ -183,14 +187,7 @@ private fun SaveSheet(
                     .background(Color.Black)
             )
         }
-        Column(modifier = Modifier.weight(1f)) {
-            SheetBack(title = stringResource(R.string.tab_save_title), onBack = onDismiss)
-            Text(
-                text = stringResource(R.string.emoji_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        SheetBack(title = stringResource(R.string.tab_save_title), onBack = onDismiss)
     }
     Spacer(modifier = Modifier.height(10.dp))
 
@@ -264,6 +261,28 @@ private fun SaveSheet(
         enabled = vm.hasEmoji,
         secondary = true,
         onClick = onSaveAnother,
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+    )
+    val context = LocalContext.current
+    val bytes = vm.previewInfo?.webp?.bytes
+    val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/webp")) { uri ->
+        if (uri != null && bytes != null) {
+            val saved = runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } != null }.getOrDefault(false)
+            Toast.makeText(context, if (saved) R.string.copy_saved else R.string.error_save_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+    StickyButton(
+        text = stringResource(R.string.save_copy),
+        enabled = bytes != null,
+        secondary = true,
+        onClick = { saveCopy.launch("sticker.webp") },
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+    )
+    StickyButton(
+        text = stringResource(R.string.share),
+        enabled = bytes != null,
+        secondary = true,
+        onClick = { bytes?.let(context::shareStickerBytes) },
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
     )
 }

@@ -3,6 +3,16 @@ package com.aybrkaknc.sticky.screens
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.text.input.ImeAction
+import com.aybrkaknc.sticky.preferences.PackPreferences
+import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
+import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
+import com.aybrkaknc.sticky.util.safeBack
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,6 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -65,7 +78,7 @@ fun CreateNewPackScreen() {
     val navigator = LocalNavigator.current
 
     var name by rememberSaveable { mutableStateOf("") }
-    var publisher by rememberSaveable { mutableStateOf("") }
+    var publisher by rememberSaveable { mutableStateOf(PackPreferences.lastPublisher) }
     var imageUri by rememberSaveable(stateSaver = uriSaver) { mutableStateOf(null) }
     var presetName by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -79,15 +92,19 @@ fun CreateNewPackScreen() {
         setImageUri = { imageUri = it },
         preset = presetName?.let { PresetIcon.valueOf(it) },
         setPreset = { presetName = it?.name },
+        dirty = name.isNotBlank() || publisher != PackPreferences.lastPublisher || imageUri != null || presetName != null,
+        focusName = true,
         onSave = {
             val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
                 ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }
-            if (tray != null) {
-                val pack = StickerRepository.insertPack(name = name, publisher = publisher, trayImage = tray)
-                if (pack != null) navigator.navigateTo(StickerPackScreenDestination(packId = pack.id)) {
+            val pack = tray?.let { StickerRepository.insertPack(name = name.trim(), publisher = publisher.trim(), trayImage = it) }
+            if (pack != null) {
+                PackPreferences.lastPublisher = publisher.trim()
+                navigator.navigateTo(StickerPackScreenDestination(packId = pack.id)) {
                     popUpTo(NavRootDestination.route)
                 }
             }
+            pack != null
         }
     )
 }
@@ -105,8 +122,10 @@ fun PackEditorScreen(
     setImageUri: (Uri?) -> Unit,
     preset: PresetIcon?,
     setPreset: (PresetIcon?) -> Unit,
-    onSave: suspend Context.() -> Unit,
+    onSave: suspend Context.() -> Boolean,
+    dirty: Boolean,
     modifier: Modifier = Modifier,
+    focusName: Boolean = false,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val context = LocalContext.current
@@ -120,6 +139,21 @@ fun PackEditorScreen(
     val coroutineScope = rememberCoroutineScope()
     val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     var showPresets by remember { mutableStateOf(false) }
+    var iconMenu by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val navigator = LocalNavigator.current
+    val nameFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (focusName) runCatching { nameFocus.requestFocus() } }
+    BackHandler(enabled = dirty && !saving) { confirmDiscard = true }
+    if (confirmDiscard) ConfirmationDialog(
+        title = stringResource(R.string.pack_discard_title),
+        question = stringResource(R.string.discard_question),
+        onDismiss = { confirmed ->
+            confirmDiscard = false
+            if (confirmed) navigator.safeBack()
+        }
+    )
     if (showPresets) PresetIconSheet(
         onPick = {
             setPreset(it)
@@ -130,10 +164,16 @@ fun PackEditorScreen(
     )
 
     Scaffold(
-        topBar = { StickyTopBar(title = title) },
+        topBar = {
+            StickyTopBar(
+                title = title,
+                navigationIcon = { NavigationAwareBack(onClick = { next -> if (dirty && !saving) confirmDiscard = true else next() }) }
+            )
+        },
         bottomBar = {
             BottomActionBar(
                 primaryLabel = stringResource(R.string.save),
+                primaryEnabled = !saving,
                 onPrimary = {
                     coroutineScope.launch {
                         if (name.isBlank() || publisher.isBlank()) return@launch snackbarHostState
@@ -143,7 +183,10 @@ fun PackEditorScreen(
                             .showSnackbar(context.getString(R.string.error_pack_no_image))
                             .let { }
 
-                        with(context) { onSave() }
+                        saving = true
+                        val saved = runCatching { with(context) { onSave() } }.getOrDefault(false)
+                        saving = false
+                        if (!saved) snackbarHostState.showSnackbar(context.getString(R.string.error_pack_save_failed))
                     }
                 }
             )
@@ -167,14 +210,31 @@ fun PackEditorScreen(
                     .align(Alignment.CenterHorizontally)
                     .clip(RoundedCornerShape(24.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
-                    .clickable(onClick = pickImage)
+                    .clickable { iconMenu = true }
             ) {
+                DropdownMenu(expanded = iconMenu, onDismissRequest = { iconMenu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.choose_from_gallery)) },
+                        onClick = {
+                            iconMenu = false
+                            pickImage()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.preset_pick)) },
+                        onClick = {
+                            iconMenu = false
+                            showPresets = true
+                        }
+                    )
+                }
                 when {
                     preset != null -> PresetIconPreview(icon = preset, size = 96.dp)
-                    imageUri == null -> Text(
-                        text = stringResource(R.string.choose_icon),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    imageUri == null -> Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.choose_icon),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp)
                     )
 
                     else -> GlideImage(
@@ -186,10 +246,10 @@ fun PackEditorScreen(
                 }
             }
 
-            StickyButton(
-                text = stringResource(R.string.preset_pick),
-                onClick = { showPresets = true },
-                secondary = true,
+            Text(
+                text = stringResource(R.string.pack_icon_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
@@ -197,14 +257,22 @@ fun PackEditorScreen(
                 label = stringResource(R.string.name),
                 value = name,
                 onValueChange = setName,
-                placeholder = stringResource(R.string.pack_name_placeholder)
+                placeholder = stringResource(R.string.pack_name_placeholder),
+                maxLength = MAX_PACK_TEXT,
+                imeAction = ImeAction.Next,
+                focusRequester = nameFocus
             )
 
             StickyTextField(
                 label = stringResource(R.string.publisher),
                 value = publisher,
-                onValueChange = setPublisher
+                onValueChange = setPublisher,
+                maxLength = MAX_PACK_TEXT,
+                imeAction = ImeAction.Done
             )
         }
     }
 }
+
+/** WhatsApp rejects pack names and authors longer than this. */
+private const val MAX_PACK_TEXT = 128

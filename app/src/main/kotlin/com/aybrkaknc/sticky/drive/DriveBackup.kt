@@ -10,6 +10,9 @@ import com.aybrkaknc.sticky.stickers.BackupRepository
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -24,7 +27,17 @@ data class SyncState(
     val failed: List<String> = emptyList()
 )
 
-data class RemotePack(val folder: DriveFile, val uuid: String, val name: String, val zipId: String?)
+data class RemotePack(
+    val folder: DriveFile,
+    val uuid: String,
+    val name: String,
+    val zipId: String?,
+    val zipSize: Long = 0,
+    val modified: Long = 0,
+    val stickerCount: Int = 0,
+    /** The first sticker's PNG, used as the preview. */
+    val previewId: String? = null
+)
 
 /** Keeps every pack as a zip plus viewable PNGs in a visible `Sticky` folder of the user's Drive. */
 object DriveBackup {
@@ -37,6 +50,7 @@ object DriveBackup {
     private const val PNG_MIME = "image/png"
     private const val AUTHOR = "sticky drive backup"
     private const val UUID_PREFIX_LENGTH = 8
+    private val FOLDER_SUFFIX = Regex(" \\[[0-9a-fA-F]{8}\\]$")
 
     private val mutex = Mutex()
     private val _state = MutableStateFlow(SyncState())
@@ -121,15 +135,32 @@ object DriveBackup {
         oldPngs.filterKeys { it !in used }.values.forEach { api.trash(it.id) }
     }
 
-    suspend fun listRemote(token: String): List<RemotePack> {
+    suspend fun listRemote(token: String): List<RemotePack> = coroutineScope {
         val api = DriveApi(token)
-        val root = rootFolder(api, create = false) ?: return emptyList()
-        return api.list(root.id).filter { it.isFolder }.mapNotNull { folder ->
-            val uuid = folder.properties[KEY_PACK] ?: return@mapNotNull null
-            val zip = api.list(folder.id).firstOrNull { it.properties[KEY_KIND] == KIND_ZIP }
-            RemotePack(folder, uuid, folder.name, zip?.id)
-        }.sortedBy { it.name.lowercase() }
+        val root = rootFolder(api, create = false) ?: return@coroutineScope emptyList()
+        api.list(root.id).filter { it.isFolder }.map { folder ->
+            async {
+                val uuid = folder.properties[KEY_PACK] ?: return@async null
+                val children = api.list(folder.id)
+                val zip = children.firstOrNull { it.properties[KEY_KIND] == KIND_ZIP }
+                val pngs = children.firstOrNull { it.properties[KEY_KIND] == KIND_PNG_DIR }
+                    ?.let { api.list(it.id) }.orEmpty().sortedBy { it.name }
+                RemotePack(
+                    folder = folder,
+                    uuid = uuid,
+                    name = folder.name.replace(FOLDER_SUFFIX, ""),
+                    zipId = zip?.id,
+                    zipSize = zip?.size ?: 0,
+                    modified = zip?.modified ?: folder.modified,
+                    stickerCount = pngs.size,
+                    previewId = pngs.firstOrNull()?.id
+                )
+            }
+        }.awaitAll().filterNotNull().sortedBy { it.name.lowercase() }
     }
+
+    /** The bytes of a Drive file, such as a preview PNG. */
+    suspend fun download(token: String, id: String): ByteArray = DriveApi(token).download(id)
 
     /** Restores [remote] unless a pack with the same uuid is already on the device. Returns packs added. */
     suspend fun restore(context: Context, token: String, remote: RemotePack): Int {
