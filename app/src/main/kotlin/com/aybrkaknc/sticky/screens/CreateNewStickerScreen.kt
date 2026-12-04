@@ -85,7 +85,7 @@ private const val MAX_PICKED = 10
 private val CANVAS_TOP_GAP = 24.dp
 
 /** The editor is a dark, image-first screen whatever the app theme is. */
-private val EditorColors = darkColorScheme(
+internal val EditorColors = darkColorScheme(
     primary = Color(0xFFFFB872),
     onPrimary = Color(0xFF4A2800),
     primaryContainer = Color(0xFF6A3C00),

@@ -56,6 +56,10 @@ import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.PackCard
 import com.aybrkaknc.sticky.ui.components.StickyMenuItem
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
+import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
+import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_MS
+import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
+import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
 import com.aybrkaknc.sticky.util.IncomingImages
 import com.aybrkaknc.sticky.util.navigateTo
 
@@ -64,7 +68,9 @@ import com.aybrkaknc.sticky.util.navigateTo
 fun HomeScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
-    val packs by StickerRepository.packs.collectAsState()
+    val everyPack by StickerRepository.packs.collectAsState()
+    val stickerPacks = everyPack.filter { !it.pack.animatedStickerPack }
+    val packs = everyPack.filter { it.pack.animatedStickerPack == PackPreferences.gifTab }
 
     var menuPack by remember { mutableStateOf<Long?>(null) }
     var selecting by remember { mutableStateOf(false) }
@@ -98,21 +104,38 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
     )
 
-    if (IncomingImages.uris.isNotEmpty()) AlertDialog(
-        onDismissRequest = IncomingImages::dismiss,
-        title = { Text(text = stringResource(R.string.share_pick_pack)) },
-        text = {
-            if (packs.isEmpty()) Text(text = stringResource(R.string.share_no_pack))
-            else Column {
-                packs.forEach { entry ->
-                    TextButton(onClick = {
-                        navigator.navigateTo(CreateNewStickerScreenDestination(packId = entry.pack.id))
-                    }) { Text(text = entry.pack.name) }
+    if (IncomingImages.uris.isNotEmpty()) {
+        val kind = IncomingImages.animatedKind
+        val targets = if (kind != null) everyPack.filter { it.pack.animatedStickerPack } else stickerPacks
+        AlertDialog(
+            onDismissRequest = IncomingImages::dismiss,
+            title = { Text(text = stringResource(R.string.share_pick_pack)) },
+            text = {
+                if (targets.isEmpty()) Text(text = stringResource(if (kind != null) R.string.share_no_gif_pack else R.string.share_no_pack))
+                else Column {
+                    targets.forEach { entry ->
+                        TextButton(onClick = {
+                            if (kind != null) {
+                                val uri = IncomingImages.take().first()
+                                val end = if (kind == GifSourceKind.VIDEO) {
+                                    minOf(videoDurationMs(context, uri), ANIMATED_MAX_MS.toLong())
+                                } else 0L
+                                navigator.navigateTo(
+                                    GifEditorScreenDestination(
+                                        packId = entry.pack.id,
+                                        kind = kind.name,
+                                        uris = uri.toString(),
+                                        endMs = end
+                                    )
+                                )
+                            } else navigator.navigateTo(CreateNewStickerScreenDestination(packId = entry.pack.id))
+                        }) { Text(text = entry.pack.name) }
+                    }
                 }
-            }
-        },
-        confirmButton = { TextButton(onClick = IncomingImages::dismiss) { Text(text = stringResource(R.string.cancel)) } }
-    )
+            },
+            confirmButton = { TextButton(onClick = IncomingImages::dismiss) { Text(text = stringResource(R.string.cancel)) } }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -148,9 +171,9 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             if (selecting) BottomActionBar(
                 primaryLabel = stringResource(R.string.delete),
                 onPrimary = { confirmDelete = true }
-            ) else if (!PackPreferences.gifTab) BottomActionBar(
-                primaryLabel = stringResource(R.string.new_pack),
-                onPrimary = { navigator.navigateTo(CreateNewPackScreenDestination) },
+            ) else BottomActionBar(
+                primaryLabel = stringResource(if (PackPreferences.gifTab) R.string.gif_new_pack else R.string.new_pack),
+                onPrimary = { navigator.navigateTo(CreateNewPackScreenDestination(animated = PackPreferences.gifTab)) },
                 primaryModifier = Modifier.testTag("homeFab")
             )
         },
@@ -175,13 +198,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 )
             }
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                if (PackPreferences.gifTab) GifSoon(modifier = Modifier.align(Alignment.Center))
-            else if (packs.isEmpty()) Text(
-                    text = stringResource(R.string.home_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center).padding(32.dp)
-                ) else LazyColumn(
+                if (packs.isEmpty()) {
+                    if (PackPreferences.gifTab) GifEmpty(modifier = Modifier.align(Alignment.Center)) else Text(
+                        text = stringResource(R.string.home_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center).padding(32.dp)
+                    )
+                } else LazyColumn(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -234,14 +258,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun GifSoon(modifier: Modifier = Modifier) = Column(
+private fun GifEmpty(modifier: Modifier = Modifier) = Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(6.dp),
     modifier = modifier.padding(32.dp)
 ) {
-    Text(text = stringResource(R.string.gif_soon_title), style = MaterialTheme.typography.titleMedium)
+    Text(text = stringResource(R.string.gif_empty_title), style = MaterialTheme.typography.titleMedium)
     Text(
-        text = stringResource(R.string.gif_soon_description),
+        text = stringResource(R.string.gif_empty_body),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center

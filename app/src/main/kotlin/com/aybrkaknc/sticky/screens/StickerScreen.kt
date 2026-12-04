@@ -38,6 +38,10 @@ import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.StickyMenuItem
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.navigateTo
+import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
+import com.aybrkaknc.sticky.stickers.animated.AnimatedWebpImage
+import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
+import com.aybrkaknc.sticky.stickers.animated.isAnimatedWebp
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import com.aybrkaknc.sticky.util.safeBack
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -53,6 +57,9 @@ fun StickerScreen(stickerId: Long) {
     val navigator = LocalNavigator.current
 
     val sticker by Database.sticker(id = stickerId).collectAsState(initial = null)
+    val animated = remember(sticker?.imageFileName) {
+        sticker?.let { isAnimatedWebp(context.resolveStickerImage(it.imageFileName)) } == true
+    }
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (confirmDelete) ConfirmationDialog(
@@ -90,7 +97,13 @@ fun StickerScreen(stickerId: Long) {
                 BottomActionBar(
                     primaryLabel = stringResource(R.string.sticker_edit),
                     onPrimary = {
-                        navigator.navigateTo(
+                        if (animated) navigator.navigateTo(
+                            GifEditorScreenDestination(
+                                packId = actualSticker.packId,
+                                kind = GifSourceKind.ANIMATED.name,
+                                uris = android.net.Uri.fromFile(context.resolveStickerImage(actualSticker.imageFileName)).toString()
+                            )
+                        ) else navigator.navigateTo(
                             CreateNewStickerScreenDestination(
                                 packId = actualSticker.packId,
                                 sourceFile = actualSticker.imageFileName
@@ -114,8 +127,13 @@ fun StickerScreen(stickerId: Long) {
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    GlideImage(
-                        model = context.resolveStickerImage(actualSticker.imageFileName),
+                    val file = context.resolveStickerImage(actualSticker.imageFileName)
+                    if (animated) AnimatedWebpImage(
+                        file = file,
+                        side = 384,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(24.dp)
+                    ) else GlideImage(
+                        model = file,
                         contentDescription = null,
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(24.dp)
                     )

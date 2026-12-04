@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
+import com.aybrkaknc.sticky.stickers.animated.AnimatedWebpImage
+import com.aybrkaknc.sticky.stickers.animated.isAnimatedWebp
 import com.aybrkaknc.sticky.ui.kit.StickyType
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
@@ -76,8 +78,13 @@ fun PackCard(
                             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
                     ) {
                         pack.stickers.getOrNull(index)?.let {
-                            GlideImage(
-                                model = context.resolveStickerImage(it.imageFileName),
+                            val file = context.resolveStickerImage(it.imageFileName)
+                            if (pack.pack.animatedStickerPack && isAnimatedWebp(file)) AnimatedWebpImage(
+                                file = file,
+                                side = 96,
+                                modifier = Modifier.fillMaxSize().padding(2.dp)
+                            ) else GlideImage(
+                                model = file,
                                 contentDescription = null,
                                 modifier = Modifier.fillMaxSize().padding(2.dp)
                             )

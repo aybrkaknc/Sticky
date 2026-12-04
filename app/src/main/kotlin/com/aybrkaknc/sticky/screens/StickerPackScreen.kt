@@ -54,6 +54,10 @@ import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.CreateNewStickerScreenDestination
 import com.aybrkaknc.sticky.destinations.EditPackScreenDestination
+import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
+import com.aybrkaknc.sticky.screens.gif.GifSourceSheet
+import com.aybrkaknc.sticky.stickers.animated.AnimatedWebpImage
+import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.destinations.StickerScreenDestination
 import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.stickers.shareSticker
@@ -96,6 +100,7 @@ fun StickerPackScreen(packId: Long) {
     val selected = remember { mutableStateListOf<Long>() }
     var deleteTarget by remember { mutableStateOf<DeleteTarget?>(null) }
     var menuSticker by remember { mutableStateOf<Long?>(null) }
+    var showGifSource by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -206,9 +211,10 @@ fun StickerPackScreen(packId: Long) {
                             onPrimary = { deleteTarget = DeleteTarget.SELECTION }
                         )
                         actualPack.stickers.size < MAX_STICKERS -> BottomActionBar(
-                            primaryLabel = stringResource(R.string.new_sticker),
+                            primaryLabel = stringResource(if (actualPack.pack.animatedStickerPack) R.string.gif_add else R.string.new_sticker),
                             onPrimary = {
-                                navigator.navigateTo(CreateNewStickerScreenDestination(packId = actualPack.pack.id))
+                                if (actualPack.pack.animatedStickerPack) showGifSource = true
+                                else navigator.navigateTo(CreateNewStickerScreenDestination(packId = actualPack.pack.id))
                             },
                             extraLabel = if (actualPack.stickers.isEmpty()) null else stringResource(R.string.pack_add_to_whatsapp),
                             onExtra = addToWhatsapp,
@@ -250,7 +256,10 @@ fun StickerPackScreen(packId: Long) {
                         fill = Color.Black,
                         shadowColor = Color.Black
                     ) {
-                        GlideImage(
+                        if (actualPack.pack.animatedStickerPack) AnimatedWebpImage(
+                            file = context.resolveStickerImage(it.imageFileName),
+                            modifier = Modifier.fillMaxSize().padding(8.dp)
+                        ) else GlideImage(
                             model = context.resolveStickerImage(it.imageFileName),
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize().padding(8.dp)
@@ -290,7 +299,13 @@ fun StickerPackScreen(packId: Long) {
                                 icon = Icons.Filled.Edit,
                                 onClick = {
                                     menuSticker = null
-                                    navigator.navigateTo(
+                                    if (actualPack.pack.animatedStickerPack) navigator.navigateTo(
+                                        GifEditorScreenDestination(
+                                            packId = actualPack.pack.id,
+                                            kind = GifSourceKind.ANIMATED.name,
+                                            uris = android.net.Uri.fromFile(context.resolveStickerImage(it.imageFileName)).toString()
+                                        )
+                                    ) else navigator.navigateTo(
                                         CreateNewStickerScreenDestination(
                                             packId = actualPack.pack.id,
                                             sourceFile = it.imageFileName
@@ -313,5 +328,6 @@ fun StickerPackScreen(packId: Long) {
                 }
             }
         }
+        if (showGifSource) GifSourceSheet(packId = actualPack.pack.id, onDismiss = { showGifSource = false })
     }
 }

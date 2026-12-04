@@ -10,6 +10,8 @@ A free, open-source, ad-free WhatsApp sticker maker for Android. Forked from [sn
 - **On-device background removal** (U-2-Net, LiteRT). The model is downloaded once on demand, so the app stays small. Images never leave your phone.
 - Crop, rotate and mirror, brush to fix the cutout, text, outline, shadow and filters.
 - Stickers are fitted to WhatsApp limits automatically: 512x512 WebP, at most 100 KB, 1 to 3 emojis, 3 to 30 stickers per pack.
+- **GIF editor** (separate from the sticker editor): turn a GIF, animated WebP, video clip or a set of photos into a WhatsApp animated sticker pack (512x512 animated WebP, at most 500 KB, up to 10 s). Crop, frame editing, speed, text, filters. Can also save a copy as WebP or GIF.
+- Optional YouTube link source in the GIF editor (bundled yt-dlp): only the 10 seconds you pick are downloaded.
 - English and Turkish, with a per-app language setting.
 - **Google Drive backup** of every pack into a visible `Sticky` folder, with optional daily automatic backup.
 - No ads, no tracking, no account required.

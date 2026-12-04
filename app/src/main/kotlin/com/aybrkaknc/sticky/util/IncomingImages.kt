@@ -6,6 +6,8 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
+import com.aybrkaknc.sticky.stickers.animated.isAnimatedWebp
 import java.io.File
 
 private const val MAX_INCOMING = 10
@@ -16,6 +18,10 @@ private const val MAX_INCOMING = 10
  */
 object IncomingImages {
     var uris by mutableStateOf<List<Uri>>(emptyList())
+        private set
+
+    /** Set when the share is one GIF, animated WebP or video, which belongs in the GIF editor. */
+    var animatedKind by mutableStateOf<GifSourceKind?>(null)
         private set
 
     fun handle(context: Context, intent: Intent?) {
@@ -35,15 +41,27 @@ object IncomingImages {
                 Uri.fromFile(target)
             }.getOrNull()
         }
-        if (copies.isNotEmpty()) uris = copies
+        if (copies.isNotEmpty()) {
+            animatedKind = if (shared.size == 1) {
+                val type = context.contentResolver.getType(shared[0]).orEmpty()
+                when {
+                    type.startsWith("video/") -> GifSourceKind.VIDEO
+                    type == "image/gif" -> GifSourceKind.ANIMATED
+                    type == "image/webp" && isAnimatedWebp(File(copies[0].path.orEmpty())) -> GifSourceKind.ANIMATED
+                    else -> null
+                }
+            } else null
+            uris = copies
+        }
         intent.action = null
     }
 
     /** Hands the images to the editor and forgets them here. */
-    fun take(): List<Uri> = uris.also { uris = emptyList() }
+    fun take(): List<Uri> = uris.also { uris = emptyList(); animatedKind = null }
 
     fun dismiss() {
         uris = emptyList()
+        animatedKind = null
     }
 }
 

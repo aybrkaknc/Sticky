@@ -7,6 +7,8 @@ import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.backup.Backup
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
 import com.aybrkaknc.sticky.stickers.BackupRepository
+import com.aybrkaknc.sticky.stickers.animated.AnimWebp
+import com.aybrkaknc.sticky.stickers.animated.isAnimatedWebp
 import com.aybrkaknc.sticky.util.resolveStickerImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -174,8 +176,22 @@ object DriveBackup {
 
     private fun String.safeName() = replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "pack" }
 
+    private fun firstFrame(file: java.io.File): Bitmap? {
+        if (!isAnimatedWebp(file)) return null
+        val handle = AnimWebp.decoderCreate(file.readBytes())
+        if (handle == 0L) return null
+        try {
+            val info = AnimWebp.decoderInfo(handle)
+            val pixels = IntArray(info[0] * info[1])
+            if (AnimWebp.decoderNext(handle, pixels) < 0) return null
+            return Bitmap.createBitmap(pixels, info[0], info[1], Bitmap.Config.ARGB_8888)
+        } finally {
+            AnimWebp.decoderRelease(handle)
+        }
+    }
+
     private fun java.io.File.toPng(): ByteArray? {
-        val bitmap = BitmapFactory.decodeFile(path) ?: return null
+        val bitmap = firstFrame(this) ?: BitmapFactory.decodeFile(path) ?: return null
         return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 }

@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
 
 @Destination<RootGraph>
 @Composable
-fun CreateNewPackScreen() {
+fun CreateNewPackScreen(animated: Boolean = false) {
     val navigator = LocalNavigator.current
 
     var name by rememberSaveable { mutableStateOf("") }
@@ -97,7 +97,7 @@ fun CreateNewPackScreen() {
         onSave = {
             val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
                 ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }
-            val pack = tray?.let { StickerRepository.insertPack(name = name.trim(), publisher = publisher.trim(), trayImage = it) }
+            val pack = tray?.let { StickerRepository.insertPack(name = name.trim(), publisher = publisher.trim(), trayImage = it, animated = animated) }
             if (pack != null) {
                 PackPreferences.lastPublisher = publisher.trim()
                 navigator.navigateTo(StickerPackScreenDestination(packId = pack.id)) {

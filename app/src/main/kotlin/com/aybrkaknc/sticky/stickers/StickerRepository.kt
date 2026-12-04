@@ -79,7 +79,8 @@ object StickerRepository {
     suspend fun insertPack(
         name: String,
         publisher: String,
-        trayImage: Bitmap
+        trayImage: Bitmap,
+        animated: Boolean = false
     ): StickerPack? = withContext(Dispatchers.IO) {
         val fileName = "${randomString()}.webp"
 
@@ -91,7 +92,8 @@ object StickerRepository {
             StickerPack(
                 name = name,
                 publisher = publisher,
-                trayImageFile = fileName
+                trayImageFile = fileName,
+                animatedStickerPack = animated
             )
         }.getOrNull()
 
@@ -152,6 +154,24 @@ object StickerRepository {
             sticker.copy(id = Database.insert(sticker))
         }.getOrNull()
     }
+
+    /** Stores an already encoded animated WebP as a sticker of [pack] without re-compressing it. */
+    context(context: Context)
+    suspend fun insertAnimatedSticker(pack: StickerPack, bytes: ByteArray, emojis: List<String>): Sticker? =
+        withContext(Dispatchers.IO) {
+            require(emojis.size in (1..3)) { "You need 1 to 3 (inclusive) emojis for the sticker" }
+
+            val fileName = "${randomString()}.webp"
+            val imageFile = context.resolveStickerImage(fileName)
+
+            runCatching {
+                imageFile.parentFile?.mkdirs()
+                imageFile.writeBytes(bytes)
+                val sticker = Sticker(packId = pack.id, imageFileName = fileName, emojis = emojis, size = imageFile.length())
+                Database.transaction { incrementPack(pack.id) }
+                sticker.copy(id = Database.insert(sticker))
+            }.getOrNull()
+        }
 
     /** Restores a pack from already encoded WebP bytes, without re-compressing them. */
     context(context: Context)
