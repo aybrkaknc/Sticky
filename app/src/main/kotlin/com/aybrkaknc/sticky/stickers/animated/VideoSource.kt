@@ -1,6 +1,8 @@
 package com.aybrkaknc.sticky.stickers.animated
 
 import android.content.Context
+import android.net.Uri
+import com.aybrkaknc.sticky.R
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -18,13 +20,30 @@ class YouTubeInfo(val title: String, val durationMs: Long)
 
 class YouTubeResult(val url: String, val title: String, val channel: String, val durationSec: Int, val thumb: String)
 
-/** Downloads a short part of a YouTube video with the bundled yt-dlp, for the GIF editor. */
-object YouTubeSource {
+/** Downloads a short part of an online video (YouTube, TikTok, Twitter/X, Instagram and more) with the bundled yt-dlp. */
+object VideoSource {
     private var ready = false
 
-    private val link = Regex("^(https?://)?([\\w-]+\\.)?(youtube\\.com|youtu\\.be)/\\S+$", RegexOption.IGNORE_CASE)
+    private val link = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
 
-    fun isLink(text: String) = link.matches(text.trim())
+    /** The first web address in [text], or null. Shared text often has prose around the link. */
+    fun extractUrl(text: String): String? = link.find(text)?.value?.trimEnd('.', ',', ')', ']')
+
+    fun isLink(text: String) = text.trim().let { it.isNotEmpty() && extractUrl(it) == it }
+
+    /** The message that best explains why yt-dlp could not get a video. */
+    fun errorMessage(e: Throwable): Int {
+        val text = e.message.orEmpty().lowercase()
+        return when {
+            "private" in text || "protected" in text -> R.string.gif_url_err_private
+            "login" in text || "log in" in text || "sign in" in text || "cookies" in text || "authentication" in text ->
+                R.string.gif_url_err_login
+            "unsupported url" in text -> R.string.gif_url_err_unsupported
+            "unavailable" in text || "removed" in text || "deleted" in text || "not found" in text || "404" in text ->
+                R.string.gif_url_err_unavailable
+            else -> R.string.gif_url_failed
+        }
+    }
 
     private fun prepare(context: Context) {
         if (ready) return
@@ -65,9 +84,15 @@ object YouTubeSource {
         prepare(context)
         val request = YoutubeDLRequest(url.trim()).apply {
             addOption("--no-playlist")
-            addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/w")
+            addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
         }
         YoutubeDL.getInstance().getInfo(request).url ?: error("no stream")
+    }
+
+    /** Length of the video in ms; reads the stream itself when the site does not report one. */
+    suspend fun length(context: Context, url: String, stream: String): Long = withContext(Dispatchers.IO) {
+        val reported = runCatching { info(context, url).durationMs }.getOrDefault(0L)
+        if (reported > 0) reported else videoDurationMs(context, Uri.parse(stream))
     }
 
     suspend fun info(context: Context, url: String): YouTubeInfo = withContext(Dispatchers.IO) {

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
+import com.aybrkaknc.sticky.stickers.animated.VideoSource
 import com.aybrkaknc.sticky.stickers.animated.isAnimatedWebp
 import java.io.File
 
@@ -24,8 +25,18 @@ object IncomingImages {
     var animatedKind by mutableStateOf<GifSourceKind?>(null)
         private set
 
+    /** A video link shared as text (TikTok, Twitter/X, Instagram, YouTube...). */
+    var link by mutableStateOf<String?>(null)
+        private set
+
     fun handle(context: Context, intent: Intent?) {
         if (intent == null) return
+        if (intent.action == Intent.ACTION_SEND && intent.streamUri() == null) {
+            val url = intent.getStringExtra(Intent.EXTRA_TEXT)?.let(VideoSource::extractUrl)
+            if (url != null) link = url
+            intent.action = null
+            return
+        }
         val shared = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(intent.streamUri())
             Intent.ACTION_SEND_MULTIPLE -> intent.streamUris()
@@ -59,9 +70,12 @@ object IncomingImages {
     /** Hands the images to the editor and forgets them here. */
     fun take(): List<Uri> = uris.also { uris = emptyList(); animatedKind = null }
 
+    fun takeLink(): String? = link.also { link = null }
+
     fun dismiss() {
         uris = emptyList()
         animatedKind = null
+        link = null
     }
 }
 

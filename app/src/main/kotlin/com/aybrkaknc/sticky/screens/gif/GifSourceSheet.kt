@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -21,8 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,13 +31,9 @@ import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
-import com.aybrkaknc.sticky.stickers.animated.YouTubeSource
 import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
 import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.util.navigateTo
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private const val MAX_PHOTOS = 30
@@ -48,7 +41,7 @@ private const val MIN_PHOTO_MS = 100f
 private const val MAX_PHOTO_MS = 2000f
 private const val DEFAULT_PHOTO_MS = 500f
 
-private class VideoPick(val uri: Uri?, val durationMs: Long, val youtube: String? = null, val stream: String? = null)
+private class VideoPick(val uri: Uri, val durationMs: Long)
 
 /** The choices for adding an animation to a GIF pack: one sheet, then a small follow-up dialog when needed. */
 @Composable
@@ -58,15 +51,7 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
     var video by remember { mutableStateOf<VideoPick?>(null) }
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var askLink by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf<Float?>(null) }
-    var busyLabel by remember { mutableIntStateOf(R.string.gif_yt_fetching) }
-    var job by remember { mutableStateOf<Job?>(null) }
-    val scope = rememberCoroutineScope()
-
-    fun failed(message: Int) {
-        busy = null
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-    }
+    var link by remember { mutableStateOf<Pair<String, Long>?>(null) }
 
     fun open(kind: GifSourceKind, uris: List<Uri>, startMs: Long = 0, endMs: Long = 0, photoMs: Int = 500) {
         navigator.navigateTo(
@@ -96,69 +81,23 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
 
     video?.let { pick ->
         VideoRangePicker(
-            source = pick.stream ?: pick.uri.toString(),
+            source = pick.uri.toString(),
             durationMs = pick.durationMs,
             onDismiss = { video = null },
             onConfirm = { from, to ->
                 video = null
-                val link = pick.youtube
-                if (link == null) open(GifSourceKind.VIDEO, listOf(pick.uri!!), from, to)
-                else {
-                    busyLabel = R.string.gif_yt_downloading
-                    busy = 0f
-                    job = scope.launch {
-                        try {
-                            val file = YouTubeSource.download(context, link, from, to) { busy = it }
-                            busy = null
-                            open(GifSourceKind.VIDEO, listOf(Uri.fromFile(file)), 0, to - from)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            failed(R.string.gif_yt_failed)
-                        }
-                    }
-                }
+                open(GifSourceKind.VIDEO, listOf(pick.uri), from, to)
             }
         )
     }
 
-    fun pickLink(link: String, knownMs: Long) {
+    if (askLink) VideoUrlSheet(onDismiss = { askLink = false }, onPick = { url, ms ->
         askLink = false
-        busyLabel = R.string.gif_yt_fetching
-        busy = -1f
-        job = scope.launch {
-            try {
-                val length = if (knownMs > 0) knownMs else YouTubeSource.info(context, link).durationMs
-                val stream = YouTubeSource.previewStream(context, link)
-                busy = null
-                if (length > 0) video = VideoPick(null, length, link, stream)
-                else failed(R.string.gif_yt_failed)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed(R.string.gif_yt_failed)
-            }
-        }
-    }
+        link = url to ms
+    })
 
-    if (askLink) YouTubeSearchSheet(onDismiss = { askLink = false }, onPick = ::pickLink)
-
-    busy?.let { progress ->
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(busyLabel)) },
-            text = {
-                if (progress < 0f) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                else LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    job?.cancel()
-                    YouTubeSource.cancel()
-                    busy = null
-                }) { Text(stringResource(R.string.cancel)) }
-            }
-        )
+    link?.let { (url, ms) ->
+        VideoLinkFlow(packId, url, ms, onDismiss = { link = null }, onDone = { link = null; onDismiss() })
     }
 
     if (photos.isNotEmpty()) {
@@ -205,7 +144,7 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
             StickyButton(
-                text = stringResource(R.string.gif_source_youtube),
+                text = stringResource(R.string.gif_source_url),
                 secondary = true,
                 onClick = { askLink = true },
                 modifier = Modifier.fillMaxWidth()

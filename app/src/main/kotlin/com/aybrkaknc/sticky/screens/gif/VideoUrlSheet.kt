@@ -57,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.animated.YouTubeResult
-import com.aybrkaknc.sticky.stickers.animated.YouTubeSource
+import com.aybrkaknc.sticky.stickers.animated.VideoSource
 import com.bumptech.glide.integration.compose.GlideImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -66,9 +66,9 @@ import kotlinx.coroutines.launch
 private const val PAGE = 10
 private const val MAX_RESULTS = 30
 
-/** Search YouTube, or paste a link. [onPick] gets the video link and its length in ms when the search knew it (else 0). */
+/** Search YouTube, or paste a link from any supported site. [onPick] gets the video link and its length in ms when the search knew it (else 0). */
 @Composable
-fun YouTubeSearchSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long) -> Unit) {
+fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
@@ -79,23 +79,23 @@ fun YouTubeSearchSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: 
     var limit by remember { mutableIntStateOf(PAGE) }
     var job by remember { mutableStateOf<Job?>(null) }
 
-    DisposableEffect(Unit) { onDispose { YouTubeSource.cancelSearch() } }
+    DisposableEffect(Unit) { onDispose { VideoSource.cancelSearch() } }
 
     fun run(newLimit: Int) {
         val text = query.trim()
         if (text.isEmpty()) return
-        if (YouTubeSource.isLink(text)) {
+        if (VideoSource.isLink(text)) {
             onPick(text, 0)
             return
         }
         job?.cancel()
-        YouTubeSource.cancelSearch()
+        VideoSource.cancelSearch()
         limit = newLimit
         loading = true
         failed = false
         job = scope.launch {
             try {
-                results = YouTubeSource.search(context, text, newLimit)
+                results = VideoSource.search(context, text, newLimit)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -137,7 +137,7 @@ fun YouTubeSearchSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: 
                     CircularProgressIndicator()
                 }
                 results.isEmpty() -> if (searched) Text(
-                    text = stringResource(if (failed) R.string.gif_yt_failed else R.string.gif_yt_no_results),
+                    text = stringResource(if (failed) R.string.gif_url_failed else R.string.gif_yt_no_results),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp)

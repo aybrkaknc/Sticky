@@ -11,7 +11,7 @@ Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıc
 - Kırpma, döndürme, aynalama, kesimi düzeltmek için fırça, yazı, kenarlık, gölge ve filtreler.
 - Çıkartmalar WhatsApp sınırlarına otomatik uydurulur: 512x512 WebP, en fazla 100 KB, 1 ila 3 emoji, pakette 3 ila 30 çıkartma.
 - **GIF editörü** (çıkartma editöründen ayrı): GIF, hareketli WebP, video kesiti veya bir grup fotoğrafı WhatsApp hareketli çıkartma paketine çevirir (512x512 hareketli WebP, en fazla 500 KB, en fazla 10 sn). Kırpma, kare düzenleme, hız, yazı, filtreler. Kopyayı WebP veya GIF olarak da kaydedebilir.
-- GIF editöründe isteğe bağlı YouTube bağlantısı kaynağı (yerleşik yt-dlp): yalnızca seçtiğin 10 saniye indirilir.
+- GIF editöründe isteğe bağlı Video bağlantısı kaynağı (yerleşik yt-dlp): YouTube, TikTok, Twitter/X ve Instagram bağlantıları yapıştırılabilir veya başka uygulamadan paylaşılabilir; YouTube araması da var. Yalnızca seçtiğin 10 saniye indirilir.
 - İngilizce ve Türkçe, uygulama bazlı dil ayarıyla.
 - **Google Drive yedeği**: tüm paketler Drive'ında görünür bir `Sticky` klasörüne yedeklenir, isteğe bağlı günlük otomatik yedek.
 - Reklam yok, takip yok, hesap zorunlu değil.

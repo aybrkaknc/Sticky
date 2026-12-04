@@ -60,6 +60,7 @@ import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
 import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_MS
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
+import com.aybrkaknc.sticky.screens.gif.VideoLinkFlow
 import com.aybrkaknc.sticky.util.IncomingImages
 import com.aybrkaknc.sticky.util.navigateTo
 
@@ -104,18 +105,27 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
     )
 
-    if (IncomingImages.uris.isNotEmpty()) {
+    var linkTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    linkTarget?.let { (packId, url) ->
+        VideoLinkFlow(packId, url, 0, onDismiss = { linkTarget = null }, onDone = { linkTarget = null })
+    }
+
+    if (IncomingImages.uris.isNotEmpty() || IncomingImages.link != null) {
         val kind = IncomingImages.animatedKind
-        val targets = if (kind != null) everyPack.filter { it.pack.animatedStickerPack } else stickerPacks
+        val sharedLink = IncomingImages.link
+        val targets = if (kind != null || sharedLink != null) everyPack.filter { it.pack.animatedStickerPack } else stickerPacks
         AlertDialog(
             onDismissRequest = IncomingImages::dismiss,
             title = { Text(text = stringResource(R.string.share_pick_pack)) },
             text = {
-                if (targets.isEmpty()) Text(text = stringResource(if (kind != null) R.string.share_no_gif_pack else R.string.share_no_pack))
+                if (targets.isEmpty()) Text(text = stringResource(if (kind != null || sharedLink != null) R.string.share_no_gif_pack else R.string.share_no_pack))
                 else Column {
                     targets.forEach { entry ->
                         TextButton(onClick = {
-                            if (kind != null) {
+                            if (sharedLink != null) {
+                                linkTarget = entry.pack.id to sharedLink
+                                IncomingImages.dismiss()
+                            } else if (kind != null) {
                                 val uri = IncomingImages.take().first()
                                 val end = if (kind == GifSourceKind.VIDEO) {
                                     minOf(videoDurationMs(context, uri), ANIMATED_MAX_MS.toLong())
