@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.border
@@ -70,12 +71,19 @@ import com.aybrkaknc.sticky.util.resolveStickerImage
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 
-private const val MAX_TILES = 4
+private const val MAX_SLOTS = 7
+private const val MIN_SLOTS = 3
+private const val TOP_Z = 100f
 private val FAN_ANGLES = floatArrayOf(-6f, 4f, -3f, 6f)
 private val TILE = 42.dp
 private val TILE_OVERLAP = 10.dp
+private val PLUS_GAP = 12.dp
 
-/** A pack on the home screen: tilted tray icon, sticker-style name, publisher and a fixed fan of four slots (first stickers or dashed empties) and a plus tile that becomes +N past four. */
+/**
+ * A pack on the home screen. Row one: tilted tray icon and sticker-style name. Row two: a fan of up to seven slots
+ * (first stickers, then dashed empties; fewer on narrow cards) and a straight plus tile pinned to the right, 12dp
+ * clear of the fan, that reads +N when the pack holds more stickers than slots.
+ */
 @OptIn(ExperimentalGlideComposeApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun PackCard(
@@ -111,75 +119,73 @@ fun PackCard(
         contentModifier = Modifier.fillMaxWidth(),
         fill = cardFill
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
-        ) {
-            TrayIcon(
-                model = context.resolveStickerImage(pack.pack.trayImageFile),
-                size = 52.dp,
-                modifier = Modifier.rotate(-6f)
-            )
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TrayIcon(
+                    model = context.resolveStickerImage(pack.pack.trayImageFile),
+                    size = 44.dp,
+                    modifier = Modifier.rotate(-6f)
+                )
                 StickerTitle(
                     title = pack.pack.name.uppercase(),
                     style = StickyType.B2,
                     strokeWidth = 5.dp,
-                    shadowOffset = 3.dp
-                )
-                Text(
-                    text = pack.pack.publisher,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    shadowOffset = 3.dp,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(-TILE_OVERLAP)) {
-                for (index in 0 until MAX_TILES) {
-                    val sticker = pack.stickers.getOrNull(index)
-                    if (sticker == null) EmptySlot(index, light, cardFill) else FanTile(index, edge) {
-                        val file = context.resolveStickerImage(sticker.imageFileName)
-                        if (pack.pack.animatedStickerPack && isAnimatedWebp(file)) AnimatedWebpImage(
-                            file = file,
-                            side = 96,
-                            modifier = Modifier.fillMaxSize().padding(2.dp)
-                        ) else GlideImage(
-                            model = file,
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                val fanWidth = maxWidth - TILE - PLUS_GAP
+                val slots = ((fanWidth - TILE) / (TILE - TILE_OVERLAP)).toInt().plus(1).coerceIn(MIN_SLOTS, MAX_SLOTS)
+                val overlap = ((TILE * slots - fanWidth) / (slots - 1)).coerceIn(0.dp, TILE_OVERLAP)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(-overlap), modifier = Modifier.weight(1f)) {
+                        for (index in 0 until slots) {
+                            val sticker = pack.stickers.getOrNull(index)
+                            if (sticker == null) EmptySlot(index, light, cardFill) else FanTile(index, edge) {
+                                val file = context.resolveStickerImage(sticker.imageFileName)
+                                if (pack.pack.animatedStickerPack && isAnimatedWebp(file)) AnimatedWebpImage(
+                                    file = file,
+                                    side = 96,
+                                    modifier = Modifier.fillMaxSize().padding(2.dp)
+                                ) else GlideImage(
+                                    model = file,
+                                    contentDescription = null,
+                                    transition = CrossFade,
+                                    modifier = Modifier.fillMaxSize().padding(2.dp)
+                                )
+                            }
+                        }
+                    }
+                    FanTile(
+                        0,
+                        Color.Black,
+                        fill = StickyKit.Amber,
+                        straight = true,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = pop.scale.value
+                            scaleY = pop.scale.value
+                            rotationZ = pop.turn.value
+                        }
+                    ) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .onGloballyPositioned { pop.tile.value = it }
+                                .drawBehind { pop.draw(this) }
+                        )
+                        if (total > slots) Text(
+                            text = "+${total - slots}",
+                            style = StickyType.B3.copy(color = Color.Black),
+                            maxLines = 1,
+                            modifier = Modifier.align(Alignment.Center)
+                        ) else Icon(
+                            imageVector = Icons.Filled.Add,
                             contentDescription = null,
-                            transition = CrossFade,
-                            modifier = Modifier.fillMaxSize().padding(2.dp)
+                            tint = Color.Black,
+                            modifier = Modifier.align(Alignment.Center)
                         )
                     }
-                }
-                FanTile(
-                    MAX_TILES,
-                    Color.Black,
-                    fill = StickyKit.Amber,
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = pop.scale.value
-                        scaleY = pop.scale.value
-                        rotationZ = pop.turn.value
-                    }
-                ) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .onGloballyPositioned { pop.tile.value = it }
-                            .drawBehind { pop.draw(this) }
-                    )
-                    if (total > MAX_TILES) Text(
-                        text = "+${total - MAX_TILES}",
-                        style = StickyType.B3.copy(color = Color.Black),
-                        maxLines = 1,
-                        modifier = Modifier.align(Alignment.Center)
-                    ) else Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
                 }
             }
         }
@@ -192,14 +198,15 @@ private fun FanTile(
     edge: Color,
     fill: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier: Modifier = Modifier,
+    straight: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = modifier
-            .zIndex(if (index >= MAX_TILES) MAX_TILES + 1f else (MAX_TILES - index).toFloat())
+            .zIndex(if (straight) TOP_Z + 1f else TOP_Z - index)
             .size(TILE)
-            .rotate(FAN_ANGLES[index % FAN_ANGLES.size])
+            .rotate(if (straight) 0f else FAN_ANGLES[index % FAN_ANGLES.size])
             .clip(shape)
             .background(fill)
             .border(2.5.dp, edge, shape),
@@ -215,7 +222,7 @@ private fun EmptySlot(index: Int, light: Boolean, cardFill: Color) {
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = Modifier
-            .zIndex((MAX_TILES - index).toFloat())
+            .zIndex(TOP_Z - index)
             .size(TILE)
             .rotate(FAN_ANGLES[index % FAN_ANGLES.size])
             .background(cardFill, shape)
