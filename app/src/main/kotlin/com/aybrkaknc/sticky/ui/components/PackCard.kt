@@ -1,7 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
 import com.bumptech.glide.integration.compose.CrossFade
-import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -27,11 +26,37 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.zIndex
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateListOf
+import kotlin.math.pow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.aybrkaknc.sticky.ui.kit.StickyKit
@@ -50,7 +75,7 @@ private val FAN_ANGLES = floatArrayOf(-6f, 4f, -3f, 6f)
 private val TILE = 42.dp
 private val TILE_OVERLAP = 10.dp
 
-/** A pack on the home screen: tilted tray icon, sticker-style name, publisher and a fan of its first stickers. */
+/** A pack on the home screen: tilted tray icon, sticker-style name, publisher and a fixed fan of four slots (first stickers or dashed empties) and a plus tile that becomes +N past four. */
 @OptIn(ExperimentalGlideComposeApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun PackCard(
@@ -64,14 +89,27 @@ fun PackCard(
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val edge = if (light) StickyKit.ink else StickyKit.Amber
     val total = pack.stickers.size
-    val shown = if (total > MAX_TILES) MAX_TILES - 1 else total
+    val pop = remember { PlusPop() }
+    val scope = rememberCoroutineScope()
+    val cardCoords = remember { PopCoords() }
+    val cardFill = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
 
     StickyCard(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().onGloballyPositioned { cardCoords.value = it }.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.firstOrNull { it.changedToDown() }?.let { down ->
+                        cardCoords.value?.takeIf { it.isAttached }?.let { pop.ripple(it.localToWindow(down.position), scope) }
+                    }
+                    if (event.changes.any { it.changedToUp() }) scope.launch { pop.spring() }
+                }
+            }
+        },
         contentModifier = Modifier.fillMaxWidth(),
-        fill = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+        fill = cardFill
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -98,10 +136,10 @@ fun PackCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (total == 0) EmptyFan(light = light) else Row(horizontalArrangement = Arrangement.spacedBy(-TILE_OVERLAP)) {
-                for (index in 0 until shown) {
-                    val sticker = pack.stickers[index]
-                    FanTile(index, edge) {
+            Row(horizontalArrangement = Arrangement.spacedBy(-TILE_OVERLAP)) {
+                for (index in 0 until MAX_TILES) {
+                    val sticker = pack.stickers.getOrNull(index)
+                    if (sticker == null) EmptySlot(index, light, cardFill) else FanTile(index, edge) {
                         val file = context.resolveStickerImage(sticker.imageFileName)
                         if (pack.pack.animatedStickerPack && isAnimatedWebp(file)) AnimatedWebpImage(
                             file = file,
@@ -115,11 +153,31 @@ fun PackCard(
                         )
                     }
                 }
-                if (total > MAX_TILES) FanTile(shown, edge, fill = StickyKit.Amber) {
-                    Text(
-                        text = "+${total - shown}",
+                FanTile(
+                    MAX_TILES,
+                    Color.Black,
+                    fill = StickyKit.Amber,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pop.scale.value
+                        scaleY = pop.scale.value
+                        rotationZ = pop.turn.value
+                    }
+                ) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .onGloballyPositioned { pop.tile.value = it }
+                            .drawBehind { pop.draw(this) }
+                    )
+                    if (total > MAX_TILES) Text(
+                        text = "+${total - MAX_TILES}",
                         style = StickyType.B3.copy(color = Color.Black),
                         maxLines = 1,
+                        modifier = Modifier.align(Alignment.Center)
+                    ) else Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = Color.Black,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
@@ -133,11 +191,13 @@ private fun FanTile(
     index: Int,
     edge: Color,
     fill: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(10.dp)
     Box(
-        modifier = Modifier
+        modifier = modifier
+            .zIndex(if (index >= MAX_TILES) MAX_TILES + 1f else (MAX_TILES - index).toFloat())
             .size(TILE)
             .rotate(FAN_ANGLES[index % FAN_ANGLES.size])
             .clip(shape)
@@ -147,44 +207,123 @@ private fun FanTile(
     )
 }
 
-/** A pack with no stickers: three dashed empty slots and a solid plus tile. */
+/** An unfilled slot in the fan: dashed outline over the card colour. */
 @Composable
-private fun EmptyFan(light: Boolean) {
-    val dash = if (light) Color.Black.copy(alpha = 0.6f) else StickyKit.Amber.copy(alpha = 0.5f)
-    val shade = if (light) Color.Black else StickyKit.DeepAmber
-    val shadowStep = with(LocalDensity.current) { 4.dp.toPx() }
+private fun EmptySlot(index: Int, light: Boolean, cardFill: Color) {
+    val base = if (light) Color.Black else StickyKit.Amber
+    val baseAlpha = if (light) 0.6f else 0.5f
     val shape = RoundedCornerShape(10.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        for (index in 0 until 3) {
-            Box(
-                modifier = Modifier
-                    .size(TILE)
-                    .rotate(FAN_ANGLES[index])
-                    .drawBehind {
-                        drawRoundRect(
-                            color = dash,
-                            cornerRadius = CornerRadius(10.dp.toPx()),
-                            style = Stroke(
-                                width = 2.5.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 6.dp.toPx()))
-                            )
-                        )
-                    }
-            )
+    Box(
+        modifier = Modifier
+            .zIndex((MAX_TILES - index).toFloat())
+            .size(TILE)
+            .rotate(FAN_ANGLES[index % FAN_ANGLES.size])
+            .background(cardFill, shape)
+            .drawBehind {
+                drawRoundRect(
+                    color = base.copy(alpha = baseAlpha),
+                    cornerRadius = CornerRadius(10.dp.toPx()),
+                    style = Stroke(
+                        width = 2.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 6.dp.toPx()))
+                    )
+                )
+            }
+    )
+}
+
+private class PopCoords {
+    var value: LayoutCoordinates? = null
+}
+
+private class PopWave(val window: Offset) {
+    val progress = Animatable(0f)
+}
+
+private class PopRing(val lagDp: Float, val widthDp: Float, val color: Color, val alpha: Float)
+
+private const val POP_MS = 900
+private const val POP_DP_PER_MS = 0.1f
+private const val POP_GLOW_MS = 300f
+private const val POP_GLOW_DP = 12f
+private val PopLight = Color(0xFFFFF3E6)
+private val PopDark = Color(0xFFB8561A)
+private val PopRings = listOf(
+    PopRing(0f, 6f, PopLight, 1f),
+    PopRing(8f, 4.5f, PopDark, 0.8f),
+    PopRing(15f, 3.4f, PopLight, 0.65f),
+    PopRing(21f, 2.4f, PopDark, 0.45f)
+)
+
+/**
+ * Press effect for the plus tile: pressing sends a water ripple across the tile from the touch point,
+ * releasing makes the tile spring out with a quarter turn.
+ */
+private class PlusPop {
+    val scale = Animatable(1f)
+    val turn = Animatable(0f)
+    val tile = PopCoords()
+    private val waves = mutableStateListOf<PopWave>()
+
+    fun ripple(window: Offset, scope: CoroutineScope) {
+        val wave = PopWave(window)
+        waves.add(wave)
+        scope.launch {
+            wave.progress.animateTo(1f, tween(POP_MS, easing = LinearEasing))
+            waves.remove(wave)
         }
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .padding(end = 4.dp, bottom = 4.dp)
-                .size(TILE)
-                .rotate(FAN_ANGLES[3])
-                .drawBehind {
-                    stepShadow(shade, shadowStep, 10.dp.toPx())
-                }
-                .background(StickyKit.Amber, shape)
-                .border(2.5.dp, Color.Black, shape)
-        ) {
-            Icon(imageVector = Icons.Filled.Add, contentDescription = null, tint = Color.Black)
+    }
+
+    suspend fun spring() = coroutineScope {
+        launch {
+            scale.snapTo(1f)
+            scale.animateTo(1f, keyframes {
+                durationMillis = 520
+                1.25f at 208 using FastOutSlowInEasing
+                0.96f at 390
+            })
+        }
+        launch {
+            turn.snapTo(0f)
+            turn.animateTo(90f, keyframes {
+                durationMillis = 520
+                86f at 208 using FastOutSlowInEasing
+                80f at 390
+            })
+            turn.snapTo(0f)
+        }
+    }
+
+    fun draw(scope: DrawScope) = with(scope) {
+        val layer = tile.value?.takeIf { it.isAttached } ?: return@with
+        val dp = 1.dp.toPx()
+        for (wave in waves) {
+            val age = wave.progress.value * POP_MS
+            val center = layer.windowToLocal(wave.window)
+            val fade = (1f - wave.progress.value).pow(1.6f)
+            val front = age * POP_DP_PER_MS * dp
+            for (ring in PopRings) {
+                val radius = front - ring.lagDp * dp
+                if (radius <= 0f) continue
+                drawCircle(
+                    color = ring.color.copy(alpha = ring.alpha * fade),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = ring.widthDp * dp * (0.6f + 0.4f * fade))
+                )
+            }
+            if (age < POP_GLOW_MS) {
+                val glow = (1f - age / POP_GLOW_MS) * 0.8f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(PopLight.copy(alpha = glow), PopLight.copy(alpha = 0f)),
+                        center = center,
+                        radius = POP_GLOW_DP * dp
+                    ),
+                    radius = POP_GLOW_DP * dp,
+                    center = center
+                )
+            }
         }
     }
 }

@@ -16,7 +16,8 @@
     <string name="error_sticker_no_emojis">Bu çıkartma için en az bir emoji gerekli!</string>
     <string name="error_sticker_no_image">Henüz çıkartma seçilmedi, önce bir çıkartma seç</string>
     <string name="error_sticker_no_text">Henüz metin girilmedi, lütfen bir metin yaz</string>
-    <string name="error_pack_out_of_bounds">WhatsApp\'ın paketi kabul etmesi için pakette 3 ile 30 arasında (dahil) çıkartma olmalı</string>
+    <string name="pack_size_dialog_title">Paket boyutu</string>
+    <string name="pack_size_dialog_body">WhatsApp yalnızca %1$d ile %2$d arasında çıkartması olan paketleri kabul eder. Bu pakette %3$d çıkartma var.</string>
     <string name="error_whatsapp_not_installed">WhatsApp açılamadı, lütfen WhatsApp\'ın düzgün kurulduğunu kontrol et…</string>
 
     <string name="tab_sticker">Sticker</string>

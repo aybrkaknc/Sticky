@@ -1,8 +1,13 @@
 package com.aybrkaknc.sticky.ui.kit
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.CornerRadius
@@ -18,8 +23,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Sticky design tokens for the hard-shadow style: hard border, offset shadow, press sinks onto the shadow.
- * Buttons and cards read these values so the whole app keeps one look.
+ * Sticky design tokens: hard border and flat fill on buttons, cards and dialogs (buttons and cards shrink
+ * slightly on press), hard offset shadow on snackbars, text fields and sticker titles.
  */
 object StickyKit {
     /** Primary button fill. Same amber in both themes so the brand stays recognizable. */
@@ -48,6 +53,14 @@ object StickyKit {
     val ButtonPaddingVertical: Dp = 10.dp
     const val PRESS_MS: Int = 120
     const val RELEASE_MS: Long = 190L
+    const val PRESS_SCALE: Float = 0.97f
+}
+
+/** Flat press feedback for buttons and cards: the control shrinks slightly while [pressed]. */
+@Composable
+fun Modifier.pressScale(pressed: Boolean): Modifier {
+    val scale by animateFloatAsState(if (pressed) StickyKit.PRESS_SCALE else 1f, tween(StickyKit.PRESS_MS), label = "pressScale")
+    return this.scale(scale)
 }
 
 private val STEP_ALPHAS = floatArrayOf(1f, 0.6f, 0.3f)

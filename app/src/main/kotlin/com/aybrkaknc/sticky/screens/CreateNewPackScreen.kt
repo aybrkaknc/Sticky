@@ -1,7 +1,6 @@
 package com.aybrkaknc.sticky.screens
 
 import androidx.compose.material.icons.filled.Warning
-import com.aybrkaknc.sticky.ui.kit.stepShadow
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -20,9 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -204,8 +201,6 @@ fun PackEditorScreen(
         modifier = modifier
     ) { paddingValues ->
         val edge = StickyKit.ink
-        val shade = StickyKit.shadow
-        val step = with(LocalDensity.current) { StickyKit.TileShadow.toPx() }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
@@ -220,7 +215,6 @@ fun PackEditorScreen(
                     .padding(vertical = 8.dp)
                     .size(112.dp)
                     .align(Alignment.CenterHorizontally)
-                    .drawBehind { stepShadow(shade, step, size.width / 4) }
                     .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .border(StickyKit.TileBorder, edge, RoundedCornerShape(28.dp))

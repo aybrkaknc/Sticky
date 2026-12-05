@@ -184,6 +184,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 title = stringResource(R.string.app_label).lowercase(),
                 sticker = true,
                 badge = true,
+                ripple = true,
                 titleGap = 0.dp,
                 navigationIcon = {},
                 actions = {

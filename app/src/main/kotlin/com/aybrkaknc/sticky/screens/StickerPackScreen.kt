@@ -28,13 +28,12 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import com.aybrkaknc.sticky.ui.components.StickySnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +68,8 @@ import com.aybrkaknc.sticky.ui.components.AppBarAction
 import com.aybrkaknc.sticky.ui.components.StickyMenuItem
 import com.aybrkaknc.sticky.ui.components.BottomActionBar
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import com.aybrkaknc.sticky.ui.components.StickyDialog
 import com.aybrkaknc.sticky.ui.components.NavigationAwareBack
 import com.aybrkaknc.sticky.ui.components.StickyCard
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
@@ -81,7 +81,6 @@ import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
-import kotlinx.coroutines.launch
 
 private const val MAX_STICKERS = 30
 private const val MIN_STICKERS = 3
@@ -106,8 +105,7 @@ fun StickerPackScreen(packId: Long) {
     var menuSticker by remember { mutableStateOf<Long?>(null) }
     var showGifSource by remember { mutableStateOf(false) }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
+    var showSizeInfo by remember { mutableStateOf(false) }
 
     fun clearSelection() {
         selected.clear()
@@ -144,13 +142,20 @@ fun StickerPackScreen(packId: Long) {
         }
 
         val addToWhatsapp = {
-            if (actualPack.stickers.size !in (MIN_STICKERS..MAX_STICKERS)) {
-                coroutineScope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.error_pack_out_of_bounds))
-                }
-            } else context.findActivity()?.apply { actualPack.pack.addToWhatsapp() }
+            if (actualPack.stickers.size !in (MIN_STICKERS..MAX_STICKERS)) showSizeInfo = true
+            else context.findActivity()?.apply { actualPack.pack.addToWhatsapp() }
             Unit
         }
+
+        if (showSizeInfo) StickyDialog(
+            onDismissRequest = { showSizeInfo = false },
+            title = stringResource(R.string.pack_size_dialog_title),
+            badge = Icons.Filled.Info,
+            text = {
+                Text(text = stringResource(R.string.pack_size_dialog_body, MIN_STICKERS, MAX_STICKERS, actualPack.stickers.size))
+            },
+            confirmButton = { DialogButton(text = stringResource(R.string.ok_button), onClick = { showSizeInfo = false }) }
+        )
 
         Scaffold(
             topBar = {
@@ -173,6 +178,7 @@ fun StickerPackScreen(packId: Long) {
                 ) else StickyTopBar(
                     title = actualPack.pack.name.uppercase(),
                     sticker = true,
+                    ripple = true,
                     navigationIcon = { NavigationAwareBack() },
                     overflow = { close ->
                         StickyMenuItem(
@@ -233,8 +239,7 @@ fun StickerPackScreen(packId: Long) {
                         )
                     }
                 }
-            },
-            snackbarHost = { StickySnackbarHost(hostState = snackbarHostState) }
+            }
         ) { paddingValues ->
             if (actualPack.stickers.isEmpty()) PackEmpty(Modifier.fillMaxSize().padding(paddingValues)) else LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
@@ -257,7 +262,6 @@ fun StickerPackScreen(packId: Long) {
                         onLongClick = { menuSticker = it.id },
                         modifier = Modifier.animateItem().fillMaxWidth().aspectRatio(1f),
                         contentModifier = Modifier.fillMaxSize(),
-                        shadow = 3.dp,
                         borderWidth = 2.dp,
                         fill = Color.Black
                     ) {

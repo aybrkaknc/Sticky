@@ -16,7 +16,8 @@
     <string name="error_sticker_no_emojis">There is at least one emoji needed for this sticker!</string>
     <string name="error_sticker_no_image">No sticker chosen yet, choose one first</string>
     <string name="error_sticker_no_text">No text provided yet, please enter some text</string>
-    <string name="error_pack_out_of_bounds">The pack needs to have between 3 and 30 (inclusive) stickers to be accepted by WhatsApp as a pack</string>
+    <string name="pack_size_dialog_title">Pack size</string>
+    <string name="pack_size_dialog_body">WhatsApp only accepts packs with %1$d to %2$d stickers. This pack has %3$d.</string>
     <string name="error_whatsapp_not_installed">Couldn\'t open WhatsApp, please check if WhatsApp is installed correctly…</string>
 
     <string name="tab_sticker">Sticker</string>

@@ -8,7 +8,7 @@ Koddaki kaynaklar: `ui/kit/StickyKit.kt` (tokenlar), `ui/kit/StickyType.kt` (yaz
 
 ## 1. İlkeler
 
-1. **Form değil, sticker.** Uygulama sticker üretir, arayüz de bir sticker gibi görünür: sert kenar, ofset gölge, düz renk. Yumuşak yükselti, gradyan ve bulanıklık yok.
+1. **Form değil, sticker.** Uygulama sticker üretir, arayüz de bir sticker gibi görünür: sert kenar, düz renk. Buton, kart ve diyaloglarda gölge yok; snackbar, metin kutusu ve sticker başlıklar (diyalog içindekiler dahil) sert ofset gölgesini korur. Yumuşak yükselti, gradyan ve bulanıklık yok.
 2. **İki temada tek görünüm.** Her token temadan çözülür. Bir ekran, arayüz için siyah, beyaz ya da hex değeri sabit yazmaz.
 3. **Önce görsel.** Kullanıcının bir görsel üzerinde çalıştığı yerlerde (editörler) arayüz geri çekilir: koyu tuval, küçük kontroller, büyük içerik.
 4. **Az adım, sürpriz yok.** Ekran başına tek ana eylem, geri alınabilir eylemler hemen çalışır, yıkıcı eylemler bir kez sorar.
@@ -25,7 +25,7 @@ Koddaki kaynaklar: `ui/kit/StickyKit.kt` (tokenlar), `ui/kit/StickyType.kt` (yaz
 | Primary | `#8B5000` | `#FFB872` | Marka rengi gereken yazı ve simgeler (bölüm başlıkları) |
 | On surface | `#201B16` | `#EBE0D9` | Gövde metni |
 | Mürekkep (`StickyKit.ink`) | siyah | `#2C2831` | Kenarlıklar |
-| Gölge (`StickyKit.shadow`) | siyah | amber `#FFB872` | Ofset gölgeler. Sticker başlık koyuda `DeepAmber` `#6A3C00` kullanır |
+| Gölge (`StickyKit.shadow`) | siyah | amber `#FFB872` | Snackbar, metin kutusu ve başlıklardaki ofset gölgeler (buton, kart ve diyalog panellerinde yok). Sticker başlık koyuda `DeepAmber` `#6A3C00` kullanır |
 
 Kurallar:
 
@@ -40,13 +40,14 @@ Kurallar:
 | Token | Değer | Kullanım |
 | --- | --- | --- |
 | `Border` | 3 dp | Butonlar, kartlar |
-| `Shadow` | 5 dp | Buton ve kart ofseti |
+| `Shadow` | 5 dp | Snackbar ofseti |
 | `TileBorder` | 2 dp | Metin kutuları, ayar grupları, küçük kutucuklar |
-| `TileShadow` | 3 dp | Kutucuk ofseti |
+| `TileShadow` | 3 dp | Metin kutusu ofseti |
+| `PRESS_SCALE` | 0.97 | Buton ve kartlarda basış geri bildirimi |
 
-- Kenarlıklı ve gölgeli her şeyin köşeleri keskindir.
+- Kenarlıklı her şeyin köşeleri keskindir.
 - Yuvarlak köşe şunlarda serbesttir: kart içindeki görsel küçük resimleri, görsel üstündeki karartma ve çipler, Material'dan gelen sayfa ve diyaloglar, dairesel ilerleme ve avatarlar.
-- Kenarlıklı bir kontrole basınca kontrol gölgesinin üstüne iner (`PRESS_MS` 120). Kartlar, ekran değişmeden çökmenin bitmesi için tıklamayı ayrıca `RELEASE_MS` 190 ms tutar. Butonlar ve ikon butonlar anında tetiklenir. Yeni kenarlıklı kontroller `StickyButton` ya da `StickyCard` kullanır.
+- Kenarlıklı bir kontrole basınca kontrol `PRESS_SCALE` oranına küçülür (`PRESS_MS` 120) ve haptic verir. Kartlar, ekran değişmeden basışın bitmesi için tıklamayı ayrıca `RELEASE_MS` 190 ms tutar. Butonlar ve ikon butonlar anında tetiklenir. Yeni kenarlıklı kontroller `StickyButton` ya da `StickyCard` kullanır.
 - Kartta seçili durum: `primaryContainer` dolgusu. Kalın kenarlık asla.
 
 ## 4. Tipografi
@@ -62,7 +63,8 @@ Yazı tipi: Poppins. Başlıklar için üç kit stilini, gövde için Material �
 | `bodySmall`, `labelSmall` | 12 / 11 sp | Sayılar, ipuçları. İzin verilen en küçük boyut 11 sp |
 
 - Butonlar: büyük harf, 16 sp, harf aralığı 2 sp. Erişilebilirlik etiketi özgün harf durumunu korur.
-- Başlık ailesi, seviye başına bir tane: B1 `StickerTitle` (amber dolgu, siyah kontur, temaya bağlı gölge; ana sayfa ve paket ekranı), B2 `StickerLabel` (kenarlıklı, gölgeli amber etiket; ayar grup başlıkları), B3 `StickerMark` (yazının önünde küçük amber kare; `StickyTextField` etiketleri). Ayar giriş başlıkları, kart başlıkları ve diğer ekran başlıkları düz kalır.
+- Başlık ailesi, seviye başına bir tane: B1 `StickerTitle` (amber dolgu, siyah kontur, temaya bağlı gölge; ana sayfa ve paket ekranı, ayrıca B2 boyutunda diyalog başlıkları; ana sayfa başlığı küçük harfli ve yıldız rozetlidir; rozetin siyah konturu ince, 1.5dp'dir; `StickerTitle(ripple = true)` (ana sayfa ve paket ekranı) dokunuşu, dokunulan noktadan yayılan ve yalnızca harflerin ile yıldızın içinde görünen 1500 ms'lik açık-koyu halkalı su dalgasına çevirir), B2 `StickerLabel` (kenarlıklı, gölgeli amber etiket; ayar grup başlıkları; g, p, y gibi aşağı inen harfler kenarlığın içinde kalsın diye dikey boşluğu `Border` kadardır), B3 `StickerMark` (yazının önünde küçük amber kare; `StickyTextField` etiketleri). Ayar giriş başlıkları, kart başlıkları ve diğer ekran başlıkları düz kalır.
+- Paket kartı fanı: `PackCard` her zaman dört yuva gösterir; paketin ilk stickerları dolu, kalanlar kesikli boş yuvadır ve 10dp üst üste biner, öndeki kutular üstte kalır. Satırı sabit bir amber artı kutusu bitirir, paket dörtten fazla sticker içerince `+N` yazar. Karta basınca dokunulan noktadan yalnızca artı kutusunun içine su dalgası (açık ve koyu halkalar, 900 ms) yayılır; bırakınca kutu çeyrek dönüşle yaylanıp fırlar (520 ms, tepe 1.25).
 - Ekranda `fontSize` verilmez. Bir stil seç. Hiçbiri uymuyorsa kite yeni stil ekle.
 
 ## 5. Boşluk
@@ -85,13 +87,14 @@ Kodda bugün ölçek dışı değerler (6, 10, 14, 22 dp) var. Olduğu yerde tol
 | Üst çubuk | `StickyTopBar` | Sol üstte geri, en fazla iki eylem, nadirler taşma menüsünde |
 | Menü satırı | `StickyMenuItem` | Her zaman simge ve metin |
 | Onay | `ConfirmationDialog` | Başlık, tek soru, fiille biten buton |
-| Diyalog | `StickyDialog` | Eylemler `StickyTextButton` |
+| Diyalog | `StickyDialog` | Düz, kenarlıklı panel: eğik rozet (amber, `danger` ise kırmızı), sticker başlık, gövde, ardından `DialogButton`lar. Onay en sonda, sağda durur |
+| Sınır ya da kural mesajı | Bilgi rozetli `StickyDialog` | Sınırı ve mevcut değeri söyler, tek Tamam butonu (paket boyutu: 3 ile 30 çıkartma) |
 | Alt sayfa | `StickySheet` (uzunlar için `fullHeight`) | |
 | İlerleme çubuğu | `StickyProgress` | Null ilerleme bir blok kaydırır |
 | Editörde araç butonu | `ToolBarButton` | |
 | Boş durum | simge, tek cümle ve ekranın ana eylemi | Ortalı |
 
-Kitte ayrıca: `StickyTextButton` (sessiz diyalog eylemi), `StickyDialog` / `StickyDialogFrame`, `StickySheet`, `StickyProgress`. Dairesel ilerleme stok kalır.
+Kitte ayrıca: `StickyTextButton` (sessiz satır içi eylem), `DialogButton` (diyalog eylemi; `danger` kırmızı yapar), `StickyDialog` / `StickyDialogFrame`, `StickySheet`, `StickyProgress`. Dairesel ilerleme stok kalır.
 
 ## 7. Etkileşim ve UX kalıpları
 
@@ -100,13 +103,13 @@ Kitte ayrıca: `StickyTextButton` (sessiz diyalog eylemi), `StickyDialog` / `Sti
 - **Seçim modu:** uzun basış menüyü açar (düzenle, seç, sil). Seçim üst çubuğu sayı ve silme ile değiştirir, kaydırmayı kapatır.
 - **Yıkıcı eylemler:** her zaman `ConfirmationDialog`, soruda öğe sayısı ile. Geri alınabilir eylemler (editör adımları) diyalog istemez, geri al ve yinele sunar.
 - **İlerleme:** yarım saniyeyi aşan iş, ilerlemeyi yerinde gösterir. Çıkış yolu olmadan ekranı kilitleme.
-- **Hatalar:** neyin başarısız olduğunu ve ne yapılacağını söyle. Stack trace ve ham istisna metni yok.
+- **Hatalar:** neyin başarısız olduğunu ve ne yapılacağını söyle. Stack trace ve ham istisna metni yok. Bir eylemi engelleyen sınır (paket boyutu) snackbar değil, sınırı ve mevcut değeri söyleyen bir `StickyDialog` açar.
 - **Editörler:** koyu tuval, araçlar alt çubukta, parametreler panelde, seçimler sayfalarda. Kaydedilmemiş işle çıkınca taslak saklanır.
-- **Geri bildirim:** kenarlıklı kontrollerde basış çökmesi, toast yalnızca kullanıcının ekranda göremediği sonuçlar için.
+- **Geri bildirim:** kenarlıklı kontrollerde basış küçülmesi, toast yalnızca kullanıcının ekranda göremediği sonuçlar için.
 
 ## 8. Hareket
 
-Kısa ve mekanik. Basış çökmesi 120 ms. Kartlar tıklamayı 190 ms geciktirir, butonlar geciktirmez. Pager ve sayfa hareketi Material varsayılanlarını kullanır. Süs animasyonu yok.
+Kısa ve mekanik. Basış küçülmesi 120 ms ve haptic dokunuş (`PressHaptic`). Buton dolgu ve yazı renkleri 150 ms'de geçer. Kartlar tıklamayı 190 ms geciktirir, butonlar geciktirmez. Ekranlar sağdan kayarak ve solarak girer, 280 ms (`NAV_MS`). Diyaloglar solarak ve büyüyerek girer, 160 ms. Listeler `animateItem`, görseller çapraz geçiş (Glide) kullanır. Pager ve sayfa hareketi Material varsayılanlarını kullanır. Süs animasyonu yok.
 
 ## 9. Erişilebilirlik, dil ve metin
 
@@ -125,3 +128,5 @@ Kalanlar:
 1. **Editör yuvarlaklığı.** Editörlerde yaklaşık 70 `RoundedCornerShape` kullanımı. Her biri için karar ver: karartma ve çiplerde kalsın, kutucuk ve araç butonlarında keskin olsun.
 2. **Boşluk ve yazı sabitleri.** Ölçek dışı dp ve ham `fontSize` değerlerini, dosyaya dokunulduğunda ölçek ve stillerle değiştir. Toplu değişiklik yok.
 3. **Ekran görüntüsü testleri.** `Screenshots.kt` Ana sayfa, GIF sekmesi, Yeni paket, Ayarlar, tema diyaloğu, paket menüsü, silme diyaloğu ve sticker'lı paketi açık ve koyu temada, iki dilde kapsıyor. Editörleri ekle.
+4. **Kalan geri bildirim ve sayfalar.** Hâlâ kullanılan toast'ları `StickySnackbar`a taşı, sayfalara açılış ve kapanış animasyonu ekle, `VideoRangePicker` `StickyDialogFrame` kullansın.
+5. **Düz kontrol kontrolü.** Buton, kart ve diyaloglardan gölge kalktı. Her ekrana bir kez açık temada ve Türkçe'de, kırmızı silme diyaloğuna koyu temada bak.

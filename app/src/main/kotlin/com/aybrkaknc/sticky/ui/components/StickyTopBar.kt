@@ -34,11 +34,12 @@ fun StickyTopBar(
     overflow: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
     sticker: Boolean = false,
     badge: Boolean = false,
+    ripple: Boolean = false,
     titleGap: Dp = 8.dp
 ) = TopAppBar(
     title = {
         Box(Modifier.padding(start = titleGap)) {
-            if (sticker) StickerTitle(title = title, badge = badge) else TopAppBarTitle(title = title)
+            if (sticker) StickerTitle(title = title, badge = badge, ripple = ripple) else TopAppBarTitle(title = title)
         }
     },
     navigationIcon = navigationIcon,

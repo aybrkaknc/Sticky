@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
-import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,16 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import com.aybrkaknc.sticky.ui.kit.StickyType
 
 /**
- * Dialog in the hard-shadow style: tilted badge, sticker title, body, then [DialogButton]s.
+ * Dialog in the hard-border style: tilted badge, sticker title, body, then [DialogButton]s.
  * [danger] turns the badge red; use [DialogButton] with `danger = true` for the destructive action.
  * [confirmButton] sits last, on the right.
  */
@@ -102,15 +98,11 @@ private val DangerRed = Color(0xFFF2545B)
 /** Tilted sticker square holding the dialog's icon. */
 @Composable
 private fun DialogBadge(icon: ImageVector, danger: Boolean) {
-    val step = with(LocalDensity.current) { 3.dp.toPx() }
-    val shade = StickyKit.shadow
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .padding(end = 3.dp, bottom = 3.dp)
             .rotate(-8f)
             .size(46.dp)
-            .drawBehind { stepShadow(shade, step, 12.dp.toPx()) }
             .clip(RoundedCornerShape(12.dp))
             .background(if (danger) DangerRed else StickyKit.Amber)
             .border(3.dp, Color.Black, RoundedCornerShape(12.dp))
@@ -119,15 +111,13 @@ private fun DialogBadge(icon: ImageVector, danger: Boolean) {
     }
 }
 
-/** The bordered, shadowed panel inside a dialog window. Use it when a dialog needs its own layout. */
+/** The bordered panel inside a dialog window. Use it when a dialog needs its own layout. */
 @Composable
 fun StickyDialogFrame(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val edge = StickyKit.ink
-    val shade = StickyKit.shadow
-    val step = with(LocalDensity.current) { StickyKit.Shadow.toPx() }
 
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, tween(DIALOG_MS)) }
@@ -140,12 +130,10 @@ fun StickyDialogFrame(
                     scaleX = 0.94f + 0.06f * appear.value
                     scaleY = 0.94f + 0.06f * appear.value
                 }
-                .padding(end = StickyKit.Shadow, bottom = StickyKit.Shadow)
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
-                    .drawBehind { stepShadow(shade, step) }
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .border(StickyKit.Border, edge)
                     .padding(20.dp),

@@ -1,9 +1,7 @@
 package com.aybrkaknc.sticky.ui.components
 
-import com.aybrkaknc.sticky.ui.kit.stepShadow
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,8 +57,6 @@ fun PresetIconPreview(icon: PresetIcon, size: Dp, modifier: Modifier = Modifier)
 @Composable
 fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit) {
     val edge = StickyKit.ink
-    val shade = StickyKit.shadow
-    val step = with(androidx.compose.ui.platform.LocalDensity.current) { StickyKit.TileShadow.toPx() }
     StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
@@ -78,9 +74,7 @@ fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit) {
                         Box(
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                             modifier = Modifier
-                                .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
                                 .size(64.dp)
-                                .drawBehind { stepShadow(shade, step) }
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
                                 .border(StickyKit.TileBorder, edge)
                                 .clickable { onPick(icon) }
