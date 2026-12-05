@@ -162,8 +162,6 @@
     <string name="pack_count">%1$d / 30 stickers</string>
 
     <string name="appearance">Appearance</string>
-    <string name="dynamic_theme">Dynamic theme</string>
-    <string name="dynamic_theme_description">Uses a dynamic app theme based on your background. Requires Android 12 or later.</string>
     <string name="add_to_title">Add to…</string>
 
     <string name="happy">Happy</string>

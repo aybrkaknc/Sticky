@@ -202,7 +202,7 @@ private fun SaveSheet(
                     .background(
                         if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                     )
-                    .border(StickyKit.TileBorder, StickyKit.Ink)
+                    .border(StickyKit.TileBorder, StickyKit.ink)
                     .clickable(enabled = emoji != null) {
                         vm.change { settings -> settings.copy(emojis = settings.emojis.filterIndexed { i, _ -> i != index }) }
                     }

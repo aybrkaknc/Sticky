@@ -45,7 +45,7 @@ fun StickyCard(
     shadow: Dp = StickyKit.Shadow,
     borderWidth: Dp = StickyKit.Border,
     fill: Color = MaterialTheme.colorScheme.surfaceContainer,
-    shadowColor: Color = Color.Black,
+    shadowColor: Color = StickyKit.shadow,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -66,7 +66,7 @@ fun StickyCard(
                 .offset(x = sink, y = sink)
                 .let { if (sunk) it else it.drawBehind { drawRect(shadowColor, Offset(step, step), size) } }
                 .background(fill)
-                .border(borderWidth, Color.Black)
+                .border(borderWidth, StickyKit.ink)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = null,

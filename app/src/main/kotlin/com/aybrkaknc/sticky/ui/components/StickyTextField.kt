@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -46,6 +45,8 @@ fun StickyTextField(
 ) {
     val step = with(LocalDensity.current) { StickyKit.TileShadow.toPx() }
     val focusManager = LocalFocusManager.current
+    val edge = StickyKit.ink
+    val shade = StickyKit.shadow
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,9 +61,9 @@ fun StickyTextField(
             modifier = Modifier
                 .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
                 .fillMaxWidth()
-                .drawBehind { drawRect(Color.Black, topLeft = Offset(step, step), size = size) }
+                .drawBehind { drawRect(shade, topLeft = Offset(step, step), size = size) }
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(StickyKit.TileBorder, StickyKit.Ink)
+                .border(StickyKit.TileBorder, edge)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             if (value.isEmpty() && placeholder != null) Text(

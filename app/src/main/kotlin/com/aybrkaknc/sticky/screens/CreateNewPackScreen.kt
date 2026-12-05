@@ -16,7 +16,12 @@ import com.aybrkaknc.sticky.util.safeBack
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -194,6 +199,9 @@ fun PackEditorScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier
     ) { paddingValues ->
+        val edge = StickyKit.ink
+        val shade = StickyKit.shadow
+        val step = with(LocalDensity.current) { StickyKit.TileShadow.toPx() }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
@@ -208,8 +216,9 @@ fun PackEditorScreen(
                     .padding(vertical = 8.dp)
                     .size(112.dp)
                     .align(Alignment.CenterHorizontally)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+                    .drawBehind { drawRect(shade, Offset(step, step), size) }
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(StickyKit.TileBorder, edge)
                     .clickable { iconMenu = true }
             ) {
                 DropdownMenu(expanded = iconMenu, onDismissRequest = { iconMenu = false }) {

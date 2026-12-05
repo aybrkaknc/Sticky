@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.screens.EditorColors
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.view.SurfaceView
@@ -349,7 +350,7 @@ private fun ModeChip(label: String, active: Boolean, onClick: () -> Unit) {
         color = if (active) MaterialTheme.colorScheme.onPrimary else Color.White,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (active) MaterialTheme.colorScheme.primary else Color(0xFF2A2A2E))
+            .background(if (active) MaterialTheme.colorScheme.primary else EditorColors.surfaceVariant)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp)
     )
@@ -548,7 +549,7 @@ private fun TrimTimeline(
             items(tiles) { index ->
                 val time = index.toLong() * tileMs + tileMs / 2
                 LaunchedEffect(index, tileMs) { frames.load(time.coerceAtMost(durationMs)) }
-                Box(Modifier.width(TILE_DP.dp).fillMaxHeight().background(Color(0xFF1C1C20))) {
+                Box(Modifier.width(TILE_DP.dp).fillMaxHeight().background(EditorColors.surfaceContainerHigh)) {
                     frames.frame(time.coerceAtMost(durationMs))?.let {
                         Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     }

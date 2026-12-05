@@ -302,7 +302,7 @@ private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.com
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(side)
-            .background(Color(0xFF111114))
+            .background(EditorColors.surface)
             .pointerInput(Unit) { detectTapGestures { vm.playing = !vm.playing } }
             .pointerInput(vm.tool) {
                 when (vm.tool) {
@@ -388,7 +388,7 @@ private fun GifStrip(vm: GifEditorViewModel, edit: GifEdit) = Column(Modifier.pa
                 modifier = Modifier
                     .size(STRIP_THUMB.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF2A2A38))
+                    .background(EditorColors.surfaceVariant)
                     .alpha(if (inRange) 1f else 0.35f)
                     .border(
                         if (current) 2.dp else if (index == edit.trimStart || index == edit.trimEnd) 3.dp else 0.dp,
@@ -448,14 +448,14 @@ private fun GifToolBar(vm: GifEditorViewModel, canRange: Boolean, onRange: () ->
             Icon(
                 painterResource(icon),
                 contentDescription = null,
-                tint = if (active) MaterialTheme.colorScheme.primary else Color(0xFFB4B4BC),
+                tint = if (active) MaterialTheme.colorScheme.primary else EditorColors.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )
             Text(
                 text = stringResource(label),
                 fontSize = 11.sp,
                 maxLines = 1,
-                color = if (active) MaterialTheme.colorScheme.primary else Color(0xFFB4B4BC)
+                color = if (active) MaterialTheme.colorScheme.primary else EditorColors.onSurfaceVariant
             )
         }
     }
@@ -500,7 +500,7 @@ private fun GifSaveSheet(
                             .weight(1f)
                             .height(56.dp)
                             .background(if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                            .border(StickyKit.TileBorder, StickyKit.Ink)
+                            .border(StickyKit.TileBorder, StickyKit.ink)
                             .clickable(enabled = emoji != null) { vm.emojis = vm.emojis.filterIndexed { i, _ -> i != index } }
                     ) { Text(text = emoji ?: "+", fontSize = 26.sp) }
                 }

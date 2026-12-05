@@ -5,13 +5,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -23,7 +20,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.preferences.ThemePreferences
-import com.aybrkaknc.sticky.util.isAtLeastAndroid12
 
 internal val poppinsFamily = FontFamily(
     Font(
@@ -290,25 +286,20 @@ fun StickyTheme(
     content: @Composable () -> Unit
 ) {
     val darkTheme = isSystemInDarkTheme()
-
-    val context = LocalContext.current
     val view = LocalView.current
 
-    val colorScheme =
-        if (ThemePreferences.isDynamic && isAtLeastAndroid12) when (ThemePreferences.theme) {
-            ThemePreferences.Theme.SYSTEM -> if (darkTheme)
-                dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            ThemePreferences.Theme.LIGHT -> dynamicLightColorScheme(context)
-            ThemePreferences.Theme.DARK -> dynamicDarkColorScheme(context)
-        } else when (ThemePreferences.theme) {
-            ThemePreferences.Theme.SYSTEM -> if (darkTheme) darkColors else lightColors
-            ThemePreferences.Theme.LIGHT -> lightColors
-            ThemePreferences.Theme.DARK -> darkColors
-        }
+    val colorScheme = when (ThemePreferences.theme) {
+        ThemePreferences.Theme.SYSTEM -> if (darkTheme) darkColors else lightColors
+        ThemePreferences.Theme.LIGHT -> lightColors
+        ThemePreferences.Theme.DARK -> darkColors
+    }
 
     SideEffect {
-        WindowCompat.getInsetsController((view.context as Activity).window, view)
-            .isAppearanceLightStatusBars = colorScheme.background.luminance() > 0.5f
+        val light = colorScheme.background.luminance() > 0.5f
+        WindowCompat.getInsetsController((view.context as Activity).window, view).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
     }
 
     MaterialTheme(

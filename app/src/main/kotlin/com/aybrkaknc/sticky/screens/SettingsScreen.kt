@@ -43,11 +43,9 @@ import com.aybrkaknc.sticky.stickers.BackupRepository.restore
 import com.aybrkaknc.sticky.ui.components.EnumSelectorSettingsEntry
 import com.aybrkaknc.sticky.ui.components.SettingsEntry
 import com.aybrkaknc.sticky.ui.components.SettingsGroup
-import com.aybrkaknc.sticky.ui.components.SwitchSettingsEntry
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.LanguageManager
 import com.aybrkaknc.sticky.util.findActivity
-import com.aybrkaknc.sticky.util.isAtLeastAndroid12
 
 private const val SOURCE_URL = "https://github.com/aybrkaknc/sticky"
 private const val LICENSE_URL = "$SOURCE_URL/blob/master/LICENSE"
@@ -115,12 +113,6 @@ fun SettingsScreen() = Scaffold(
                 selectedValue = ThemePreferences.theme,
                 onValueSelected = { ThemePreferences.theme = it },
                 valueDisplayText = { it.displayName() }
-            )
-            if (isAtLeastAndroid12) SwitchSettingsEntry(
-                title = stringResource(R.string.dynamic_theme),
-                description = stringResource(R.string.dynamic_theme_description),
-                state = ThemePreferences.isDynamic,
-                setState = { ThemePreferences.isDynamic = it }
             )
         }
         SettingsGroup(title = stringResource(R.string.editor_title)) {

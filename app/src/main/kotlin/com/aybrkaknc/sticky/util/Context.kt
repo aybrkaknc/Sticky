@@ -5,13 +5,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.AssetFileDescriptor
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
 import com.aybrkaknc.sticky.stickers.whatsapp.STICKERS_FOLDER
 import java.io.InputStream
 import java.io.OutputStream
-
-val isAtLeastAndroid12 get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 context(context: Context)
 fun Uri.isVirtual(): Boolean {

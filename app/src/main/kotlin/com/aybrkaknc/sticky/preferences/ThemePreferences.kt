@@ -7,7 +7,6 @@ import com.aybrkaknc.sticky.R
 
 object ThemePreferences : GlobalPreferencesHolder() {
     var theme by enum(Theme.SYSTEM)
-    var isDynamic by boolean(false)
 
     enum class Theme(val displayName: @Composable () -> String) {
         SYSTEM(displayName = { stringResource(R.string.theme_system) }),

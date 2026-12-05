@@ -24,6 +24,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -48,8 +49,11 @@ fun StickyButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val sink = !enabled || pressed
-    val fill = containerColor ?: if (secondary) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primary
-    val ink = if (secondary) MaterialTheme.colorScheme.onSurface else Color.Black
+    val fill = containerColor ?: if (secondary) MaterialTheme.colorScheme.surfaceContainerHigh else StickyKit.Amber
+    val label = if (secondary && containerColor == null) MaterialTheme.colorScheme.onSurface
+    else if (fill.luminance() > 0.35f) Color.Black else Color.White
+    val edge = StickyKit.ink
+    val shade = StickyKit.shadow
     val step = with(LocalDensity.current) { StickyKit.Shadow.toPx() }
 
     Box(modifier = modifier.padding(end = StickyKit.Shadow, bottom = StickyKit.Shadow)) {
@@ -59,9 +63,9 @@ fun StickyButton(
             modifier = contentModifier
                 .fillMaxWidth()
                 .offset(x = if (pressed) StickyKit.Shadow else 0.dp, y = if (pressed) StickyKit.Shadow else 0.dp)
-                .let { if (sink) it else it.drawBehind { drawShadow(step) } }
+                .let { if (sink) it else it.drawBehind { drawShadow(step, shade) } }
                 .background(fill)
-                .border(StickyKit.Border, StickyKit.Ink)
+                .border(StickyKit.Border, edge)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
                 .padding(horizontal = StickyKit.ButtonPaddingHorizontal, vertical = StickyKit.ButtonPaddingVertical)
         ) {
@@ -69,13 +73,13 @@ fun StickyButton(
                 text = text.uppercase(),
                 modifier = Modifier.clearAndSetSemantics { this[SemanticsProperties.Text] = listOf(AnnotatedString(text)) },
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, letterSpacing = 2.sp),
-                color = ink,
+                color = label,
                 maxLines = 1
             )
         }
     }
 }
 
-private fun DrawScope.drawShadow(step: Float) {
-    drawRect(Color.Black, topLeft = Offset(step, step), size = size)
+private fun DrawScope.drawShadow(step: Float, color: Color) {
+    drawRect(color, topLeft = Offset(step, step), size = size)
 }

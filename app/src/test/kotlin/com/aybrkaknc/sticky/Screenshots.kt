@@ -45,16 +45,10 @@ class Screenshots {
 
     private fun takeAll(tag: String) {
         ThemePreferences.theme = ThemePreferences.Theme.LIGHT
-        ThemePreferences.isDynamic = false
-        take("light_static", tag)
-        ThemePreferences.isDynamic = true
-        take("light_dynamic", tag)
+        take("light", tag)
 
         ThemePreferences.theme = ThemePreferences.Theme.DARK
-        ThemePreferences.isDynamic = false
-        take("dark_static", tag)
-        ThemePreferences.isDynamic = true
-        take("dark_dynamic", tag)
+        take("dark", tag)
 
         atomic = 1
     }

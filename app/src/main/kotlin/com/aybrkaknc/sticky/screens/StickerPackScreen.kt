@@ -253,8 +253,7 @@ fun StickerPackScreen(packId: Long) {
                         contentModifier = Modifier.fillMaxSize(),
                         shadow = 3.dp,
                         borderWidth = 2.dp,
-                        fill = Color.Black,
-                        shadowColor = Color.Black
+                        fill = Color.Black
                     ) {
                         if (actualPack.pack.animatedStickerPack) AnimatedWebpImage(
                             file = context.resolveStickerImage(it.imageFileName),

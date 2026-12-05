@@ -160,8 +160,6 @@
     <string name="pack_count">%1$d / 30 çıkartma</string>
 
     <string name="appearance">Görünüm</string>
-    <string name="dynamic_theme">Dinamik tema</string>
-    <string name="dynamic_theme_description">Duvar kâğıdına göre dinamik bir uygulama teması kullanır. Android 12 veya üzeri gerekir.</string>
     <string name="add_to_title">Şuraya ekle…</string>
 
     <string name="happy">Mutlu</string>
