@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -51,9 +50,10 @@ fun ColorPickerDialog(
     setColor: (Color) -> Unit,
     text: String? = null,
     onDismiss: () -> Unit
-) = AlertDialog(
+) = StickyDialog(
     onDismissRequest = { onDismiss() },
-    title = { Text(text = stringResource(R.string.color_picker)) },
+    title = stringResource(R.string.color_picker),
+    badge = Icons.Filled.Edit,
     text = {
         Column {
             text?.let { Text(text = it) }
@@ -67,7 +67,7 @@ fun ColorPickerDialog(
         }
     },
     confirmButton = {
-        StickyButton(text = stringResource(R.string.ok_button), onClick = { onDismiss() })
+        DialogButton(text = stringResource(R.string.ok_button), onClick = { onDismiss() })
     }
 )
 

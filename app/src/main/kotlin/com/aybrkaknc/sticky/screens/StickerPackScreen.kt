@@ -1,5 +1,9 @@
 package com.aybrkaknc.sticky.screens
 
+import com.bumptech.glide.integration.compose.CrossFade
+import com.aybrkaknc.sticky.ui.kit.StickyType
+import com.aybrkaknc.sticky.ui.kit.StickyKit
+import androidx.compose.ui.draw.drawBehind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -25,11 +29,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenu
+import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import com.aybrkaknc.sticky.ui.components.StickySnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,7 +125,8 @@ fun StickerPackScreen(packId: Long) {
                     count = selected.size
                 ) else stringResource(R.string.delete_all_confirmation_description),
                 confirmButton = stringResource(R.string.delete),
-                icon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = null) },
+                icon = Icons.Filled.Delete,
+        danger = true,
                 onDismiss = { confirmed ->
                     deleteTarget = null
                     if (confirmed) with(context) {
@@ -167,6 +172,7 @@ fun StickerPackScreen(packId: Long) {
                     }
                 ) else StickyTopBar(
                     title = actualPack.pack.name.uppercase(),
+                    sticker = true,
                     navigationIcon = { NavigationAwareBack() },
                     overflow = { close ->
                         StickyMenuItem(
@@ -228,9 +234,9 @@ fun StickerPackScreen(packId: Long) {
                     }
                 }
             },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
+            snackbarHost = { StickySnackbarHost(hostState = snackbarHostState) }
         ) { paddingValues ->
-            LazyVerticalGrid(
+            if (actualPack.stickers.isEmpty()) PackEmpty(Modifier.fillMaxSize().padding(paddingValues)) else LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier
                     .fillMaxSize()
@@ -249,7 +255,7 @@ fun StickerPackScreen(packId: Long) {
                                 navigator.navigateTo(StickerScreenDestination(stickerId = it.id))
                         },
                         onLongClick = { menuSticker = it.id },
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        modifier = Modifier.animateItem().fillMaxWidth().aspectRatio(1f),
                         contentModifier = Modifier.fillMaxSize(),
                         shadow = 3.dp,
                         borderWidth = 2.dp,
@@ -261,6 +267,7 @@ fun StickerPackScreen(packId: Long) {
                         ) else GlideImage(
                             model = context.resolveStickerImage(it.imageFileName),
                             contentDescription = null,
+                            transition = CrossFade,
                             modifier = Modifier.fillMaxSize().padding(8.dp)
                         )
                         if (it.id in selected) Box(
@@ -275,7 +282,7 @@ fun StickerPackScreen(packId: Long) {
                                 tint = Color.White
                             )
                         }
-                        DropdownMenu(expanded = menuSticker == it.id, onDismissRequest = { menuSticker = null }) {
+                        StickyDropdownMenu(expanded = menuSticker == it.id, onDismissRequest = { menuSticker = null }) {
                             StickyMenuItem(
                                 text = stringResource(R.string.sticker_select),
                                 icon = Icons.Filled.CheckCircle,
@@ -329,4 +336,37 @@ fun StickerPackScreen(packId: Long) {
         }
         if (showGifSource) GifSourceSheet(packId = actualPack.pack.id, onDismiss = { showGifSource = false })
     }
+}
+
+@Composable
+private fun PackEmpty(modifier: Modifier = Modifier) = androidx.compose.foundation.layout.Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .padding(32.dp)
+            .dashedBorder(StickyKit.Border, StickyKit.ink)
+            .padding(24.dp)
+    ) {
+        Text(text = stringResource(R.string.pack_empty_title), style = StickyType.B3)
+        Text(
+            text = stringResource(R.string.pack_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+    }
+}
+
+private fun Modifier.dashedBorder(width: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) = drawBehind {
+    val w = width.toPx()
+    drawRect(
+        color = color,
+        topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+        size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = w,
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(w * 3, w * 2))
+        )
+    )
 }

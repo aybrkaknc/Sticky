@@ -1,5 +1,8 @@
 package com.aybrkaknc.sticky.screens.sticker
 
+import com.aybrkaknc.sticky.ui.kit.StickyKit
+import com.aybrkaknc.sticky.ui.components.AppBarAction
+import com.aybrkaknc.sticky.ui.components.StickyTextField
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,18 +38,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,35 +120,23 @@ fun EditorTopBar(
     ) {
         if (tool != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = vm::cancelTool) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
+                AppBarAction(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), onClick = vm::cancelTool)
                 Text(text = stringResource(tool.label), style = StickyType.B2)
             }
             CompareButton(vm)
             return@Row
         }
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-        }
+        AppBarAction(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), onClick = onBack)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(enabled = vm.undoCount > 0, onClick = vm::undo) {
-                Icon(painterResource(R.drawable.ic_undo), contentDescription = stringResource(R.string.undo))
-            }
-            IconButton(enabled = vm.source != null, onClick = onOpenEdits) {
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.edits))
-            }
-            IconButton(enabled = vm.redoCount > 0, onClick = vm::redo) {
-                Icon(painterResource(R.drawable.ic_redo), contentDescription = stringResource(R.string.redo))
-            }
+            AppBarAction(painter = painterResource(R.drawable.ic_undo), contentDescription = stringResource(R.string.undo), enabled = vm.undoCount > 0, onClick = vm::undo)
+            AppBarAction(painter = painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.edits), enabled = vm.source != null, onClick = onOpenEdits)
+            AppBarAction(painter = painterResource(R.drawable.ic_redo), contentDescription = stringResource(R.string.redo), enabled = vm.redoCount > 0, onClick = vm::redo)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             CompareButton(vm)
             Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(painterResource(R.drawable.ic_more), contentDescription = stringResource(R.string.more))
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                AppBarAction(painter = painterResource(R.drawable.ic_more), contentDescription = stringResource(R.string.more), onClick = { menuOpen = true })
+                StickyDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.menu_new_image)) },
                         onClick = {
@@ -278,12 +267,14 @@ fun ToolItem(vm: StickerEditorViewModel, tool: Tool, modifier: Modifier = Modifi
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .widthIn(min = STRIP_ITEM_WIDTH)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(StickyKit.TileBorder, StickyKit.ink)
             .clickable(enabled = enabled) {
                 vm.openTool(tool)
                 afterClick()
             }
-            .padding(vertical = 6.dp)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
     ) {
         Box {
             Icon(painterResource(tool.icon), contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
@@ -381,7 +372,8 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
         val focus = remember { FocusRequester() }
         var showEmoji by remember { mutableStateOf(false) }
         val focusManager = LocalFocusManager.current
-        OutlinedTextField(
+        StickyTextField(
+            label = stringResource(R.string.text),
             value = text,
             onValueChange = { value ->
                 vm.change(live = true) {
@@ -389,15 +381,16 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
                     else it.copy(decoration = it.decoration.copy(text = value))
                 }
             },
-            label = { Text(text = stringResource(R.string.text)) },
+            singleLine = false,
             maxLines = MAX_TEXT_LINES,
-            trailingIcon = {
+            focusRequester = focus,
+            trailing = {
                 IconButton(onClick = {
                     showEmoji = !showEmoji
                     if (showEmoji) focusManager.clearFocus() else runCatching { focus.requestFocus() }
                 }) { Text(text = "😀", fontSize = 22.sp) }
             },
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) showEmoji = false }
+            modifier = Modifier.onFocusChanged { if (it.hasFocus) showEmoji = false }
         )
         if (showEmoji) {
             StickerEmojiPicker(onPicked = { picked ->
@@ -572,10 +565,10 @@ internal fun BrushControls(vm: StickerEditorViewModel) = Column(verticalArrangem
         onChange = { vm.brushSoftness = it }
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(enabled = vm.strokeCount > 0, onClick = vm::undoStroke) {
+        StickyTextButton(enabled = vm.strokeCount > 0, onClick = vm::undoStroke) {
             Text(text = stringResource(R.string.brush_undo))
         }
-        TextButton(onClick = vm::discardCutout) { Text(text = stringResource(R.string.bg_retry)) }
+        StickyTextButton(onClick = vm::discardCutout) { Text(text = stringResource(R.string.bg_retry)) }
     }
 }
 

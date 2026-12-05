@@ -1,5 +1,8 @@
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.ui.components.StickyTextField
+import com.aybrkaknc.sticky.ui.components.StickySheet
+import com.aybrkaknc.sticky.ui.components.StickyButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,8 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,12 +96,20 @@ private fun CropPanel(vm: GifEditorViewModel, edit: GifEdit) {
         vm = vm
     ) { v -> vm.change(live = true) { it.copy(crop = it.crop.copy(multiplier = v)) } }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
-        OutlinedButton(onClick = { vm.change { it.copy(crop = it.crop.copy(turns = (it.crop.turns + 1) % 4)) } }) {
-            Text(stringResource(R.string.gif_rotate))
-        }
-        OutlinedButton(onClick = { vm.change { it.copy(crop = it.crop.copy(mirror = !it.crop.mirror)) } }) {
-            Text(stringResource(R.string.gif_mirror))
-        }
+        StickyButton(
+            text = stringResource(R.string.gif_rotate),
+            onClick = { vm.change { it.copy(crop = it.crop.copy(turns = (it.crop.turns + 1) % 4)) } },
+            secondary = true,
+            compact = true,
+            modifier = Modifier.weight(1f)
+        )
+        StickyButton(
+            text = stringResource(R.string.gif_mirror),
+            onClick = { vm.change { it.copy(crop = it.crop.copy(mirror = !it.crop.mirror)) } },
+            secondary = true,
+            compact = true,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -179,7 +188,7 @@ private fun FramesPanel(vm: GifEditorViewModel, edit: GifEdit) {
             R.string.gif_drop_half to { vm.change { it.dropHalf() } }
         )
         items(actions) { (label, action) ->
-            OutlinedButton(onClick = action) { Text(stringResource(label)) }
+            StickyButton(text = stringResource(label), onClick = action, secondary = true, compact = true)
         }
     }
 }
@@ -273,29 +282,39 @@ private fun TextPanel(vm: GifEditorViewModel, edit: GifEdit) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
     ) {
         item {
-            OutlinedButton(onClick = {
-                vm.change { it.copy(overlays = it.overlays + Overlay(defaultText)) }
-                vm.layer = edit.overlays.size
-            }) { Text(stringResource(R.string.gif_add_text)) }
+            StickyButton(
+                text = stringResource(R.string.gif_add_text),
+                onClick = {
+                    vm.change { it.copy(overlays = it.overlays + Overlay(defaultText)) }
+                    vm.layer = edit.overlays.size
+                },
+                secondary = true,
+                compact = true
+            )
         }
-        item { OutlinedButton(onClick = { picking = true }) { Text(stringResource(R.string.gif_add_emoji)) } }
+        item { StickyButton(text = stringResource(R.string.gif_add_emoji), onClick = { picking = true }, secondary = true, compact = true) }
         itemsIndexed(layers) { index, layer ->
             FilterChip(selected = index == vm.layer, onClick = { vm.layer = index }, label = { Text(layer.text.take(8), maxLines = 1) })
         }
         if (current != null) item {
-            OutlinedButton(onClick = {
-                val at = vm.layer
-                vm.change { it.copy(overlays = it.overlays.filterIndexed { i, _ -> i != at }) }
-                vm.layer = (at - 1).coerceAtLeast(if (layers.size > 1) 0 else -1)
-            }) { Text(stringResource(R.string.delete)) }
+            StickyButton(
+                text = stringResource(R.string.delete),
+                onClick = {
+                    val at = vm.layer
+                    vm.change { it.copy(overlays = it.overlays.filterIndexed { i, _ -> i != at }) }
+                    vm.layer = (at - 1).coerceAtLeast(if (layers.size > 1) 0 else -1)
+                },
+                secondary = true,
+                compact = true
+            )
         }
     }
     if (current != null) {
-        if (!current.emoji) OutlinedTextField(
+        if (!current.emoji) StickyTextField(
+            label = "",
             value = current.text,
             onValueChange = { text -> vm.change(live = true) { it.updateLayer(vm.layer) { l -> l.copy(text = text) } } },
-            placeholder = { Text(stringResource(R.string.gif_text_placeholder)) },
-            singleLine = true,
+            placeholder = stringResource(R.string.gif_text_placeholder),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         )
         LabeledSlider(
@@ -307,7 +326,7 @@ private fun TextPanel(vm: GifEditorViewModel, edit: GifEdit) {
         ) { v -> vm.change(live = true) { it.updateLayer(vm.layer) { l -> l.copy(size = v) } } }
         if (!current.emoji) ColorRow(current.color) { c -> vm.change { it.updateLayer(vm.layer) { l -> l.copy(color = c) } } }
     }
-    if (picking) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { picking = false }) {
+    if (picking) StickySheet(onDismissRequest = { picking = false }) {
         com.aybrkaknc.sticky.ui.components.StickerEmojiPicker(onPicked = { picked ->
             picking = false
             vm.change { it.copy(overlays = it.overlays + Overlay(picked, emoji = true, size = EMOJI_SIZE, y = 0f)) }

@@ -24,10 +24,9 @@ fun NavigationAwareBack(
     val destination by navigator.currentDestinationAsState()
     val show = destination?.route != navGraph.startRoute.route
 
-    if (show) IconButton(
+    if (show) AppBarAction(
+        icon = Icons.AutoMirrored.Filled.ArrowBack,
         onClick = { onClick { navigator.safeBack() } },
         modifier = modifier
-    ) {
-        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-    }
+    )
 }

@@ -373,8 +373,7 @@
     <string name="gif_copy_gif">Kopyasını kaydet (GIF)</string>
     <string name="gif_add">GIF ekle</string>
     <string name="gif_source_title">Kaynak seç</string>
-    <string name="gif_source_gallery">Galeri (GIF veya video)</string>
-    <string name="gif_source_photos">Fotoğraflar</string>
+    <string name="gif_source_gallery">Galeri</string>
     <string name="gif_source_url">Video bağlantısı</string>
     <string name="gif_range_title">En fazla 10 saniye seç</string>
     <string name="gif_range_value">%1$.1f sn - %2$.1f sn</string>
@@ -401,4 +400,12 @@
     <string name="gif_empty_title">Henüz GIF paketi yok</string>
     <string name="gif_empty_body">Hareketli sticker yapmak için bir paket oluştur.</string>
     <string name="gif_video_failed">Bu video okunamadı.</string>
+    <string name="pack_empty_title">Henüz sticker yok</string>
+    <string name="pack_empty_body">Bu pakete ilk sticker\'ını ekle.</string>
+    <string name="ytdlp_group">Video indirici</string>
+    <string name="ytdlp_title">yt-dlp</string>
+    <string name="ytdlp_description">yt-dlp %1$s. Yeni sürümü denetlemek için dokun.</string>
+    <string name="ytdlp_updating">yt-dlp güncelleniyor...</string>
+    <string name="ytdlp_updated">yt-dlp güncellendi</string>
+    <string name="ytdlp_failed">yt-dlp güncellenemedi</string>
 </resources>

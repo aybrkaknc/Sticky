@@ -29,7 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -216,7 +216,7 @@ private fun StaleBackgroundChip(onReapply: () -> Unit, modifier: Modifier = Modi
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
         Text(text = stringResource(R.string.bg_stale), style = MaterialTheme.typography.labelMedium)
-        TextButton(onClick = onReapply) {
+        StickyTextButton(onClick = onReapply) {
             Text(text = stringResource(R.string.bg_reapply), color = MaterialTheme.colorScheme.onTertiary)
         }
     }

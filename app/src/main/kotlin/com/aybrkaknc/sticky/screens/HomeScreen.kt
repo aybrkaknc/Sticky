@@ -1,5 +1,8 @@
 package com.aybrkaknc.sticky.screens
 
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import androidx.compose.material.icons.filled.Share
+import com.aybrkaknc.sticky.ui.components.StickyIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -25,9 +28,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyDialog
+import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -104,7 +107,8 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         title = stringResource(R.string.delete_confirmation_title),
         question = stringResource(R.string.packs_delete_question, selected.size),
         confirmButton = stringResource(R.string.delete),
-        icon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = null) },
+        icon = Icons.Filled.Delete,
+        danger = true,
         onDismiss = { confirmed ->
             confirmDelete = false
             if (confirmed) {
@@ -124,14 +128,15 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         val kind = IncomingImages.animatedKind
         val sharedLink = IncomingImages.link
         val targets = if (kind != null || sharedLink != null) everyPack.filter { it.pack.animatedStickerPack } else stickerPacks
-        AlertDialog(
+        StickyDialog(
             onDismissRequest = IncomingImages::dismiss,
-            title = { Text(text = stringResource(R.string.share_pick_pack)) },
+            title = stringResource(R.string.share_pick_pack),
+            badge = Icons.Filled.Share,
             text = {
                 if (targets.isEmpty()) Text(text = stringResource(if (kind != null || sharedLink != null) R.string.share_no_gif_pack else R.string.share_no_pack))
                 else Column {
                     targets.forEach { entry ->
-                        TextButton(onClick = {
+                        StickyTextButton(onClick = {
                             if (sharedLink != null) {
                                 linkTarget = entry.pack.id to sharedLink
                                 IncomingImages.dismiss()
@@ -153,7 +158,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = IncomingImages::dismiss) { Text(text = stringResource(R.string.cancel)) } }
+            confirmButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = IncomingImages::dismiss) }
         )
     }
 
@@ -176,10 +181,13 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     )
                 }
             ) else StickyTopBar(
-                title = stringResource(R.string.app_label),
+                title = stringResource(R.string.app_label).lowercase(),
+                sticker = true,
+                badge = true,
+                titleGap = 0.dp,
                 navigationIcon = {},
                 actions = {
-                    AppBarAction(
+                    StickyIconButton(
                         onClick = { navigator.navigateTo(SettingsScreenDestination) },
                         icon = Icons.Filled.Settings,
                         contentDescription = stringResource(R.string.settings) // for testing
@@ -233,7 +241,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(pagePacks, key = { it.pack.id }) {
-                            Box {
+                            Box(modifier = Modifier.animateItem()) {
                                 PackCard(
                                     pack = it,
                                     selected = it.pack.id in selected,
@@ -243,7 +251,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                                     },
                                     onLongClick = { menuPack = it.pack.id }
                                 )
-                                DropdownMenu(expanded = menuPack == it.pack.id, onDismissRequest = { menuPack = null }) {
+                                StickyDropdownMenu(expanded = menuPack == it.pack.id, onDismissRequest = { menuPack = null }) {
                                     StickyMenuItem(
                                         text = stringResource(R.string.sticker_edit),
                                         icon = Icons.Filled.Edit,

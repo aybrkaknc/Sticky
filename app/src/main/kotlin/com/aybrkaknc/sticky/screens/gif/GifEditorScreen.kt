@@ -2,6 +2,9 @@
 
 package com.aybrkaknc.sticky.screens.gif
 
+import androidx.compose.material.icons.filled.Warning
+import com.aybrkaknc.sticky.ui.components.AppBarAction
+import com.aybrkaknc.sticky.ui.components.StickySheet
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -40,13 +43,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import com.aybrkaknc.sticky.ui.components.StickySnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -155,6 +155,8 @@ fun GifEditorScreen(
     BackHandler { if (vm.tool != null) vm.tool = null else leave() }
 
     if (confirmDiscard) ConfirmationDialog(
+        icon = Icons.Filled.Warning,
+        danger = true,
         title = stringResource(R.string.discard_title),
         question = stringResource(R.string.discard_question),
         onDismiss = { confirmed ->
@@ -167,7 +169,7 @@ fun GifEditorScreen(
         Scaffold(
             modifier = Modifier.systemGestureExclusion(),
             containerColor = Color.Black,
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { StickySnackbarHost(snackbar) },
             topBar = { GifTopBar(vm, onBack = leave) },
             bottomBar = {
                 val edit = vm.edit
@@ -245,29 +247,15 @@ private fun GifTopBar(vm: GifEditorViewModel, onBack: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)
 ) {
-    IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
-    }
+    AppBarAction(icon = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), onClick = onBack)
     Text(
         text = stringResource(R.string.gif_editor_title),
         color = Color.White,
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.weight(1f)
     )
-    IconButton(onClick = vm::undo, enabled = vm.undoCount > 0) {
-        Icon(
-            painterResource(R.drawable.ic_undo),
-            contentDescription = stringResource(R.string.undo),
-            tint = Color.White.copy(alpha = if (vm.undoCount > 0) 1f else 0.3f)
-        )
-    }
-    IconButton(onClick = vm::redo, enabled = vm.redoCount > 0) {
-        Icon(
-            painterResource(R.drawable.ic_redo),
-            contentDescription = stringResource(R.string.redo),
-            tint = Color.White.copy(alpha = if (vm.redoCount > 0) 1f else 0.3f)
-        )
-    }
+    AppBarAction(painter = painterResource(R.drawable.ic_undo), contentDescription = stringResource(R.string.undo), onClick = { if (vm.undoCount > 0) vm.undo() })
+    AppBarAction(painter = painterResource(R.drawable.ic_redo), contentDescription = stringResource(R.string.redo), onClick = { if (vm.redoCount > 0) vm.redo() })
 }
 
 @Composable
@@ -410,24 +398,34 @@ private fun GifStrip(vm: GifEditorViewModel, edit: GifEdit) = Column(Modifier.pa
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         val at = vm.selected.coerceIn(0, edit.frames.lastIndex)
-        OutlinedButton(
+        StickyButton(
+            text = "-1",
             onClick = { vm.playing = false; vm.selected = (at - 1).coerceAtLeast(0) },
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            modifier = Modifier.size(width = 44.dp, height = 36.dp)
-        ) { Text("-1") }
-        OutlinedButton(
+            secondary = true,
+            compact = true,
+            modifier = Modifier.weight(0.6f)
+        )
+        StickyButton(
+            text = stringResource(R.string.gif_set_start),
             onClick = { vm.change { it.withFrames(it.frames, start = at, end = maxOf(at, it.trimEnd)) } },
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.gif_set_start), maxLines = 1, fontSize = 12.sp) }
-        OutlinedButton(
+            secondary = true,
+            compact = true,
+            modifier = Modifier.weight(1.4f)
+        )
+        StickyButton(
+            text = stringResource(R.string.gif_set_end),
             onClick = { vm.change { it.withFrames(it.frames, start = minOf(at, it.trimStart), end = at) } },
-            modifier = Modifier.weight(1f)
-        ) { Text(stringResource(R.string.gif_set_end), maxLines = 1, fontSize = 12.sp) }
-        OutlinedButton(
+            secondary = true,
+            compact = true,
+            modifier = Modifier.weight(1.4f)
+        )
+        StickyButton(
+            text = "+1",
             onClick = { vm.playing = false; vm.selected = (at + 1).coerceAtMost(edit.frames.lastIndex) },
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            modifier = Modifier.size(width = 44.dp, height = 36.dp)
-        ) { Text("+1") }
+            secondary = true,
+            compact = true,
+            modifier = Modifier.weight(0.6f)
+        )
     }
 }
 
@@ -485,7 +483,7 @@ private fun GifSaveSheet(
     val size = vm.size
     val fits = size is GifSize.Done && size.result != null
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)

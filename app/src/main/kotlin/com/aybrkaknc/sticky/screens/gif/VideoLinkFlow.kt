@@ -1,12 +1,15 @@
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import com.aybrkaknc.sticky.ui.components.StickyProgress
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+import com.aybrkaknc.sticky.ui.components.StickyDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,13 +24,14 @@ import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
+import com.aybrkaknc.sticky.stickers.animated.PreviewStream
 import com.aybrkaknc.sticky.stickers.animated.VideoSource
 import com.aybrkaknc.sticky.util.navigateTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private class LinkVideo(val link: String, val stream: String, val durationMs: Long)
+private class LinkVideo(val link: String, val stream: PreviewStream, val durationMs: Long)
 
 /**
  * From a video link to the GIF editor: reads the video, lets the user pick a range on a preview,
@@ -59,7 +63,8 @@ fun VideoLinkFlow(
     LaunchedEffect(link) {
         job = scope.launch {
             try {
-                val stream = VideoSource.previewStream(context, link)
+                val stream = if (VideoSource.streamsDirectly(link)) VideoSource.previewStream(context, link)
+                else VideoSource.previewFile(context, link) { busy = it }
                 val length = if (knownMs > 0) knownMs else VideoSource.length(context, link, stream)
                 busy = null
                 if (length > 0) video = LinkVideo(link, stream, length)
@@ -77,7 +82,8 @@ fun VideoLinkFlow(
 
     video?.let { pick ->
         VideoRangePicker(
-            source = pick.stream,
+            source = pick.stream.url,
+            headers = pick.stream.headers,
             durationMs = pick.durationMs,
             onDismiss = onDismiss,
             onConfirm = { from, to ->
@@ -115,19 +121,20 @@ fun VideoLinkFlow(
     }
 
     busy?.let { progress ->
-        AlertDialog(
+        StickyDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(busyLabel)) },
+            title = stringResource(busyLabel),
+            badge = Icons.Filled.Refresh,
             text = {
-                if (progress < 0f) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                else LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                if (progress < 0f) StickyProgress(modifier = Modifier.fillMaxWidth())
+                else StickyProgress(progress = { progress }, modifier = Modifier.fillMaxWidth())
             },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = {
                     job?.cancel()
                     VideoSource.cancel()
                     onDismiss()
-                }) { Text(stringResource(R.string.cancel)) }
+                })
             }
         )
     }

@@ -1,5 +1,9 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.aybrkaknc.sticky.ui.kit.PressHaptic
+import com.aybrkaknc.sticky.ui.kit.stepShadow
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -50,6 +54,8 @@ fun StickyCard(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    PressHaptic(pressed)
+    val haptic = LocalHapticFeedback.current
     val step = with(LocalDensity.current) { shadow.toPx() }
     var holding by remember { mutableStateOf(false) }
     val sunk = pressed || holding
@@ -64,7 +70,7 @@ fun StickyCard(
         Box(
             modifier = contentModifier
                 .offset(x = sink, y = sink)
-                .let { if (sunk) it else it.drawBehind { drawRect(shadowColor, Offset(step, step), size) } }
+                .let { if (sunk) it else it.drawBehind { stepShadow(shadowColor, step) } }
                 .background(fill)
                 .border(borderWidth, StickyKit.ink)
                 .combinedClickable(
@@ -78,7 +84,7 @@ fun StickyCard(
                             holding = false
                         }
                     },
-                    onLongClick = onLongClick
+                    onLongClick = onLongClick?.let { action -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); action() } }
                 ),
             content = content
         )

@@ -1,10 +1,12 @@
 package com.aybrkaknc.sticky.screens
 
+import androidx.compose.material.icons.filled.Warning
+import com.aybrkaknc.sticky.ui.kit.stepShadow
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.material3.DropdownMenu
+import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
@@ -38,7 +40,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import com.aybrkaknc.sticky.ui.components.StickySnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -152,6 +154,8 @@ fun PackEditorScreen(
     LaunchedEffect(Unit) { if (focusName) runCatching { nameFocus.requestFocus() } }
     BackHandler(enabled = dirty && !saving) { confirmDiscard = true }
     if (confirmDiscard) ConfirmationDialog(
+        icon = Icons.Filled.Warning,
+        danger = true,
         title = stringResource(R.string.pack_discard_title),
         question = stringResource(R.string.discard_question),
         onDismiss = { confirmed ->
@@ -196,7 +200,7 @@ fun PackEditorScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { StickySnackbarHost(hostState = snackbarHostState) },
         modifier = modifier
     ) { paddingValues ->
         val edge = StickyKit.ink
@@ -216,12 +220,13 @@ fun PackEditorScreen(
                     .padding(vertical = 8.dp)
                     .size(112.dp)
                     .align(Alignment.CenterHorizontally)
-                    .drawBehind { drawRect(shade, Offset(step, step), size) }
+                    .drawBehind { stepShadow(shade, step, size.width / 4) }
+                    .clip(RoundedCornerShape(28.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(StickyKit.TileBorder, edge)
+                    .border(StickyKit.TileBorder, edge, RoundedCornerShape(28.dp))
                     .clickable { iconMenu = true }
             ) {
-                DropdownMenu(expanded = iconMenu, onDismissRequest = { iconMenu = false }) {
+                StickyDropdownMenu(expanded = iconMenu, onDismissRequest = { iconMenu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.choose_from_gallery)) },
                         onClick = {

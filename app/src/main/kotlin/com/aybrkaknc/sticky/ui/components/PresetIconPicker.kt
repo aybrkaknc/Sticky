@@ -1,5 +1,10 @@
 package com.aybrkaknc.sticky.ui.components
 
+import com.aybrkaknc.sticky.ui.kit.stepShadow
+import com.aybrkaknc.sticky.ui.kit.StickyKit
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,13 +16,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import com.aybrkaknc.sticky.ui.kit.StickyType
 import androidx.compose.ui.Modifier
@@ -35,13 +37,13 @@ import com.aybrkaknc.sticky.stickers.PresetIcon
 
 private const val INSET_RATIO = 0.22f
 
-/** Same look as the saved tray image: an amber disc with the icon in dark ink. */
+/** Same look as the saved tray image: an amber rounded square with the icon in dark ink. */
 @Composable
 fun PresetIconPreview(icon: PresetIcon, size: Dp, modifier: Modifier = Modifier) = Box(
     contentAlignment = androidx.compose.ui.Alignment.Center,
     modifier = modifier
         .size(size)
-        .clip(CircleShape)
+        .clip(RoundedCornerShape(size / 4))
         .background(Color(PresetIcon.BG_COLOR))
 ) {
     Image(
@@ -56,11 +58,10 @@ fun PresetIconPreview(icon: PresetIcon, size: Dp, modifier: Modifier = Modifier)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
+    val edge = StickyKit.ink
+    val shade = StickyKit.shadow
+    val step = with(androidx.compose.ui.platform.LocalDensity.current) { StickyKit.TileShadow.toPx() }
+    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -77,9 +78,11 @@ fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit) {
                         Box(
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                             modifier = Modifier
+                                .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
                                 .size(64.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .drawBehind { stepShadow(shade, step) }
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .border(StickyKit.TileBorder, edge)
                                 .clickable { onPick(icon) }
                         ) { PresetIconPreview(icon = icon, size = 44.dp) }
                     }

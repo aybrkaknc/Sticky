@@ -1,5 +1,7 @@
 package com.aybrkaknc.sticky.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -13,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import com.aybrkaknc.sticky.ui.components.StickySnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -207,6 +209,8 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
     BackHandler(enabled = vm.source != null) { if (vm.tool != null) vm.cancelTool() }
 
     if (confirmDiscard) ConfirmationDialog(
+        icon = Icons.Filled.Warning,
+        danger = true,
         title = stringResource(R.string.discard_title),
         question = stringResource(R.string.discard_question),
         onDismiss = { confirmed ->
@@ -243,7 +247,7 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
                         onNewImage = pickImage
                     )
                 },
-                snackbarHost = { SnackbarHost(hostState = snackbar) },
+                snackbarHost = { StickySnackbarHost(hostState = snackbar) },
                 bottomBar = {
                     if (vm.tool == null) EditorBottomBar(
                         vm = vm,

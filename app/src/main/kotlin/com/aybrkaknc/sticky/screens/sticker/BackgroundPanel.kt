@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.sticker
 
+import com.aybrkaknc.sticky.ui.components.StickyProgress
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,13 +18,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -159,7 +159,7 @@ private fun DownloadPanel(
                 Text(text = stringResource(R.string.model_downloading), style = MaterialTheme.typography.titleSmall)
                 Text(text = "${(progress * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
             }
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            StickyProgress(progress = { progress }, modifier = Modifier.fillMaxWidth())
         } else {
             val mb = if (need == BgNeed.AUTO) AUTO_MB else SamModel.sizeMb
             Text(
@@ -238,14 +238,14 @@ private fun SmartPanel(vm: StickerEditorViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = { smart.advanced = !smart.advanced }) {
+                StickyTextButton(onClick = { smart.advanced = !smart.advanced }) {
                     Text(text = stringResource(R.string.smart_advanced) + if (smart.advanced) "  ▴" else "  ▾")
                 }
                 Row {
-                    TextButton(enabled = smart.taps.isNotEmpty(), onClick = smart::undo) {
+                    StickyTextButton(enabled = smart.taps.isNotEmpty(), onClick = smart::undo) {
                         Text(text = stringResource(R.string.brush_undo))
                     }
-                    TextButton(enabled = smart.taps.isNotEmpty(), onClick = smart::reset) {
+                    StickyTextButton(enabled = smart.taps.isNotEmpty(), onClick = smart::reset) {
                         Text(text = stringResource(R.string.smart_reset))
                     }
                 }
@@ -273,7 +273,7 @@ private fun SmartPanel(vm: StickerEditorViewModel) {
                     range = -MAX_SHIFT..MAX_SHIFT,
                     text = "${if (smart.shift > 0) "+" else ""}${smart.shift} px"
                 ) { smart.shift = it.roundToInt() }
-                TextButton(onClick = smart::restoreDefaults, modifier = Modifier.align(Alignment.End)) {
+                StickyTextButton(onClick = smart::restoreDefaults, modifier = Modifier.align(Alignment.End)) {
                     Text(text = stringResource(R.string.smart_defaults))
                 }
             }

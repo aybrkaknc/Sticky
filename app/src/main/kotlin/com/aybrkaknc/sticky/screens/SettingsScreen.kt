@@ -1,16 +1,25 @@
 package com.aybrkaknc.sticky.screens
 
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import com.aybrkaknc.sticky.ui.components.StickyTextField
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
+import com.aybrkaknc.sticky.ui.components.StickyDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import com.aybrkaknc.sticky.stickers.animated.VideoSource
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -66,6 +75,10 @@ fun SettingsScreen() = Scaffold(
     var confirmRestore by remember { mutableStateOf(false) }
     var showPrivacy by remember { mutableStateOf(false) }
     var showAuthor by remember { mutableStateOf(false) }
+    var ytdlp by remember { mutableStateOf<String?>(null) }
+    var updating by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { ytdlp = VideoSource.version(context) }
     var cacheBytes by remember { mutableLongStateOf(context.cacheSize()) }
     val toast = { text: String -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
 
@@ -130,6 +143,22 @@ fun SettingsScreen() = Scaffold(
                 }
             )
         }
+        SettingsGroup(title = stringResource(R.string.ytdlp_group)) {
+            SettingsEntry(
+                title = stringResource(R.string.ytdlp_title),
+                description = stringResource(if (updating) R.string.ytdlp_updating else R.string.ytdlp_description, ytdlp ?: "-"),
+                enabled = !updating,
+                onClick = {
+                    updating = true
+                    scope.launch {
+                        runCatching { VideoSource.update(context) }
+                            .onSuccess { ytdlp = it; toast(context.getString(R.string.ytdlp_updated)) }
+                            .onFailure { toast(context.getString(R.string.ytdlp_failed)) }
+                        updating = false
+                    }
+                }
+            )
+        }
         DriveSettingsGroup()
         SettingsGroup(title = stringResource(R.string.backup)) {
             SettingsEntry(
@@ -191,6 +220,7 @@ fun SettingsScreen() = Scaffold(
     }
 
     if (confirmRestore) ConfirmationDialog(
+        icon = Icons.Filled.Refresh,
         title = stringResource(R.string.backup_restore_title),
         question = stringResource(R.string.backup_restore_question),
         onDismiss = { confirmed ->
@@ -198,35 +228,38 @@ fun SettingsScreen() = Scaffold(
             if (confirmed) picker.launch(arrayOf(BackupRepository.MIME_TYPE))
         }
     )
-    if (showPrivacy) AlertDialog(
+    if (showPrivacy) StickyDialog(
         onDismissRequest = { showPrivacy = false },
-        title = { Text(text = stringResource(R.string.about_privacy_title)) },
+        title = stringResource(R.string.about_privacy_title),
+        badge = Icons.Filled.Info,
         text = { Text(text = stringResource(R.string.about_privacy_full)) },
-        confirmButton = { TextButton(onClick = { showPrivacy = false }) { Text(text = stringResource(R.string.ok_button)) } }
+        confirmButton = { DialogButton(text = stringResource(R.string.ok_button), onClick = { showPrivacy = false }) }
     )
     if (showAuthor) {
         var author by remember { mutableStateOf(PackPreferences.lastPublisher) }
-        AlertDialog(
+        StickyDialog(
             onDismissRequest = { showAuthor = false },
-            title = { Text(text = stringResource(R.string.default_author)) },
+            title = stringResource(R.string.default_author),
+            badge = Icons.Filled.Edit,
             text = {
                 Column {
                     Text(text = stringResource(R.string.default_author_description))
-                    OutlinedTextField(
+                    StickyTextField(
+                        label = "",
                         value = author,
-                        onValueChange = { author = it.take(MAX_AUTHOR) },
-                        singleLine = true,
+                        onValueChange = { author = it },
+                        maxLength = MAX_AUTHOR,
                         modifier = Modifier.padding(top = 12.dp)
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(text = stringResource(R.string.save), onClick = {
                     PackPreferences.lastPublisher = author.trim()
                     showAuthor = false
-                }) { Text(text = stringResource(R.string.save)) }
+                })
             },
-            dismissButton = { TextButton(onClick = { showAuthor = false }) { Text(text = stringResource(R.string.cancel)) } }
+            dismissButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = { showAuthor = false }) }
         )
     }
 }

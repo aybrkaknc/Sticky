@@ -56,11 +56,11 @@ enum class PresetIcon(@DrawableRes val res: Int, val category: PresetCategory) {
     }
 }
 
-/** Draws the icon on an amber disc, ready to be saved as a WhatsApp tray image. */
+/** Draws the icon on an amber rounded square, ready to be saved as a WhatsApp tray image. */
 fun PresetIcon.render(context: Context, size: Int = 192): Bitmap {
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    canvas.drawCircle(size / 2f, size / 2f, size / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PresetIcon.BG_COLOR })
+    canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), size / 4f, size / 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PresetIcon.BG_COLOR })
     val drawable = ContextCompat.getDrawable(context, res)?.mutate() ?: return bitmap
     val inset = (size * 0.22f).toInt()
     drawable.setBounds(inset, inset, size - inset, size - inset)

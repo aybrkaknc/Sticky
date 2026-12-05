@@ -3,7 +3,9 @@ package com.aybrkaknc.sticky.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
@@ -29,9 +31,16 @@ fun StickyTopBar(
     modifier: Modifier = Modifier,
     navigationIcon: @Composable () -> Unit = { NavigationAwareBack() },
     actions: @Composable RowScope.() -> Unit = {},
-    overflow: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null
+    overflow: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
+    sticker: Boolean = false,
+    badge: Boolean = false,
+    titleGap: Dp = 8.dp
 ) = TopAppBar(
-    title = { TopAppBarTitle(title = title) },
+    title = {
+        Box(Modifier.padding(start = titleGap)) {
+            if (sticker) StickerTitle(title = title, badge = badge) else TopAppBarTitle(title = title)
+        }
+    },
     navigationIcon = navigationIcon,
     actions = {
         actions()
@@ -43,7 +52,7 @@ fun StickyTopBar(
                     contentDescription = stringResource(R.string.more),
                     onClick = { open = true }
                 )
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                StickyDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     overflow { open = false }
                 }
             }

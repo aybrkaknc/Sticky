@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
+import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,7 +94,7 @@ internal fun ParamHeader(vm: StickerEditorViewModel) {
                     )
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            StickyDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 params.forEachIndexed { index, item ->
                     DropdownMenuItem(
                         text = {

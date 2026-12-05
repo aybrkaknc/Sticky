@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,9 +39,8 @@ import kotlinx.collections.immutable.toImmutableList
 fun SettingsGroupText(
     title: String,
     modifier: Modifier = Modifier
-) = Text(
-    text = title,
-    style = StickyType.B2.copy(color = MaterialTheme.colorScheme.primary),
+) = StickerLabel(
+    title = title,
     modifier = modifier
         .padding(start = 16.dp)
         .padding(horizontal = 16.dp)
@@ -63,7 +63,7 @@ fun SettingsGroup(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp + StickyKit.TileShadow, top = 6.dp, bottom = 6.dp + StickyKit.TileShadow)
-            .drawBehind { drawRect(shade, Offset(step, step), size) }
+            .drawBehind { stepShadow(shade, step) }
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(StickyKit.TileBorder, edge),
         content = content

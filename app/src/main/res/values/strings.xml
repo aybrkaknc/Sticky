@@ -375,8 +375,7 @@
     <string name="gif_copy_gif">Save copy (GIF)</string>
     <string name="gif_add">Add GIF</string>
     <string name="gif_source_title">Choose a source</string>
-    <string name="gif_source_gallery">Gallery (GIF or video)</string>
-    <string name="gif_source_photos">Photos</string>
+    <string name="gif_source_gallery">Gallery</string>
     <string name="gif_source_url">Video URL</string>
     <string name="gif_range_title">Pick up to 10 seconds</string>
     <string name="gif_range_value">%1$.1f s to %2$.1f s</string>
@@ -403,4 +402,12 @@
     <string name="gif_empty_title">No GIF packs yet</string>
     <string name="gif_empty_body">Create a pack to make animated stickers.</string>
     <string name="gif_video_failed">This video could not be read.</string>
+    <string name="pack_empty_title">No stickers yet</string>
+    <string name="pack_empty_body">Add your first sticker to this pack.</string>
+    <string name="ytdlp_group">Video downloader</string>
+    <string name="ytdlp_title">yt-dlp</string>
+    <string name="ytdlp_description">yt-dlp %1$s. Tap to check for a newer version.</string>
+    <string name="ytdlp_updating">Updating yt-dlp...</string>
+    <string name="ytdlp_updated">yt-dlp updated</string>
+    <string name="ytdlp_failed">Could not update yt-dlp</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.screens.EditorColors
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -41,9 +42,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -82,7 +82,10 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_MS
 import kotlinx.coroutines.CoroutineDispatcher
@@ -122,6 +125,7 @@ private enum class Grab { START, END, MOVE }
 fun VideoRangePicker(
     source: String,
     durationMs: Long,
+    headers: Map<String, String> = emptyMap(),
     onDismiss: () -> Unit,
     onConfirm: (startMs: Long, endMs: Long) -> Unit
 ) {
@@ -138,7 +142,8 @@ fun VideoRangePicker(
     var selected by remember { mutableStateOf(Grab.START) }
 
     val player = remember(source) {
-        ExoPlayer.Builder(context).build().apply {
+        val http = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
+        ExoPlayer.Builder(context, DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))).build().apply {
             setMediaItem(MediaItem.fromUri(source))
             setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
@@ -200,7 +205,7 @@ fun VideoRangePicker(
         }
     }
 
-    val frames = remember(source) { FrameLoader(context, source, Dispatchers.IO.limitedParallelism(1)) }
+    val frames = remember(source) { FrameLoader(context, source, headers, Dispatchers.IO.limitedParallelism(1)) }
     DisposableEffect(frames) { onDispose { frames.close() } }
 
     Dialog(
@@ -216,9 +221,9 @@ fun VideoRangePicker(
                     text = stringResource(R.string.gif_range_title),
                     color = Color.White,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(start = 8.dp)
                 )
-                TextButton(onClick = { onConfirm(range.start.toLong(), range.endInclusive.toLong()) }) {
+                StickyTextButton(onClick = { onConfirm(range.start.toLong(), range.endInclusive.toLong()) }) {
                     Text(stringResource(R.string.gif_continue), style = MaterialTheme.typography.titleSmall)
                 }
             }
@@ -358,18 +363,18 @@ private fun ModeChip(label: String, active: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun EditButton(label: String, modifier: Modifier, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-    ) {
-        Text(label, fontSize = 12.sp, maxLines = 1)
+    MaterialTheme(colorScheme = EditorColors, typography = MaterialTheme.typography) {
+        StickyButton(text = label, onClick = onClick, secondary = true, compact = true, modifier = modifier)
     }
 }
 
 /** Reads one frame at a time off a single background thread and keeps the ones it has seen. */
-private class FrameLoader(context: android.content.Context, source: String, private val dispatcher: CoroutineDispatcher) {
+private class FrameLoader(
+    context: android.content.Context,
+    source: String,
+    private val headers: Map<String, String>,
+    private val dispatcher: CoroutineDispatcher
+) {
     private val appContext = context.applicationContext
     private val uri = source
     private var retriever: MediaMetadataRetriever? = null
@@ -382,7 +387,7 @@ private class FrameLoader(context: android.content.Context, source: String, priv
         val frame = withContext(dispatcher) {
             runCatching {
                 val reader = retriever ?: MediaMetadataRetriever().also {
-                    if (uri.startsWith("http")) it.setDataSource(uri, emptyMap()) else it.setDataSource(appContext, Uri.parse(uri))
+                    if (uri.startsWith("http")) it.setDataSource(uri, headers) else it.setDataSource(appContext, Uri.parse(uri))
                     retriever = it
                 }
                 reader.getScaledFrameAtTime(key * FRAME_STEP_MS * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 160)

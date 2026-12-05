@@ -2,6 +2,10 @@
 
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import com.aybrkaknc.sticky.ui.components.StickySheet
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,12 +15,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import com.aybrkaknc.sticky.ui.components.StickyDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -67,16 +70,20 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        if (context.contentResolver.getType(uri)?.startsWith("video/") == true) {
+    // One picker for everything: several photos make a slideshow, a single item is a video or a ready GIF.
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        val images = uris.filter { context.contentResolver.getType(it)?.startsWith("video/") != true }
+        if (uris.size > 1 && images.size > 1) {
+            photos = images
+            return@rememberLauncherForActivityResult
+        }
+        val uri = images.firstOrNull() ?: uris.first()
+        if (uri !in images) {
             val length = videoDurationMs(context, uri)
             if (length > 0) video = VideoPick(uri, length)
             else Toast.makeText(context, R.string.gif_video_failed, Toast.LENGTH_SHORT).show()
         } else open(GifSourceKind.ANIMATED, listOf(uri))
-    }
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PHOTOS)) { uris ->
-        if (uris.isNotEmpty()) photos = uris
     }
 
     video?.let { pick ->
@@ -102,9 +109,10 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
 
     if (photos.isNotEmpty()) {
         var perPhoto by remember { mutableFloatStateOf(DEFAULT_PHOTO_MS) }
-        AlertDialog(
+        StickyDialog(
             onDismissRequest = { photos = emptyList() },
-            title = { Text(stringResource(R.string.gif_photo_title)) },
+            title = stringResource(R.string.gif_photo_title),
+            badge = Icons.Filled.Settings,
             text = {
                 Column {
                     Text("%.1f s".format(perPhoto / 1000f))
@@ -116,17 +124,17 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(text = stringResource(R.string.gif_continue), onClick = {
                     val chosen = photos
                     photos = emptyList()
                     open(GifSourceKind.PHOTOS, chosen, photoMs = perPhoto.roundToInt())
-                }) { Text(stringResource(R.string.gif_continue)) }
+                })
             },
-            dismissButton = { TextButton(onClick = { photos = emptyList() }) { Text(stringResource(R.string.cancel)) } }
+            dismissButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = { photos = emptyList() }) }
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    StickySheet(onDismissRequest = onDismiss) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)
@@ -135,12 +143,6 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
             StickyButton(
                 text = stringResource(R.string.gif_source_gallery),
                 onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            StickyButton(
-                text = stringResource(R.string.gif_source_photos),
-                secondary = true,
-                onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 modifier = Modifier.fillMaxWidth()
             )
             StickyButton(

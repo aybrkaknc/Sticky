@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import com.bumptech.glide.integration.compose.CrossFade
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ fun TrayIcon(model: Any?, size: Dp, modifier: Modifier = Modifier) = Box(
     GlideImage(
         model = model,
         contentDescription = null,
+        transition = CrossFade,
         contentScale = ContentScale.Fit,
         modifier = Modifier.fillMaxSize().padding(size / 16)
     )

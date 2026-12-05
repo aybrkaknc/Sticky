@@ -1,5 +1,7 @@
 package com.aybrkaknc.sticky.screens.sticker
 
+import com.aybrkaknc.sticky.ui.components.StickyProgress
+import com.aybrkaknc.sticky.ui.components.StickySheet
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,11 +33,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,11 +73,7 @@ fun EditorSheets(
     onSaveAnother: () -> Unit
 ) {
     if (sheet == null) return
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
+    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
         when (sheet) {
             EditorSheet.GRID -> GridSheet(vm, onDismiss)
             EditorSheet.EDITS -> EditsSheet(vm, onDismiss)
@@ -233,7 +228,7 @@ private fun SaveSheet(
                 text = stringResource(R.string.check_file, kb),
                 detail = stringResource(R.string.check_file_limit)
             )
-            LinearProgressIndicator(
+            StickyProgress(
                 progress = { (it.webp.bytes.size / STICKER_MAX_BYTES.toFloat()).coerceAtMost(1f) },
                 modifier = Modifier.fillMaxWidth()
             )

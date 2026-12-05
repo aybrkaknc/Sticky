@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +42,12 @@ fun StickyTextField(
     maxLength: Int? = null,
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: () -> Unit = {},
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    singleLine: Boolean = true,
+    maxLines: Int = 1,
+    keyboardOptions: KeyboardOptions? = null,
+    keyboardActions: KeyboardActions? = null,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val step = with(LocalDensity.current) { StickyKit.TileShadow.toPx() }
     val focusManager = LocalFocusManager.current
@@ -49,41 +55,48 @@ fun StickyTextField(
     val shade = StickyKit.shadow
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = label, style = StickyType.B3, modifier = Modifier.weight(1f))
-            if (maxLength != null && value.length > maxLength * COUNTER_FROM) Text(
+        val counter = maxLength != null && value.length > maxLength * COUNTER_FROM
+        if (label.isNotEmpty() || counter) Row(verticalAlignment = Alignment.CenterVertically) {
+            StickerMark(title = label, modifier = Modifier.weight(1f))
+            if (counter) Text(
                 text = "${value.length} / $maxLength",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Box(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
                 .fillMaxWidth()
-                .drawBehind { drawRect(shade, topLeft = Offset(step, step), size = size) }
+                .drawBehind { stepShadow(shade, step) }
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(StickyKit.TileBorder, edge)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            if (value.isEmpty() && placeholder != null) Text(
-                text = placeholder,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            BasicTextField(
-                value = value,
-                onValueChange = { onValueChange(if (maxLength != null) it.take(maxLength) else it) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = imeAction),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }, onDone = {
-                    focusManager.clearFocus()
-                    onImeAction()
-                }),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth().let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                if (value.isEmpty() && placeholder != null) Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                BasicTextField(
+                    value = value,
+                    onValueChange = { onValueChange(if (maxLength != null) it.take(maxLength) else it) },
+                    singleLine = singleLine,
+                    maxLines = maxLines,
+                    keyboardOptions = keyboardOptions
+                        ?: KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = imeAction),
+                    keyboardActions = keyboardActions ?: KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }, onDone = {
+                        focusManager.clearFocus()
+                        onImeAction()
+                    }),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth().let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
+                )
+            }
+            trailing?.invoke()
         }
     }
 }

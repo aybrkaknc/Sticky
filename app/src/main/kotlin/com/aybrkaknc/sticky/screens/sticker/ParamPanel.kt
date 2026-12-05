@@ -42,7 +42,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.aybrkaknc.sticky.ui.components.StickyButton
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,7 +98,7 @@ internal fun CutoutNote(vm: StickerEditorViewModel) = Row(
         style = MaterialTheme.typography.labelMedium,
         modifier = Modifier.weight(1f)
     )
-    TextButton(
+    StickyTextButton(
         onClick = {
             vm.applyTool()
             vm.openTool(Tool.BACKGROUND)

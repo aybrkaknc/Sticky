@@ -5,6 +5,8 @@
 
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.ui.components.StickyTextField
+import com.aybrkaknc.sticky.ui.components.StickySheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,11 +32,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -107,19 +106,15 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ) {
+    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
         Column(Modifier.fillMaxWidth().fillMaxSize(0.9f).padding(horizontal = 16.dp)) {
-            OutlinedTextField(
+            StickyTextField(
+                label = stringResource(R.string.gif_yt_search_hint),
                 value = query,
                 onValueChange = { query = it },
-                label = { Text(stringResource(R.string.gif_yt_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { run(PAGE) }),
-                trailingIcon = {
+                trailing = {
                     Row {
                         if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel))
@@ -149,7 +144,7 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
                     item {
                         if (loading) Box(Modifier.fillMaxWidth().padding(12.dp), Alignment.Center) {
                             CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                        } else if (results.size >= limit && limit < MAX_RESULTS) TextButton(
+                        } else if (results.size >= limit && limit < MAX_RESULTS) StickyTextButton(
                             onClick = { run(limit + PAGE) },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(stringResource(R.string.gif_yt_more)) }

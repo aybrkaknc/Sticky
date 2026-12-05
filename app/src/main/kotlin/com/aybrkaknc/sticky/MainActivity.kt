@@ -1,5 +1,15 @@
 package com.aybrkaknc.sticky
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.navigation.NavBackStackEntry
+import com.ramcosta.composedestinations.animations.NavHostAnimatedDestinationStyle
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -85,8 +95,27 @@ internal fun ApplicationContent() = StickyTheme {
         CompositionLocalProvider(LocalNavigator provides navController) {
             DestinationsNavHost(
                 navGraph = NavGraphs.root,
-                navController = navController
+                navController = navController,
+                defaultTransitions = StickyTransitions
             )
         }
+    }
+}
+
+private const val NAV_MS = 280
+
+/** Screens slide in from the right and fade; going back reverses it, and the screen underneath only drifts. */
+private object StickyTransitions : NavHostAnimatedDestinationStyle() {
+    override val enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+        slideInHorizontally(tween(NAV_MS)) { it / 4 } + fadeIn(tween(NAV_MS))
+    }
+    override val exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+        slideOutHorizontally(tween(NAV_MS)) { -it / 8 } + fadeOut(tween(NAV_MS))
+    }
+    override val popEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+        slideInHorizontally(tween(NAV_MS)) { -it / 8 } + fadeIn(tween(NAV_MS))
+    }
+    override val popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+        slideOutHorizontally(tween(NAV_MS)) { it / 4 } + fadeOut(tween(NAV_MS))
     }
 }

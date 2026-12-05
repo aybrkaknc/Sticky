@@ -1,10 +1,9 @@
 package com.aybrkaknc.sticky.ui.components
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.aybrkaknc.sticky.R
 
@@ -15,22 +14,16 @@ fun ConfirmationDialog(
     modifier: Modifier = Modifier,
     confirmButton: String = stringResource(R.string.ok_button),
     dismissButton: String = stringResource(R.string.cancel),
-    icon: (@Composable () -> Unit)? = null,
+    icon: ImageVector? = null,
+    danger: Boolean = false,
     onDismiss: (Boolean) -> Unit
-) = AlertDialog(
+) = StickyDialog(
     onDismissRequest = { onDismiss(false) },
-    title = { Text(text = title) },
+    title = title,
     text = { Text(text = question) },
-    icon = icon,
-    confirmButton = {
-        TextButton(onClick = { onDismiss(true) }) {
-            Text(text = confirmButton)
-        }
-    },
-    dismissButton = {
-        TextButton(onClick = { onDismiss(false) }) {
-            Text(text = dismissButton)
-        }
-    },
+    badge = icon,
+    danger = danger,
+    confirmButton = { DialogButton(text = confirmButton, danger = danger, onClick = { onDismiss(true) }) },
+    dismissButton = { DialogButton(text = dismissButton, secondary = true, onClick = { onDismiss(false) }) },
     modifier = modifier
 )

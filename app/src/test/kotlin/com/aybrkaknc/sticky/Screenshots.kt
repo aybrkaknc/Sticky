@@ -1,24 +1,37 @@
 package com.aybrkaknc.sticky
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.aybrkaknc.sticky.preferences.ThemePreferences
+import com.aybrkaknc.sticky.stickers.StickerRepository
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+private const val PACK_NAME = "Demo pack"
+private const val AMBER = 0xFFFFB872.toInt()
+private const val SMILE = "😀"
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,17 +58,29 @@ class Screenshots {
 
     private fun takeAll(tag: String) {
         ThemePreferences.theme = ThemePreferences.Theme.LIGHT
-        take("light", tag)
-
+        takeEmpty("light", tag)
         ThemePreferences.theme = ThemePreferences.Theme.DARK
-        take("dark", tag)
+        takeEmpty("dark", tag)
+
+        seedPack()
+
+        ThemePreferences.theme = ThemePreferences.Theme.LIGHT
+        takeWithPack("light", tag)
+        ThemePreferences.theme = ThemePreferences.Theme.DARK
+        takeWithPack("dark", tag)
 
         atomic = 1
     }
 
     @OptIn(ExperimentalTestApi::class)
-    private fun take(prefix: String, tag: String) = with(composeTestRule) {
+    private fun takeEmpty(prefix: String, tag: String) = with(composeTestRule) {
         createScreenshot("${prefix}_home", tag)
+
+        onNodeWithText(activity.getString(R.string.tab_gif)).performClick()
+        mainClock.advanceTimeBy(2_000)
+        createScreenshot("${prefix}_home_gif", tag)
+        onNodeWithText(activity.getString(R.string.tab_sticker)).performClick()
+        mainClock.advanceTimeBy(2_000)
 
         waitUntilAtLeastOneExists(hasTestTag("homeFab"), timeoutMillis = 5_000)
         onNodeWithTag("homeFab").performClick()
@@ -70,9 +95,56 @@ class Screenshots {
         mainClock.advanceTimeBy(2_000)
         createScreenshot("${prefix}_settings", tag)
 
+        onNodeWithText(activity.getString(R.string.theme)).performClick()
+        mainClock.advanceTimeBy(2_000)
+        createPopupScreenshot("${prefix}_settings_theme_dialog", tag)
+        activity.onBackPressedDispatcher.onBackPressed()
+        mainClock.advanceTimeBy(2_000)
+
         activity.onBackPressedDispatcher.onBackPressed()
         mainClock.advanceTimeBy(2_000)
     }
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun takeWithPack(prefix: String, tag: String) = with(composeTestRule) {
+        waitUntilAtLeastOneExists(hasText(PACK_NAME.uppercase()), timeoutMillis = 5_000)
+        createScreenshot("${prefix}_home_pack", tag)
+
+        onNodeWithText(PACK_NAME.uppercase()).performTouchInput { longClick() }
+        mainClock.advanceTimeBy(2_000)
+        createPopupScreenshot("${prefix}_home_pack_menu", tag)
+
+        onNodeWithText(activity.getString(R.string.delete)).performClick()
+        mainClock.advanceTimeBy(2_000)
+        createPopupScreenshot("${prefix}_delete_dialog", tag)
+        onNodeWithText(activity.getString(R.string.cancel)).performClick()
+        mainClock.advanceTimeBy(2_000)
+
+        onNodeWithText(PACK_NAME.uppercase()).performClick()
+        mainClock.advanceTimeBy(2_000)
+        waitUntilAtLeastOneExists(hasText(PACK_NAME), timeoutMillis = 5_000)
+        createScreenshot("${prefix}_pack", tag)
+
+        activity.onBackPressedDispatcher.onBackPressed()
+        mainClock.advanceTimeBy(2_000)
+    }
+
+    private fun seedPack() = with(composeTestRule.activity) {
+        if (StickerRepository.packs.value.isNotEmpty()) return@with
+        runBlocking {
+            val pack = checkNotNull(StickerRepository.insertPack(PACK_NAME, "Sticky", swatch(AMBER)))
+            listOf(AMBER, 0xFF6A3C00.toInt(), 0xFF8B5000.toInt(), 0xFFEBE0D9.toInt()).forEach {
+                StickerRepository.insertSticker(pack, swatch(it), listOf(SMILE))
+            }
+        }
+    }
+
+    private fun swatch(color: Int) = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).apply {
+        Canvas(this).drawCircle(128f, 128f, 110f, Paint().apply { this.color = color; isAntiAlias = true })
+    }
+
+    private fun createPopupScreenshot(name: String, tag: String) = composeTestRule.onAllNodes(isRoot()).onLast()
+        .captureRoboImage("../docs/screenshots/$tag/$atomic-$name.png")
 
     private fun createScreenshot(name: String, tag: String) = composeTestRule.onRoot()
         .captureRoboImage("../docs/screenshots/$tag/$atomic-$name.png")

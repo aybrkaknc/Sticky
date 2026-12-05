@@ -18,11 +18,15 @@ private const val MAX_HEIGHT = 480
 
 class YouTubeInfo(val title: String, val durationMs: Long)
 
+/** A direct stream address plus the request headers the site's server wants (TikTok and others reject bare requests). */
+class PreviewStream(val url: String, val headers: Map<String, String>)
+
 class YouTubeResult(val url: String, val title: String, val channel: String, val durationSec: Int, val thumb: String)
 
 /** Downloads a short part of an online video (YouTube, TikTok, Twitter/X, Instagram and more) with the bundled yt-dlp. */
 object VideoSource {
     private var ready = false
+    private var started = false
 
     private val link = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
 
@@ -45,12 +49,34 @@ object VideoSource {
         }
     }
 
-    private fun prepare(context: Context) {
-        if (ready) return
+    private fun start(context: Context) {
+        if (started) return
         YoutubeDL.getInstance().init(context.applicationContext)
         FFmpeg.getInstance().init(context.applicationContext)
-        runCatching { YoutubeDL.getInstance().updateYoutubeDL(context.applicationContext, YoutubeDL.UpdateChannel.STABLE) }
+        started = true
+    }
+
+    private fun prepare(context: Context) {
+        if (ready) return
+        start(context)
+        runCatching { YoutubeDL.getInstance().updateYoutubeDL(context.applicationContext, YoutubeDL.UpdateChannel.NIGHTLY) }
         ready = true
+    }
+
+    /** The installed yt-dlp version, or null when it cannot be read. */
+    suspend fun version(context: Context): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            start(context)
+            YoutubeDL.getInstance().version(context.applicationContext)
+        }.getOrNull()
+    }
+
+    /** Updates yt-dlp now and returns the new version. Throws when the update fails. */
+    suspend fun update(context: Context): String? = withContext(Dispatchers.IO) {
+        start(context)
+        YoutubeDL.getInstance().updateYoutubeDL(context.applicationContext, YoutubeDL.UpdateChannel.NIGHTLY)
+        ready = true
+        YoutubeDL.getInstance().version(context.applicationContext)
     }
 
     /** Stops a running search so a newer one does not compete with it. */
@@ -81,19 +107,43 @@ object VideoSource {
     }
 
     /** A small direct video stream for previewing and picking the range; nothing is saved. */
-    suspend fun previewStream(context: Context, url: String): String = withContext(Dispatchers.IO) {
+    suspend fun previewStream(context: Context, url: String): PreviewStream = withContext(Dispatchers.IO) {
         prepare(context)
         val request = YoutubeDLRequest(url.trim()).apply {
             addOption("--no-playlist")
             addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
         }
-        YoutubeDL.getInstance().getInfo(request).url ?: error("no stream")
+        val info = YoutubeDL.getInstance().getInfo(request)
+        PreviewStream(info.url ?: error("no stream"), info.httpHeaders.orEmpty())
+    }
+
+    /** True for hosts whose stream addresses work in a plain player. Others (TikTok...) reject it, so they are saved first. */
+    fun streamsDirectly(url: String) = "youtube.com" in url.lowercase() || "youtu.be" in url.lowercase()
+
+    /** A small copy of the whole video in the cache, for previewing when the site refuses plain streaming. */
+    suspend fun previewFile(context: Context, url: String, onProgress: (Float) -> Unit = {}): PreviewStream = withContext(Dispatchers.IO) {
+        prepare(context)
+        val dir = File(context.cacheDir, "preview").apply { deleteRecursively(); mkdirs() }
+        val request = YoutubeDLRequest(url.trim()).apply {
+            addOption("--no-playlist")
+            addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
+            addOption("-o", File(dir, "preview.%(ext)s").absolutePath)
+        }
+        try {
+            YoutubeDL.getInstance().execute(request, PROCESS_ID) { progress, _, _ -> if (progress >= 0f) onProgress(progress / 100f) }
+        } catch (e: CancellationException) {
+            YoutubeDL.getInstance().destroyProcessById(PROCESS_ID)
+            throw e
+        }
+        val file = dir.listFiles { f -> f.name.startsWith("preview.") && !f.name.endsWith(".part") }?.firstOrNull()
+            ?: error("no file")
+        PreviewStream(Uri.fromFile(file).toString(), emptyMap())
     }
 
     /** Length of the video in ms; reads the stream itself when the site does not report one. */
-    suspend fun length(context: Context, url: String, stream: String): Long = withContext(Dispatchers.IO) {
+    suspend fun length(context: Context, url: String, stream: PreviewStream): Long = withContext(Dispatchers.IO) {
         val reported = runCatching { info(context, url).durationMs }.getOrDefault(0L)
-        if (reported > 0) reported else videoDurationMs(context, Uri.parse(stream))
+        if (reported > 0) reported else videoDurationMs(context, Uri.parse(stream.url))
     }
 
     suspend fun info(context: Context, url: String): YouTubeInfo = withContext(Dispatchers.IO) {

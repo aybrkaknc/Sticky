@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens
 
+import com.bumptech.glide.integration.compose.CrossFade
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +67,8 @@ fun StickerScreen(stickerId: Long) {
         title = stringResource(R.string.delete_confirmation_title),
         question = pluralStringResource(id = R.plurals.delete_confirmation_description, count = 1),
         confirmButton = stringResource(R.string.delete),
-        icon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = null) },
+        icon = Icons.Filled.Delete,
+        danger = true,
         onDismiss = { confirmed ->
             confirmDelete = false
             if (confirmed) with(context) {
@@ -135,6 +137,7 @@ fun StickerScreen(stickerId: Long) {
                     ) else GlideImage(
                         model = file,
                         contentDescription = null,
+                        transition = CrossFade,
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f).padding(24.dp)
                     )
                 }

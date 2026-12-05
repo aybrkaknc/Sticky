@@ -1,5 +1,10 @@
 package com.aybrkaknc.sticky.screens
 
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Refresh
+import com.aybrkaknc.sticky.ui.components.StickyProgress
 import android.graphics.BitmapFactory
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -13,7 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
+import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,12 +43,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import com.aybrkaknc.sticky.ui.components.StickyDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -154,7 +158,7 @@ fun DriveSettingsGroup(modifier: Modifier = Modifier) {
             onClick = ::backupNow
         )
         if (sync.running && sync.total > 0) {
-            LinearProgressIndicator(
+            StickyProgress(
                 progress = { sync.done / sync.total.toFloat() },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
             )
@@ -191,6 +195,8 @@ fun DriveSettingsGroup(modifier: Modifier = Modifier) {
     }
 
     if (confirmDisconnect) ConfirmationDialog(
+        icon = Icons.Filled.Warning,
+        danger = true,
         title = stringResource(R.string.drive_disconnect_title),
         question = stringResource(R.string.drive_disconnect_question),
         onDismiss = { confirmed ->
@@ -265,9 +271,10 @@ private fun DriveRestoreDialog(onDismiss: () -> Unit) {
     }
 
     val pickable = selected.count { it !in onDevice }
-    AlertDialog(
+    StickyDialog(
         onDismissRequest = { if (restoring.isEmpty()) onDismiss() },
-        title = { Text(text = stringResource(R.string.drive_restore)) },
+        title = stringResource(R.string.drive_restore),
+        badge = Icons.Filled.Refresh,
         text = {
             val list = packs
             when {
@@ -281,7 +288,7 @@ private fun DriveRestoreDialog(onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(onClick = { selected = list.map { it.uuid }.filter { it !in onDevice }.toSet() }) {
+                        StickyTextButton(onClick = { selected = list.map { it.uuid }.filter { it !in onDevice }.toSet() }) {
                             Text(text = stringResource(R.string.drive_select_new))
                         }
                     }
@@ -304,25 +311,25 @@ private fun DriveRestoreDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = pickable > 0 && restoring.isEmpty(), onClick = ::restoreSelected) {
-                Text(text = stringResource(R.string.drive_restore_selected, pickable))
-            }
+            DialogButton(text = stringResource(R.string.drive_restore_selected, pickable), enabled = pickable > 0 && restoring.isEmpty(), onClick = ::restoreSelected)
         },
         dismissButton = {
-            TextButton(enabled = restoring.isEmpty(), onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
+            DialogButton(text = stringResource(R.string.cancel), secondary = true, enabled = restoring.isEmpty(), onClick = onDismiss)
         }
     )
 
     pendingDelete?.let { remote ->
-        AlertDialog(
+        StickyDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text(text = stringResource(R.string.drive_delete_title)) },
+            title = stringResource(R.string.drive_delete_title),
+            badge = Icons.Filled.Delete,
+            danger = true,
             text = { Text(text = stringResource(R.string.drive_delete_message, remote.name)) },
             confirmButton = {
-                TextButton(onClick = {
+                DialogButton(text = stringResource(R.string.drive_delete), danger = true, onClick = {
                     val accessToken = token
                     pendingDelete = null
-                    if (accessToken == null) return@TextButton
+                    if (accessToken == null) return@DialogButton
                     scope.launch {
                         runCatching { DriveBackup.trashRemote(accessToken, remote) }
                             .onSuccess {
@@ -331,9 +338,9 @@ private fun DriveRestoreDialog(onDismiss: () -> Unit) {
                             }
                             .onFailure { toast(driveError(context, it)) }
                     }
-                }) { Text(text = stringResource(R.string.drive_delete)) }
+                })
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(text = stringResource(R.string.cancel)) } }
+            dismissButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = { pendingDelete = null }) }
         )
     }
 }
@@ -413,7 +420,7 @@ private fun RemotePackRow(
             IconButton(onClick = { menuOpen = true }, enabled = !busy) {
                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            StickyDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.delete)) },
                     onClick = {
