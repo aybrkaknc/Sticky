@@ -380,6 +380,12 @@
     <string name="gif_url_err_unsupported">Bu bağlantı desteklenmiyor.</string>
     <string name="gif_photo_title">Fotoğraf başına saniye</string>
     <string name="gif_continue">Devam</string>
+    <string name="gif_range_selection">Seçim</string>
+    <string name="gif_range_full">Tüm video</string>
+    <string name="gif_set_start">Buradan başla</string>
+    <string name="gif_set_end">Burada bitir</string>
+    <string name="gif_mute">Sesi kapat</string>
+    <string name="gif_unmute">Sesi aç</string>
     <string name="gif_new_pack">Yeni GIF paketi</string>
     <string name="gif_empty_title">Henüz GIF paketi yok</string>
     <string name="gif_empty_body">Hareketli sticker yapmak için bir paket oluştur.</string>

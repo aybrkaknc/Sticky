@@ -382,6 +382,12 @@
     <string name="gif_url_err_unsupported">This link is not supported.</string>
     <string name="gif_photo_title">Seconds per photo</string>
     <string name="gif_continue">Continue</string>
+    <string name="gif_range_selection">Selection</string>
+    <string name="gif_range_full">Full video</string>
+    <string name="gif_set_start">Start here</string>
+    <string name="gif_set_end">End here</string>
+    <string name="gif_mute">Mute</string>
+    <string name="gif_unmute">Unmute</string>
     <string name="gif_new_pack">New GIF pack</string>
     <string name="gif_empty_title">No GIF packs yet</string>
     <string name="gif_empty_body">Create a pack to make animated stickers.</string>

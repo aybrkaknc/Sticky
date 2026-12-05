@@ -7,23 +7,28 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,9 +36,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,19 +61,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -79,21 +90,31 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val TICK_MS = 50L
 private const val SEEK_BACK_MS = 100L
-private const val MIN_RANGE_MS = 500f
+private const val NUDGE_MS = 100f
 private const val TILE_DP = 64
 private const val TIMELINE_DP = 76
-private const val EDGE_DP = 26
+private const val EDGE_PAD_DP = 28
+private const val HANDLE_DP = 18
+private const val ZONE_OUT_DP = 40
+private const val ZONE_IN_DP = 8
+private const val ZONE_WIDTH_DP = ZONE_OUT_DP + ZONE_IN_DP
+private const val SCRUB_ZONE_DP = 32
+private const val AUTO_MARGIN_DP = 36
+private const val AUTO_SPEED_DP = 9f
+private const val PINCH_STEP = 1.35f
 private val ZOOM_LEVELS = listOf(4f, 8f, 16f, 32f, 64f, 128f)
 private const val DEFAULT_ZOOM = 2
 
+private enum class Grab { START, END, MOVE }
+
 /**
  * Full-screen trimmer: the video on top, a scrolling frame timeline below. The window on the timeline is the
- * part that is kept (up to 10 s): drag its edges to resize it, drag inside to slide it, tap the timeline to jump.
+ * part that is kept (up to 10 s): drag its handles to resize it, drag inside to slide it, tap or drag the white
+ * line to look around. "Full video" plays everything; "Selection" loops only the kept part.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
@@ -104,16 +125,24 @@ fun VideoRangePicker(
     onConfirm: (startMs: Long, endMs: Long) -> Unit
 ) {
     val context = LocalContext.current
+    val total = durationMs.toFloat()
+    val maxLength = ANIMATED_MAX_MS.toFloat()
     var range by remember(source) { mutableStateOf(0f..minOf(durationMs, ANIMATED_MAX_MS.toLong()).toFloat()) }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
     var zoom by remember { mutableIntStateOf(DEFAULT_ZOOM) }
     var aspect by remember(source) { mutableFloatStateOf(16f / 9f) }
+    var fullVideo by remember { mutableStateOf(false) }
+    var muted by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(Grab.START) }
 
     val player = remember(source) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(source))
-            volume = 0f
+            setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                true
+            )
             repeatMode = Player.REPEAT_MODE_OFF
             // A paused player shows no picture until it is asked to go somewhere.
             addListener(object : Player.Listener {
@@ -129,17 +158,44 @@ fun VideoRangePicker(
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
+    LaunchedEffect(muted, player) { player.volume = if (muted) 0f else 1f }
 
-    LaunchedEffect(playing, range) {
+    fun seek(ms: Long) {
+        val at = ms.coerceIn(0L, durationMs)
+        player.seekTo(at)
+        position = at
+    }
+
+    // A change of the window: pause and show where it points, unless the whole video is playing.
+    fun changeRange(next: MsRange, handle: Grab) {
+        range = next
+        if (fullVideo && playing) return
+        playing = false
+        seek(if (handle == Grab.END) (next.endInclusive - SEEK_BACK_MS).coerceAtLeast(0f).toLong() else next.start.toLong())
+    }
+
+    LaunchedEffect(playing, fullVideo, if (fullVideo) null else range) {
         player.playWhenReady = playing
         if (!playing) return@LaunchedEffect
-        val start = range.start.toLong()
-        val end = range.endInclusive.toLong()
-        if (player.currentPosition !in start until end) player.seekTo(start)
-        while (isActive) {
-            if (player.currentPosition >= end) player.seekTo(start)
-            position = player.currentPosition
-            delay(TICK_MS)
+        if (fullVideo) {
+            if (player.playbackState == Player.STATE_ENDED || player.currentPosition >= durationMs - TICK_MS) player.seekTo(0)
+            while (isActive) {
+                position = player.currentPosition
+                if (player.playbackState == Player.STATE_ENDED) {
+                    playing = false
+                    break
+                }
+                delay(TICK_MS)
+            }
+        } else {
+            val start = range.start.toLong()
+            val end = range.endInclusive.toLong()
+            if (player.currentPosition !in start until end) player.seekTo(start)
+            while (isActive) {
+                if (player.currentPosition >= end) player.seekTo(start)
+                position = player.currentPosition
+                delay(TICK_MS)
+            }
         }
     }
 
@@ -180,6 +236,29 @@ fun VideoRangePicker(
                     tint = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(50)).padding(12.dp)
                 )
+                IconButton(
+                    onClick = { muted = !muted },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(40.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                ) {
+                    Icon(
+                        painter = painterResource(if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume),
+                        contentDescription = stringResource(if (muted) R.string.gif_unmute else R.string.gif_mute),
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+            ) {
+                ModeChip(stringResource(R.string.gif_range_selection), !fullVideo) { fullVideo = false }
+                ModeChip(stringResource(R.string.gif_range_full), fullVideo) { fullVideo = true }
             }
 
             Text(
@@ -187,7 +266,7 @@ fun VideoRangePicker(
                     "  ·  %.1f s".format((range.endInclusive - range.start) / 1000f),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)
             )
 
             TrimTimeline(
@@ -196,14 +275,29 @@ fun VideoRangePicker(
                 dpPerSec = ZOOM_LEVELS[zoom],
                 range = range,
                 positionMs = position,
-                onRange = { new, seekMs ->
-                    playing = false
-                    range = new
-                    position = seekMs
-                    player.seekTo(seekMs)
-                },
-                modifier = Modifier.padding(vertical = 12.dp)
+                playing = playing,
+                selected = selected,
+                onSelect = { selected = it },
+                onRange = ::changeRange,
+                onSeek = ::seek,
+                onZoomStep = { step -> zoom = (zoom + step).coerceIn(0, ZOOM_LEVELS.lastIndex) },
+                modifier = Modifier.padding(top = 10.dp)
             )
+
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                EditButton(stringResource(R.string.gif_set_start), Modifier.weight(1.4f)) {
+                    changeRange(range.startAt(position.toFloat(), total, maxLength), Grab.START)
+                }
+                EditButton("-0.1", Modifier.weight(0.8f)) { nudge(range, selected, -NUDGE_MS, total, maxLength, ::changeRange) }
+                EditButton("+0.1", Modifier.weight(0.8f)) { nudge(range, selected, NUDGE_MS, total, maxLength, ::changeRange) }
+                EditButton(stringResource(R.string.gif_set_end), Modifier.weight(1.4f)) {
+                    changeRange(range.endAt(position.toFloat(), total, maxLength), Grab.END)
+                }
+            }
 
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -234,7 +328,44 @@ fun VideoRangePicker(
     }
 }
 
-private enum class Grab { START, END, MOVE }
+private fun nudge(
+    range: MsRange,
+    handle: Grab,
+    delta: Float,
+    total: Float,
+    maxLength: Float,
+    apply: (MsRange, Grab) -> Unit
+) {
+    val next = if (handle == Grab.END) range.withEnd(range.endInclusive + delta, total, maxLength)
+    else range.withStart(range.start + delta, maxLength)
+    apply(next, handle)
+}
+
+@Composable
+private fun ModeChip(label: String, active: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        fontSize = 13.sp,
+        color = if (active) MaterialTheme.colorScheme.onPrimary else Color.White,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (active) MaterialTheme.colorScheme.primary else Color(0xFF2A2A2E))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    )
+}
+
+@Composable
+private fun EditButton(label: String, modifier: Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+    ) {
+        Text(label, fontSize = 12.sp, maxLines = 1)
+    }
+}
 
 /** Reads one frame at a time off a single background thread and keeps the ones it has seen. */
 private class FrameLoader(context: android.content.Context, source: String, private val dispatcher: CoroutineDispatcher) {
@@ -271,31 +402,82 @@ private class FrameLoader(context: android.content.Context, source: String, priv
     }
 }
 
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 @Composable
 private fun TrimTimeline(
     frames: FrameLoader,
     durationMs: Long,
     dpPerSec: Float,
-    range: ClosedFloatingPointRange<Float>,
+    range: MsRange,
     positionMs: Long,
-    onRange: (ClosedFloatingPointRange<Float>, Long) -> Unit,
+    playing: Boolean,
+    selected: Grab,
+    onSelect: (Grab) -> Unit,
+    onRange: (MsRange, Grab) -> Unit,
+    onSeek: (Long) -> Unit,
+    onZoomStep: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val tilePx = with(density) { TILE_DP.dp.toPx() }
+    val padPx = with(density) { EDGE_PAD_DP.dp.toPx() }
+    val marginPx = with(density) { AUTO_MARGIN_DP.dp.toPx() }
+    val autoPx = with(density) { AUTO_SPEED_DP.dp.toPx() }
     val tileMs = (TILE_DP / dpPerSec * 1000f).roundToInt().coerceAtLeast(1)
     val pxPerMs = tilePx / tileMs
     val tiles = ((durationMs + tileMs - 1) / tileMs).toInt().coerceAtLeast(1)
     val total = durationMs.toFloat()
-    val current by rememberUpdatedState(range)
-    val reach = with(density) { EDGE_DP.dp.toPx() }
     val maxLength = ANIMATED_MAX_MS.toFloat()
+    val current by rememberUpdatedState(range)
+    val position by rememberUpdatedState(positionMs)
+    val rangeChanged by rememberUpdatedState(onRange)
+    val seekTo by rememberUpdatedState(onSeek)
+    val selectHandle by rememberUpdatedState(onSelect)
+    val zoomStep by rememberUpdatedState(onZoomStep)
     var viewport by remember { mutableIntStateOf(1) }
+    var dragging by remember { mutableStateOf<Grab?>(null) }
+    var edgeDir by remember { mutableIntStateOf(0) }
 
     fun scrollPx() = listState.firstVisibleItemIndex * tilePx + listState.firstVisibleItemScrollOffset
-    fun screenX(ms: Float) = ms * pxPerMs - scrollPx()
+    fun screenX(ms: Float) = padPx + ms * pxPerMs - scrollPx()
     fun toDp(px: Float) = with(density) { px.toDp() }
+
+    fun directionOf(mode: Grab, r: MsRange): Int {
+        val left = if (mode == Grab.END) screenX(r.endInclusive) else screenX(r.start)
+        val right = if (mode == Grab.START) screenX(r.start) else screenX(r.endInclusive)
+        return when {
+            left < marginPx -> -1
+            right > viewport - marginPx -> 1
+            else -> 0
+        }
+    }
+
+    fun applyDelta(mode: Grab, deltaMs: Float): MsRange {
+        val r = current
+        val next = when (mode) {
+            Grab.START -> r.withStart(r.start + deltaMs, maxLength)
+            Grab.END -> r.withEnd(r.endInclusive + deltaMs, total, maxLength)
+            Grab.MOVE -> r.moved(deltaMs, total)
+        }
+        rangeChanged(next, mode)
+        return next
+    }
+
+    fun dragModifier(mode: Grab) = Modifier.pointerInput(pxPerMs, durationMs) {
+        detectDragGestures(
+            onDragStart = {
+                dragging = mode
+                if (mode != Grab.MOVE) selectHandle(mode)
+            },
+            onDragEnd = { dragging = null; edgeDir = 0 },
+            onDragCancel = { dragging = null; edgeDir = 0 }
+        ) { change, drag ->
+            change.consume()
+            val next = applyDelta(mode, drag.x / pxPerMs)
+            edgeDir = directionOf(mode, next)
+        }
+    }
 
     // Zooming keeps the window where the user is looking at it.
     LaunchedEffect(dpPerSec) {
@@ -303,15 +485,63 @@ private fun TrimTimeline(
         listState.scrollToItem((target / tilePx).toInt(), (target % tilePx).toInt())
     }
 
-    Box(modifier.fillMaxWidth().height(TIMELINE_DP.dp).onSizeChanged { viewport = it.width.coerceAtLeast(1) }.clip(RoundedCornerShape(6.dp))) {
+    // Near the edge of the strip a drag keeps scrolling it, and the dragged part follows.
+    LaunchedEffect(dragging, edgeDir) {
+        val mode = dragging ?: return@LaunchedEffect
+        if (edgeDir == 0) return@LaunchedEffect
+        while (isActive) {
+            val moved = listState.scrollBy(edgeDir * autoPx)
+            if (moved != 0f) applyDelta(mode, moved / pxPerMs)
+            delay(AUTO_TICK_MS)
+            val next = directionOf(mode, current)
+            if (next != edgeDir) {
+                edgeDir = next
+                break
+            }
+        }
+    }
+
+    // While playing, the strip follows the white line when it leaves the screen.
+    LaunchedEffect(positionMs / FOLLOW_STEP_MS, playing) {
+        if (!playing || dragging != null) return@LaunchedEffect
+        val x = screenX(positionMs.toFloat())
+        if (x < 0f || x > viewport) listState.scrollBy(x - viewport * 0.25f)
+    }
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(TIMELINE_DP.dp)
+            .onSizeChanged { viewport = it.width.coerceAtLeast(1) }
+            .pointerInput(Unit) {
+                // Two fingers zoom by one level per step; single-finger events are only watched, never consumed.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    var base = 0f
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.size >= 2) {
+                            val distance = (pressed[0].position - pressed[1].position).getDistance()
+                            if (base == 0f) base = distance
+                            else if (distance > base * PINCH_STEP) {
+                                zoomStep(1)
+                                base = distance
+                            } else if (distance < base / PINCH_STEP) {
+                                zoomStep(-1)
+                                base = distance
+                            }
+                        } else base = 0f
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+    ) {
         LazyRow(
             state = listState,
-            modifier = Modifier.fillMaxSize().pointerInput(tileMs, durationMs) {
+            contentPadding = PaddingValues(horizontal = EDGE_PAD_DP.dp),
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).pointerInput(tileMs, durationMs) {
                 detectTapGestures { at ->
-                    val length = current.endInclusive - current.start
-                    val centre = (at.x + listState.firstVisibleItemIndex * tilePx + listState.firstVisibleItemScrollOffset) / pxPerMs
-                    val start = (centre - length / 2).coerceIn(0f, total - length)
-                    onRange(start..(start + length), start.toLong())
+                    seekTo(((at.x + scrollPx() - padPx) / pxPerMs).toLong())
                 }
             }
         ) {
@@ -327,51 +557,77 @@ private fun TrimTimeline(
         }
 
         val startX = screenX(range.start)
-        val widthPx = (range.endInclusive - range.start) * pxPerMs
+        val endX = screenX(range.endInclusive)
+        val primary = MaterialTheme.colorScheme.primary
 
         Box(
             Modifier
                 .offset { IntOffset(startX.roundToInt(), 0) }
-                .width(toDp(widthPx))
+                .width(toDp(endX - startX))
                 .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
-                .border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp))
+                .background(primary.copy(alpha = 0.18f))
+                .border(3.dp, primary)
+                .then(dragModifier(Grab.MOVE))
+                .pointerInput(pxPerMs) {
+                    detectTapGestures { at -> seekTo((current.start + at.x / pxPerMs).toLong()) }
+                }
+        )
+
+        val line = screenX(positionMs.toFloat())
+        Box(Modifier.offset { IntOffset((line - 1f).roundToInt(), 0) }.width(2.dp).fillMaxHeight().background(Color.White))
+        Box(
+            Modifier
+                .offset { IntOffset((line - with(density) { (SCRUB_ZONE_DP / 2).dp.toPx() }).roundToInt(), 0) }
+                .width(SCRUB_ZONE_DP.dp)
+                .fillMaxHeight()
                 .pointerInput(pxPerMs, durationMs) {
-                    var grab: Grab? = null
-                    detectDragGestures(
-                        onDragStart = { at ->
-                            val width = (current.endInclusive - current.start) * pxPerMs
-                            grab = when {
-                                width < reach * 2.5f -> Grab.MOVE
-                                abs(at.x) <= reach -> Grab.START
-                                abs(at.x - width) <= reach -> Grab.END
-                                else -> Grab.MOVE
-                            }
-                        },
-                        onDragEnd = { grab = null },
-                        onDragCancel = { grab = null }
-                    ) { change, drag ->
-                        val mode = grab ?: return@detectDragGestures
+                    detectDragGestures { change, drag ->
                         change.consume()
-                        val delta = drag.x / pxPerMs
-                        var start = current.start
-                        var end = current.endInclusive
-                        when (mode) {
-                            Grab.START -> start = (start + delta).coerceIn(maxOf(0f, end - maxLength), end - MIN_RANGE_MS)
-                            Grab.END -> end = (end + delta).coerceIn(start + MIN_RANGE_MS, minOf(total, start + maxLength))
-                            Grab.MOVE -> {
-                                val length = end - start
-                                start = (start + delta).coerceIn(0f, total - length)
-                                end = start + length
-                            }
-                        }
-                        val seek = if (mode == Grab.END) (end - SEEK_BACK_MS).coerceAtLeast(0f) else start
-                        onRange(start..end, seek.toLong())
+                        seekTo((position + drag.x / pxPerMs).toLong())
                     }
                 }
         )
 
-        val line = screenX(positionMs.toFloat().coerceIn(range.start, range.endInclusive))
-        Box(Modifier.offset { IntOffset((line - 1f).roundToInt(), 0) }.width(2.dp).fillMaxHeight().background(Color.White))
+        HandleBar(
+            startSide = true,
+            active = selected == Grab.START,
+            barOffset = startX - with(density) { HANDLE_DP.dp.toPx() }
+        )
+        HandleBar(startSide = false, active = selected == Grab.END, barOffset = endX)
+        Box(
+            Modifier
+                .offset { IntOffset((startX - with(density) { ZONE_OUT_DP.dp.toPx() }).roundToInt(), 0) }
+                .width(ZONE_WIDTH_DP.dp)
+                .fillMaxHeight()
+                .then(dragModifier(Grab.START))
+        )
+        Box(
+            Modifier
+                .offset { IntOffset((endX - with(density) { ZONE_IN_DP.dp.toPx() }).roundToInt(), 0) }
+                .width(ZONE_WIDTH_DP.dp)
+                .fillMaxHeight()
+                .then(dragModifier(Grab.END))
+        )
     }
 }
+
+@Composable
+private fun HandleBar(startSide: Boolean, active: Boolean, barOffset: Float) {
+    val shape = if (startSide) RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp)
+    else RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .offset { IntOffset(barOffset.roundToInt(), 0) }
+            .width(HANDLE_DP.dp)
+            .fillMaxHeight()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primary)
+            .border(if (active) 2.dp else 0.dp, if (active) Color.White else Color.Transparent, shape)
+    ) {
+        Box(Modifier.width(3.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(Color.Black.copy(alpha = 0.55f)))
+    }
+}
+
+private const val AUTO_TICK_MS = 16L
+private const val FOLLOW_STEP_MS = 200L
