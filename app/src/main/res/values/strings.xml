@@ -366,7 +366,12 @@
     <string name="gif_crop_hint">Drag and pinch the picture.</string>
     <string name="gif_rotate">Rotate</string>
     <string name="gif_mirror">Mirror</string>
-    <string name="gif_text_hint">Drag the text on the picture.</string>
+    <string name="gif_text_hint">Drag the selected layer on the picture.</string>
+    <string name="gif_add_text">Add text</string>
+    <string name="gif_add_emoji">Add emoji</string>
+    <string name="gif_text_default">Text</string>
+    <string name="gif_fade_in">Fade in</string>
+    <string name="gif_fade_out">Fade out</string>
     <string name="gif_text_placeholder">Type something</string>
     <string name="gif_copy_webp">Save copy (WebP)</string>
     <string name="gif_copy_gif">Save copy (GIF)</string>

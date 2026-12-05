@@ -364,7 +364,12 @@
     <string name="gif_crop_hint">Resmi sürükle ve yakınlaştır.</string>
     <string name="gif_rotate">Döndür</string>
     <string name="gif_mirror">Ayna</string>
-    <string name="gif_text_hint">Metni resim üzerinde sürükle.</string>
+    <string name="gif_text_hint">Seçili katmanı resim üzerinde sürükle.</string>
+    <string name="gif_add_text">Metin ekle</string>
+    <string name="gif_add_emoji">Emoji ekle</string>
+    <string name="gif_text_default">Metin</string>
+    <string name="gif_fade_in">Giriş solması</string>
+    <string name="gif_fade_out">Çıkış solması</string>
     <string name="gif_text_placeholder">Bir şey yaz</string>
     <string name="gif_copy_webp">Kopyasını kaydet (WebP)</string>
     <string name="gif_copy_gif">Kopyasını kaydet (GIF)</string>

@@ -59,6 +59,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
         private set
     var tool by mutableStateOf<GifTool?>(null)
     var selected by mutableIntStateOf(0)
+    var layer by mutableIntStateOf(-1)
     var shown by mutableIntStateOf(0)
     var playing by mutableStateOf(true)
     var emojis by mutableStateOf(emptyList<String>())
@@ -77,7 +78,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
     private var lastLive = 0L
     private var estimateJob: Job? = null
     private val proxies = HashMap<Int, ImageBitmap>()
-    private var proxyKey: Pair<CropState, Decoration>? = null
+    private var proxyKey: Triple<CropState, Decoration, List<Overlay>>? = null
 
     val ready get() = edit != null && clip != null
 
@@ -194,7 +195,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
     suspend fun proxy(frame: ClipFrame): ImageBitmap? {
         val current = edit ?: return null
         val store = clip?.store ?: return null
-        val key = current.crop to current.decoration
+        val key = Triple(current.crop, current.decoration, current.overlays)
         if (key != proxyKey) {
             proxies.clear()
             proxyKey = key

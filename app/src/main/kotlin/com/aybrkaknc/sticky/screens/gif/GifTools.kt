@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -200,6 +202,20 @@ private fun SpeedPanel(vm: GifEditorViewModel, edit: GifEdit) {
             )
         }
     }
+    LabeledSlider(
+        label = stringResource(R.string.gif_fade_in),
+        value = edit.fadeInMs / 1000f,
+        range = 0f..1.5f,
+        shown = "%.1f s".format(edit.fadeInMs / 1000f),
+        vm = vm
+    ) { v -> vm.change(live = true) { it.copy(fadeInMs = (v * 10).roundToInt() * 100) } }
+    LabeledSlider(
+        label = stringResource(R.string.gif_fade_out),
+        value = edit.fadeOutMs / 1000f,
+        range = 0f..1.5f,
+        shown = "%.1f s".format(edit.fadeOutMs / 1000f),
+        vm = vm
+    ) { v -> vm.change(live = true) { it.copy(fadeOutMs = (v * 10).roundToInt() * 100) } }
 }
 
 @Composable
@@ -244,31 +260,67 @@ private fun ColorRow(selected: Int, onPick: (Int) -> Unit) = LazyRow(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun TextPanel(vm: GifEditorViewModel, edit: GifEdit) {
-    val decoration = edit.decoration
-    OutlinedTextField(
-        value = decoration.text,
-        onValueChange = { text -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(text = text)) } },
-        placeholder = { Text(stringResource(R.string.gif_text_placeholder)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-    )
-    if (decoration.text.isBlank()) return
-    Text(
-        text = stringResource(R.string.gif_text_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-    )
-    LabeledSlider(
-        label = stringResource(R.string.text_size),
-        value = decoration.textSize,
-        range = 8f..128f,
-        shown = decoration.textSize.roundToInt().toString(),
-        vm = vm
-    ) { v -> vm.change(live = true) { it.copy(decoration = it.decoration.copy(textSize = v)) } }
-    ColorRow(decoration.textFill) { c -> vm.change { it.copy(decoration = it.decoration.copy(textFill = c)) } }
+    var picking by remember { mutableStateOf(false) }
+    val layers = edit.overlays
+    val current = layers.getOrNull(vm.layer)
+    val defaultText = stringResource(R.string.gif_text_default)
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+    ) {
+        item {
+            OutlinedButton(onClick = {
+                vm.change { it.copy(overlays = it.overlays + Overlay(defaultText)) }
+                vm.layer = edit.overlays.size
+            }) { Text(stringResource(R.string.gif_add_text)) }
+        }
+        item { OutlinedButton(onClick = { picking = true }) { Text(stringResource(R.string.gif_add_emoji)) } }
+        itemsIndexed(layers) { index, layer ->
+            FilterChip(selected = index == vm.layer, onClick = { vm.layer = index }, label = { Text(layer.text.take(8), maxLines = 1) })
+        }
+        if (current != null) item {
+            OutlinedButton(onClick = {
+                val at = vm.layer
+                vm.change { it.copy(overlays = it.overlays.filterIndexed { i, _ -> i != at }) }
+                vm.layer = (at - 1).coerceAtLeast(if (layers.size > 1) 0 else -1)
+            }) { Text(stringResource(R.string.delete)) }
+        }
+    }
+    if (current != null) {
+        if (!current.emoji) OutlinedTextField(
+            value = current.text,
+            onValueChange = { text -> vm.change(live = true) { it.updateLayer(vm.layer) { l -> l.copy(text = text) } } },
+            placeholder = { Text(stringResource(R.string.gif_text_placeholder)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        )
+        LabeledSlider(
+            label = stringResource(R.string.text_size),
+            value = current.size,
+            range = 8f..192f,
+            shown = current.size.roundToInt().toString(),
+            vm = vm
+        ) { v -> vm.change(live = true) { it.updateLayer(vm.layer) { l -> l.copy(size = v) } } }
+        if (!current.emoji) ColorRow(current.color) { c -> vm.change { it.updateLayer(vm.layer) { l -> l.copy(color = c) } } }
+    }
+    if (picking) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { picking = false }) {
+        com.aybrkaknc.sticky.ui.components.StickerEmojiPicker(onPicked = { picked ->
+            picking = false
+            vm.change { it.copy(overlays = it.overlays + Overlay(picked, emoji = true, size = EMOJI_SIZE, y = 0f)) }
+            vm.layer = edit.overlays.size
+        })
+    }
+}
+
+private const val EMOJI_SIZE = 96f
+
+private fun GifEdit.updateLayer(index: Int, block: (Overlay) -> Overlay): GifEdit {
+    if (index !in overlays.indices) return this
+    return copy(overlays = overlays.mapIndexed { i, layer -> if (i == index) block(layer) else layer })
 }
 
 @Composable

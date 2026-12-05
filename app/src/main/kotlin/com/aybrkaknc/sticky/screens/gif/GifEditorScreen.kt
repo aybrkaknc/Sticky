@@ -273,6 +273,7 @@ private fun GifTopBar(vm: GifEditorViewModel, onBack: () -> Unit) = Row(
 @Composable
 private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.compose.ui.unit.Dp) {
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
+    var fade by remember { mutableStateOf(1f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val sidePx = with(density) { side.toPx() }
 
@@ -283,6 +284,7 @@ private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.com
                     val frame = edit.frames.getOrNull(index) ?: continue
                     val started = System.currentTimeMillis()
                     vm.shown = index
+                    fade = edit.fadeAlpha(index - edit.trimStart)
                     vm.proxy(frame)?.let { image = it }
                     val spent = System.currentTimeMillis() - started
                     delay((edit.durationMs(frame) - spent).coerceAtLeast(MIN_FRAME_PAUSE_MS))
@@ -291,6 +293,7 @@ private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.com
         } else {
             val index = vm.selected.coerceIn(0, edit.frames.lastIndex)
             vm.shown = index
+            fade = edit.fadeAlpha(index - edit.trimStart)
             vm.full(edit.frames[index])?.let { image = it }
         }
     }
@@ -314,14 +317,15 @@ private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.com
                             )
                         }
                     }
-                    GifTool.TEXT -> detectDragGestures { change, drag ->
+                    GifTool.TEXT -> detectDragGestures(onDragEnd = vm::endLive) { change, drag ->
                         change.consume()
-                        vm.change(live = true) {
-                            it.copy(
-                                decoration = it.decoration.copy(
-                                    textX = it.decoration.textX + drag.x / sidePx * 100f,
-                                    textY = it.decoration.textY + drag.y / sidePx * 100f
-                                )
+                        val at = vm.layer
+                        vm.change(live = true) { edit ->
+                            if (at !in edit.overlays.indices) edit
+                            else edit.copy(
+                                overlays = edit.overlays.mapIndexed { i, layer ->
+                                    if (i == at) layer.copy(x = layer.x + drag.x / sidePx * 100f, y = layer.y + drag.y / sidePx * 100f) else layer
+                                }
                             )
                         }
                     }
@@ -329,7 +333,7 @@ private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.com
                 }
             }
     ) {
-        image?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+        image?.let { Image(bitmap = it, contentDescription = null, alpha = fade, modifier = Modifier.fillMaxSize()) }
         if (!vm.playing) Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
