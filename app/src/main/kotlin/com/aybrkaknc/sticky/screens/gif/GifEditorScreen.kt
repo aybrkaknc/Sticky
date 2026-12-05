@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,7 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -79,6 +80,7 @@ import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.screens.EditorColors
 import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
+import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
 import com.aybrkaknc.sticky.stickers.shareStickerBytes
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
@@ -100,7 +102,9 @@ private val GifTools = listOf(
     Triple(GifTool.SPEED, R.string.gif_tool_speed, R.drawable.ic_speed),
     Triple(GifTool.TEXT, R.string.text, R.drawable.text),
     Triple(GifTool.FILTER, R.string.tool_filter, R.drawable.ic_vintage),
-    Triple(GifTool.ADJUST, R.string.tool_adjust, R.drawable.ic_tune)
+    Triple(GifTool.ADJUST, R.string.tool_adjust, R.drawable.ic_tune),
+    Triple(GifTool.QUALITY, R.string.gif_tool_quality, R.drawable.ic_quality),
+    Triple(GifTool.RANGE, R.string.gif_tool_range, R.drawable.ic_range)
 )
 
 private const val STRIP_THUMB = 48
@@ -115,7 +119,8 @@ fun GifEditorScreen(
     uris: String,
     startMs: Long = 0L,
     endMs: Long = 0L,
-    photoMs: Int = 500
+    photoMs: Int = 500,
+    link: String = ""
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -124,6 +129,8 @@ fun GifEditorScreen(
     val snackbar = remember { SnackbarHostState() }
     var confirmDiscard by remember { mutableStateOf(false) }
     var showSave by remember { mutableStateOf(false) }
+    var showRange by remember { mutableStateOf(false) }
+    val canRange = kind == GifSourceKind.VIDEO.name
 
     LaunchedEffect(Unit) {
         vm.load(
@@ -166,7 +173,7 @@ fun GifEditorScreen(
                 val edit = vm.edit
                 if (edit != null) Column(Modifier.navigationBarsPadding()) {
                     if (vm.tool != null) GifToolPanel(vm, edit)
-                    GifToolBar(vm)
+                    GifToolBar(vm, canRange, onRange = { showRange = true })
                     StickyButton(
                         text = stringResource(R.string.tab_save_title),
                         onClick = { showSave = true },
@@ -193,6 +200,30 @@ fun GifEditorScreen(
                     GifStrip(vm, edit)
                 }
             }
+        }
+
+        if (showRange && link.isNotBlank()) VideoLinkFlow(
+            packId = packId,
+            link = link,
+            knownMs = 0,
+            onDismiss = { showRange = false },
+            onDone = {},
+            onClip = { uri, length ->
+                showRange = false
+                vm.reload(uri, 0, length)
+            }
+        ) else if (showRange) {
+            val source = uris.lines().firstOrNull { it.isNotBlank() }?.let(Uri::parse)
+            val length by produceState(0L, source) { value = source?.let { withContext(Dispatchers.IO) { videoDurationMs(context, it) } } ?: 0L }
+            if (source != null && length > 0) VideoRangePicker(
+                source = source.toString(),
+                durationMs = length,
+                onDismiss = { showRange = false },
+                onConfirm = { from, to ->
+                    showRange = false
+                    vm.reload(source, from, to)
+                }
+            )
         }
 
         if (showSave) pack?.let { current ->
@@ -355,7 +386,11 @@ private fun GifStrip(vm: GifEditorViewModel, edit: GifEdit) = Column(Modifier.pa
                     .clip(RoundedCornerShape(4.dp))
                     .background(Color(0xFF2A2A38))
                     .alpha(if (inRange) 1f else 0.35f)
-                    .border(if (current) 2.dp else 0.dp, if (current) Color.White else Color.Transparent, RoundedCornerShape(4.dp))
+                    .border(
+                        if (current) 2.dp else if (index == edit.trimStart || index == edit.trimEnd) 3.dp else 0.dp,
+                        if (current) Color.White else MaterialTheme.colorScheme.primary,
+                        RoundedCornerShape(4.dp)
+                    )
                     .clickable {
                         vm.playing = false
                         vm.selected = index
@@ -365,30 +400,45 @@ private fun GifStrip(vm: GifEditorViewModel, edit: GifEdit) = Column(Modifier.pa
             }
         }
     }
-    if (edit.frames.size > 1) RangeSlider(
-        value = edit.trimStart.toFloat()..edit.trimEnd.toFloat(),
-        onValueChange = { range ->
-            vm.change(live = true) { it.withFrames(it.frames, start = range.start.toInt(), end = range.endInclusive.toInt()) }
-        },
-        onValueChangeFinished = vm::endLive,
-        valueRange = 0f..edit.frames.lastIndex.toFloat(),
-        steps = (edit.frames.size - 2).coerceAtLeast(0),
-        modifier = Modifier.padding(horizontal = 8.dp)
-    )
+    if (edit.frames.size > 1) Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        val at = vm.selected.coerceIn(0, edit.frames.lastIndex)
+        OutlinedButton(
+            onClick = { vm.playing = false; vm.selected = (at - 1).coerceAtLeast(0) },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            modifier = Modifier.size(width = 44.dp, height = 36.dp)
+        ) { Text("-1") }
+        OutlinedButton(
+            onClick = { vm.change { it.withFrames(it.frames, start = at, end = maxOf(at, it.trimEnd)) } },
+            modifier = Modifier.weight(1f)
+        ) { Text(stringResource(R.string.gif_set_start), maxLines = 1, fontSize = 12.sp) }
+        OutlinedButton(
+            onClick = { vm.change { it.withFrames(it.frames, start = minOf(at, it.trimStart), end = at) } },
+            modifier = Modifier.weight(1f)
+        ) { Text(stringResource(R.string.gif_set_end), maxLines = 1, fontSize = 12.sp) }
+        OutlinedButton(
+            onClick = { vm.playing = false; vm.selected = (at + 1).coerceAtMost(edit.frames.lastIndex) },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            modifier = Modifier.size(width = 44.dp, height = 36.dp)
+        ) { Text("+1") }
+    }
 }
 
 @Composable
-private fun GifToolBar(vm: GifEditorViewModel) = Row(
-    horizontalArrangement = Arrangement.SpaceAround,
-    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+private fun GifToolBar(vm: GifEditorViewModel, canRange: Boolean, onRange: () -> Unit) = Row(
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp)
 ) {
-    GifTools.forEach { (tool, label, icon) ->
+    GifTools.filter { it.first != GifTool.RANGE || canRange }.forEach { (tool, label, icon) ->
         val active = vm.tool == tool
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .clickable { vm.tool = if (active) null else tool }
+                .clickable { if (tool == GifTool.RANGE) onRange() else vm.tool = if (active) null else tool }
                 .padding(horizontal = 6.dp, vertical = 4.dp)
         ) {
             Icon(

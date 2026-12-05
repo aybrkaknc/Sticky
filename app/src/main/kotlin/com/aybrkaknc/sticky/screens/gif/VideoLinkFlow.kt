@@ -35,7 +35,14 @@ private class LinkVideo(val link: String, val stream: String, val durationMs: Lo
  * [onDismiss] runs when the user backs out or it fails; [onDone] runs after the editor is opened.
  */
 @Composable
-fun VideoLinkFlow(packId: Long, link: String, knownMs: Long, onDismiss: () -> Unit, onDone: () -> Unit) {
+fun VideoLinkFlow(
+    packId: Long,
+    link: String,
+    knownMs: Long,
+    onDismiss: () -> Unit,
+    onDone: () -> Unit,
+    onClip: ((Uri, Long) -> Unit)? = null
+) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
@@ -81,6 +88,10 @@ fun VideoLinkFlow(packId: Long, link: String, knownMs: Long, onDismiss: () -> Un
                     try {
                         val file = VideoSource.download(context, pick.link, from, to) { busy = it }
                         busy = null
+                        if (onClip != null) {
+                            onClip(Uri.fromFile(file), to - from)
+                            return@launch
+                        }
                         navigator.navigateTo(
                             GifEditorScreenDestination(
                                 packId = packId,
@@ -88,7 +99,8 @@ fun VideoLinkFlow(packId: Long, link: String, knownMs: Long, onDismiss: () -> Un
                                 uris = Uri.fromFile(file).toString(),
                                 startMs = 0,
                                 endMs = to - from,
-                                photoMs = 500
+                                photoMs = 500,
+                                link = link
                             )
                         )
                         onDone()

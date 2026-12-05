@@ -20,11 +20,11 @@ data class EncodeAttempt(val quality: Int, val step: Int, val side: Int)
 
 class AnimatedResult(val bytes: ByteArray, val attempt: EncodeAttempt, val frames: Int, val durationMs: Int)
 
-/** Order: quality first, then frame rate, then resolution. */
-fun encodeAttempts(): List<EncodeAttempt> {
-    val sides = listOf(ANIMATED_SIDE, 448, ANIMATED_MIN_SIDE)
+/** Order: quality first, then frame rate, then resolution. [minStep] and [maxSide] are the user's limits. */
+fun encodeAttempts(minStep: Int = 1, maxSide: Int = ANIMATED_SIDE): List<EncodeAttempt> {
+    val sides = listOf(ANIMATED_SIDE, 448, ANIMATED_MIN_SIDE).filter { it <= maxSide }.ifEmpty { listOf(ANIMATED_MIN_SIDE) }
     return buildList {
-        for (side in sides) for (step in 1..3) for (quality in listOf(80, 65, 50, 35, 20)) {
+        for (side in sides) for (step in minStep.coerceIn(1, 3)..3) for (quality in listOf(80, 65, 50, 35, 20)) {
             add(EncodeAttempt(quality, step, side))
         }
     }
@@ -56,9 +56,11 @@ fun fitAttempts(
 fun encodeAnimatedWebp(
     source: FrameSource,
     maxBytes: Int = ANIMATED_MAX_BYTES,
-    onProgress: (Float) -> Unit = {}
+    onProgress: (Float) -> Unit = {},
+    minStep: Int = 1,
+    maxSide: Int = ANIMATED_SIDE
 ): AnimatedResult? {
-    val attempts = encodeAttempts()
+    val attempts = encodeAttempts(minStep, maxSide)
     var done = 0
     return fitAttempts(attempts, maxBytes) { attempt ->
         onProgress((done++).toFloat() / attempts.size)

@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-enum class GifTool { CROP, FRAMES, SPEED, TEXT, FILTER, ADJUST }
+enum class GifTool { CROP, FRAMES, SPEED, TEXT, FILTER, ADJUST, QUALITY, RANGE }
 
 /** Where the size check is: busy, finished with a result, or finished without anything that fits. */
 sealed interface GifSize {
@@ -104,6 +104,36 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
             }
             clip = loaded
             edit = GifEdit(loaded.frames)
+            scheduleEstimate()
+        }
+    }
+
+    /** Swaps the frames for a new range of the same video; crop, look, speed and size limits stay. */
+    fun reload(uri: Uri, startMs: Long, endMs: Long) {
+        val current = edit ?: return
+        if (loading) return
+        loading = true
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching { loadVideo(context, uri, startMs, endMs) { progress = it } }.getOrNull()
+            }
+            loading = false
+            if (loaded == null) {
+                android.widget.Toast.makeText(context, com.aybrkaknc.sticky.R.string.gif_video_failed, android.widget.Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            estimateJob?.cancel()
+            clip?.store?.clear()
+            clip = loaded
+            edit = current.copy(frames = loaded.frames, trimStart = 0, trimEnd = loaded.frames.lastIndex)
+            undo.clear()
+            redo.clear()
+            syncCounts()
+            proxies.clear()
+            proxyKey = null
+            selected = 0
+            dirty = true
             scheduleEstimate()
         }
     }
@@ -209,7 +239,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
             val result = withContext(Dispatchers.Default) {
                 val frames = RenderedFrames.create(store, current, dir)
                 try {
-                    encodeAnimatedWebp(frames)
+                    encodeAnimatedWebp(frames, minStep = current.minStep, maxSide = current.maxSide)
                 } finally {
                     frames.release()
                 }
@@ -229,7 +259,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
         return withContext(Dispatchers.Default) {
             val frames = RenderedFrames.create(store, current, dir)
             try {
-                encodeAnimatedWebp(frames).also { size = GifSize.Done(current, it) }
+                encodeAnimatedWebp(frames, minStep = current.minStep, maxSide = current.maxSide).also { size = GifSize.Done(current, it) }
             } finally {
                 frames.release()
             }

@@ -71,6 +71,8 @@ fun GifToolPanel(vm: GifEditorViewModel, edit: GifEdit) = Column(modifier = Modi
         GifTool.TEXT -> TextPanel(vm, edit)
         GifTool.FILTER -> FilterPanel(vm, edit)
         GifTool.ADJUST -> AdjustPanel(vm, edit)
+        GifTool.QUALITY -> QualityPanel(vm, edit)
+        GifTool.RANGE -> Unit
         null -> Unit
     }
 }
@@ -196,6 +198,28 @@ private fun SpeedPanel(vm: GifEditorViewModel, edit: GifEdit) {
                 onClick = { vm.change { it.copy(speed = value) } },
                 label = { Text("${value.toString().removeSuffix(".0")}×") }
             )
+        }
+    }
+}
+
+@Composable
+private fun QualityPanel(vm: GifEditorViewModel, edit: GifEdit) {
+    Text(
+        text = stringResource(R.string.gif_quality_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+    Text(stringResource(R.string.gif_quality_rate), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+        listOf(1 to R.string.gif_quality_auto, 2 to R.string.gif_quality_half, 3 to R.string.gif_quality_third).forEach { (step, label) ->
+            FilterChip(selected = edit.minStep == step, onClick = { vm.change { it.copy(minStep = step) } }, label = { Text(stringResource(label)) })
+        }
+    }
+    Text(stringResource(R.string.gif_quality_size), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+        listOf(512, 448, 384).forEach { side ->
+            FilterChip(selected = edit.maxSide == side, onClick = { vm.change { it.copy(maxSide = side) } }, label = { Text("$side") })
         }
     }
 }

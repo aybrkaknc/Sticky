@@ -342,6 +342,14 @@
     <string name="gif_editor_title">Edit GIF</string>
     <string name="gif_tool_frames">Frames</string>
     <string name="gif_tool_speed">Speed</string>
+    <string name="gif_tool_quality">Quality</string>
+    <string name="gif_tool_range">Range</string>
+    <string name="gif_quality_hint">Stickers are always fitted under 500 KB. Limit the result here if you prefer.</string>
+    <string name="gif_quality_rate">Frame rate</string>
+    <string name="gif_quality_auto">Auto</string>
+    <string name="gif_quality_half">Half</string>
+    <string name="gif_quality_third">Third</string>
+    <string name="gif_quality_size">Largest size</string>
     <string name="gif_loading">Loading frames…</string>
     <string name="gif_load_failed">This file could not be read.</string>
     <string name="gif_size_working">Calculating size…</string>

@@ -340,6 +340,14 @@
     <string name="gif_editor_title">GIF düzenle</string>
     <string name="gif_tool_frames">Kareler</string>
     <string name="gif_tool_speed">Hız</string>
+    <string name="gif_tool_quality">Kalite</string>
+    <string name="gif_tool_range">Aralık</string>
+    <string name="gif_quality_hint">Çıkartmalar her zaman 500 KB altına sığdırılır. İstersen sonucu buradan sınırla.</string>
+    <string name="gif_quality_rate">Kare hızı</string>
+    <string name="gif_quality_auto">Otomatik</string>
+    <string name="gif_quality_half">Yarım</string>
+    <string name="gif_quality_third">Üçte bir</string>
+    <string name="gif_quality_size">En büyük boyut</string>
     <string name="gif_loading">Kareler yükleniyor…</string>
     <string name="gif_load_failed">Bu dosya okunamadı.</string>
     <string name="gif_size_working">Boyut hesaplanıyor…</string>

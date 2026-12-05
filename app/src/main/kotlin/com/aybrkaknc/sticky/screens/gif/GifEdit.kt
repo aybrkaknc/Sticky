@@ -8,6 +8,7 @@ import com.aybrkaknc.sticky.stickers.Decoration
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.stickers.decorate
 import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MIN_FRAME_MS
+import com.aybrkaknc.sticky.stickers.animated.ANIMATED_SIDE
 import com.aybrkaknc.sticky.stickers.animated.ClipFrame
 import com.aybrkaknc.sticky.stickers.animated.FrameSource
 import com.aybrkaknc.sticky.stickers.animated.FrameStore
@@ -25,7 +26,9 @@ data class GifEdit(
     val trimEnd: Int = frames.lastIndex,
     val crop: CropState = CropState(),
     val decoration: Decoration = Decoration(),
-    val speed: Float = 1f
+    val speed: Float = 1f,
+    val minStep: Int = 1,
+    val maxSide: Int = ANIMATED_SIDE
 ) {
     val active: List<ClipFrame> get() = frames.subList(trimStart.coerceIn(0, frames.lastIndex), trimEnd.coerceIn(0, frames.lastIndex) + 1)
 
