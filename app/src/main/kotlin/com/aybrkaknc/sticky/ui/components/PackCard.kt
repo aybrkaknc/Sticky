@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
 import com.aybrkaknc.sticky.stickers.animated.AnimatedWebpImage
@@ -78,6 +79,7 @@ private val FAN_ANGLES = floatArrayOf(-6f, 4f, -3f, 6f)
 private val TILE = 42.dp
 private val TILE_OVERLAP = 10.dp
 private val PLUS_GAP = 12.dp
+private val TILE_BORDER = 1.5.dp
 
 /**
  * A pack on the home screen. Row one: tilted tray icon and sticker-style name. Row two: a fan of up to seven slots
@@ -162,6 +164,7 @@ fun PackCard(
                         Color.Black,
                         fill = StickyKit.Amber,
                         straight = true,
+                        borderWidth = 2.5.dp,
                         modifier = Modifier.graphicsLayer {
                             scaleX = pop.scale.value
                             scaleY = pop.scale.value
@@ -199,6 +202,7 @@ private fun FanTile(
     fill: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier: Modifier = Modifier,
     straight: Boolean = false,
+    borderWidth: Dp = TILE_BORDER,
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(10.dp)
@@ -209,7 +213,7 @@ private fun FanTile(
             .rotate(if (straight) 0f else FAN_ANGLES[index % FAN_ANGLES.size])
             .clip(shape)
             .background(fill)
-            .border(2.5.dp, edge, shape),
+            .border(borderWidth, edge, shape),
         content = content
     )
 }
@@ -231,7 +235,7 @@ private fun EmptySlot(index: Int, light: Boolean, cardFill: Color) {
                     color = base.copy(alpha = baseAlpha),
                     cornerRadius = CornerRadius(10.dp.toPx()),
                     style = Stroke(
-                        width = 2.5.dp.toPx(),
+                        width = TILE_BORDER.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 6.dp.toPx()))
                     )
                 )
