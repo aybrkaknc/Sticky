@@ -48,7 +48,9 @@ data class Sticker(
     val packId: Long,
     val imageFileName: String,
     val emojis: List<String>,
-    val size: Long
+    val size: Long,
+    @ColumnInfo(defaultValue = "")
+    val name: String = ""
 )
 
 data class StickerPackWithStickers(

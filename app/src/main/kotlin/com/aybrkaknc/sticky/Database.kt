@@ -35,9 +35,16 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/** Lets a sticker carry a name chosen by the user. Empty means unnamed. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Sticker ADD COLUMN name TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 @Database(
     entities = [StickerPack::class, Sticker::class],
-    version = 2
+    version = 3
 )
 @TypeConverters(StringListTypeConverter::class)
 abstract class DatabaseCreator : RoomDatabase() {
@@ -57,7 +64,7 @@ interface DatabaseAccessor {
                 context = context.applicationContext,
                 klass = DatabaseCreator::class.java,
                 name = "database.db"
-            ).addMigrations(MIGRATION_1_2).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
             isInitialized = true
         }
     }
@@ -102,6 +109,9 @@ interface DatabaseAccessor {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(sticker: Sticker): Long
+
+    @Update
+    fun update(sticker: Sticker)
 
     @Delete
     fun delete(stickerPack: StickerPack)

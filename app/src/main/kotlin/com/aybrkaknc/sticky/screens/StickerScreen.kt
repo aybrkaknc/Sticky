@@ -12,6 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.style.TextOverflow
+import com.aybrkaknc.sticky.ui.components.DialogButton
+import com.aybrkaknc.sticky.ui.components.StickyDialog
+import com.aybrkaknc.sticky.ui.components.StickyTextField
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -62,6 +71,34 @@ fun StickerScreen(stickerId: Long) {
         sticker?.let { isAnimatedWebp(context.resolveStickerImage(it.imageFileName)) } == true
     }
     var confirmDelete by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    if (renaming) sticker?.let { current ->
+        var name by remember { mutableStateOf(current.name) }
+        val save = {
+            val trimmed = name.trim()
+            renaming = false
+            if (trimmed != current.name) scope.launch(Dispatchers.IO) { Database.update(current.copy(name = trimmed)) }
+        }
+        StickyDialog(
+            onDismissRequest = { renaming = false },
+            title = stringResource(R.string.sticker_rename_title),
+            badge = Icons.Filled.Edit,
+            text = {
+                StickyTextField(
+                    label = stringResource(R.string.sticker_name),
+                    value = name,
+                    onValueChange = { name = it },
+                    maxLength = MAX_NAME,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                    onImeAction = { save() }
+                )
+            },
+            confirmButton = { DialogButton(text = stringResource(R.string.save), onClick = { save() }) },
+            dismissButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = { renaming = false }) }
+        )
+    }
 
     if (confirmDelete) ConfirmationDialog(
         title = stringResource(R.string.delete_confirmation_title),
@@ -81,7 +118,7 @@ fun StickerScreen(stickerId: Long) {
     Scaffold(
         topBar = {
             StickyTopBar(
-                title = stringResource(R.string.sticker),
+                title = sticker?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.sticker),
                 overflow = { close ->
                     StickyMenuItem(
                         text = stringResource(R.string.delete),
@@ -148,6 +185,12 @@ fun StickerScreen(stickerId: Long) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         InfoRow(
+                            label = stringResource(R.string.sticker_name),
+                            value = actualSticker.name.ifBlank { stringResource(R.string.sticker_unnamed) },
+                            modifier = Modifier.clickable { renaming = true },
+                            trailing = { Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.sticker_rename_title), modifier = Modifier.padding(start = 8.dp)) }
+                        )
+                        InfoRow(
                             label = stringResource(R.string.sticker_size),
                             value = Formatter.formatShortFileSize(context, actualSticker.size)
                         )
@@ -160,11 +203,29 @@ fun StickerScreen(stickerId: Long) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) = Row(
+private fun InfoRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null
+) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween,
-    modifier = Modifier.fillMaxWidth()
+    modifier = modifier.fillMaxWidth()
 ) {
     Text(text = label, style = MaterialTheme.typography.bodyMedium)
-    Text(text = value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.weight(1f)
+        )
+        trailing?.invoke()
+    }
 }
+
+private const val MAX_NAME = 40

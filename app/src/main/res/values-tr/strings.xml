@@ -212,6 +212,9 @@
     <string name="pack_add_to_whatsapp">WhatsApp\'a ekle</string>
     <string name="sticker">Çıkartma</string>
     <string name="sticker_size">Boyut</string>
+    <string name="sticker_name">Ad</string>
+    <string name="sticker_unnamed">Adsız</string>
+    <string name="sticker_rename_title">Çıkartma adı</string>
     <string name="sticker_emojis">Emojiler</string>
     <string name="pack_count_label">%1$d / %2$d</string>
     <string name="sticker_select">Seç</string>

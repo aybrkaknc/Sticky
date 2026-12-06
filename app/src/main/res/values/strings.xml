@@ -214,6 +214,9 @@
     <string name="pack_add_to_whatsapp">Add to WhatsApp</string>
     <string name="sticker">Sticker</string>
     <string name="sticker_size">Size</string>
+    <string name="sticker_name">Name</string>
+    <string name="sticker_unnamed">Unnamed</string>
+    <string name="sticker_rename_title">Sticker name</string>
     <string name="sticker_emojis">Emojis</string>
     <string name="pack_count_label">%1$d / %2$d</string>
     <string name="sticker_select">Select</string>
