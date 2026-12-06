@@ -66,6 +66,24 @@ fun VideoLinkFlow(
         job = scope.launch {
             try {
                 AppLog.log("video", "start: $link")
+                val gif = VideoSource.gifAddress(link)
+                if (gif != null) {
+                    AppLog.log("video", "gif image: $gif")
+                    val file = VideoSource.downloadGif(context, gif)
+                    busy = null
+                    navigator.navigateTo(
+                        GifEditorScreenDestination(
+                            packId = packId,
+                            kind = GifSourceKind.ANIMATED.name,
+                            uris = Uri.fromFile(file).toString(),
+                            startMs = 0,
+                            endMs = 0,
+                            photoMs = 500
+                        )
+                    )
+                    onDone()
+                    return@launch
+                }
                 val stream = if (VideoSource.streamsDirectly(link)) VideoSource.previewStream(context, link)
                 else VideoSource.previewFile(context, link) { busy = it }
                 AppLog.log("video", "preview ready: ${stream.url}")

@@ -3,6 +3,7 @@ package com.aybrkaknc.sticky.stickers.animated
 import android.content.Context
 import android.net.Uri
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.util.AppLog
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -15,6 +16,7 @@ import java.io.File
 private const val PROCESS_ID = "sticky-youtube"
 private const val SEARCH_ID = "sticky-search"
 private const val MAX_HEIGHT = 480
+private const val NET_TIMEOUT_MS = 15_000
 
 class YouTubeInfo(val title: String, val durationMs: Long)
 
@@ -36,7 +38,63 @@ object VideoSource {
     private val tweetMedia = Regex("^(https?://(?:www\\.|mobile\\.)?(?:twitter|x)\\.com/[^/]+/status/\\d+)/(?:video|photo)/\\d+",RegexOption.IGNORE_CASE)
 
     /** Twitter/X rejects a GIF when the link names its media number ("Media #1 is not a video"), so the number is dropped. */
-    private fun target(url: String): String = url.trim().let { tweetMedia.find(it)?.let { m -> m.groupValues[1] + it.substring(m.value.length) } ?: it }
+    private fun target(url: String): String {
+        val clean = url.trim().let { tweetMedia.find(it)?.let { m -> m.groupValues[1] + it.substring(m.value.length) } ?: it }
+        return directMedia(clean)
+    }
+
+    private val mediaHost = Regex("^https?://(?:media\\d*\\.(?:giphy|tenor)|i\\.(?:imgflip|gifer))\\.com/", RegexOption.IGNORE_CASE)
+
+    /** Giphy answers a browser-style "Accept: text/html" with its web page instead of the file, so media files ask for anything. */
+    private fun newRequest(url: String): YoutubeDLRequest = target(url).let { link ->
+        YoutubeDLRequest(link).apply { if (mediaHost.containsMatchIn(link)) addOption("--add-header", "Accept:*/*") }
+    }
+
+    private val giphyId = Regex("^https?://(?:www\\.|media\\d*\\.)?giphy\\.com/(?:gifs|stickers|embed|media)/(?:[^/?#]*-)?([A-Za-z0-9]+)(?:[/?#]|$)", RegexOption.IGNORE_CASE)
+    private val tenorPage = Regex("^https?://(?:www\\.|m\\.)?tenor\\.com/(?:[a-z]{2}(?:[-_][A-Za-z]{2})?/)?view/", RegexOption.IGNORE_CASE)
+    private val imgflipId = Regex("^https?://(?:www\\.)?imgflip\\.com/gif/([a-z0-9]+)", RegexOption.IGNORE_CASE)
+    private val giferId = Regex("^https?://(?:www\\.)?gifer\\.com/[a-z]{2}/(?!gifs\\b|tag)([A-Za-z0-9]+)/?(?:[?#]|$)", RegexOption.IGNORE_CASE)
+    private val memePhoto = Regex("^https?://(?:www\\.)?knowyourmeme\\.com/(?:sensitive/)?photos/\\d+", RegexOption.IGNORE_CASE)
+    private val pageMedia = Regex("<meta[^>]+property=[\"']og:(video|image)[\"'][^>]+content=[\"']([^\"']+?\\.(?:mp4|gif))(?:\\?[^\"']*)?[\"']", RegexOption.IGNORE_CASE)
+    private val gifFile = Regex("\\.gif(?:[?#].*)?$", RegexOption.IGNORE_CASE)
+    private val resolved = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    private fun open(url: String): java.net.HttpURLConnection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+        setRequestProperty("Accept", "*/*")
+        connectTimeout = NET_TIMEOUT_MS
+        readTimeout = NET_TIMEOUT_MS
+    }
+
+    /** yt-dlp has no extractor for these sites, so their page links are turned into the plain media address first. */
+    private fun directMedia(url: String): String = resolved.getOrPut(url) {
+        runCatching {
+            giphyId.find(url)?.let { return@runCatching "https://media.giphy.com/media/${it.groupValues[1]}/giphy.mp4" }
+            imgflipId.find(url)?.let { return@runCatching "https://i.imgflip.com/${it.groupValues[1]}.mp4" }
+            giferId.find(url)?.let { return@runCatching "https://i.gifer.com/${it.groupValues[1]}.mp4" }
+            if (tenorPage.containsMatchIn(url) || memePhoto.containsMatchIn(url)) {
+                val html = open(url).inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                val found = pageMedia.findAll(html).toList()
+                val best = found.firstOrNull { it.groupValues[1].equals("video", true) } ?: found.firstOrNull()
+                best?.groupValues?.get(2)?.let { return@runCatching it }
+            }
+            url
+        }.getOrElse {
+            AppLog.log("video", "could not resolve $url", it)
+            url
+        }
+    }
+
+    /** The address of a GIF image when the link is one (or its page holds only a GIF), else null. */
+    suspend fun gifAddress(url: String): String? = withContext(Dispatchers.IO) { target(url).takeIf { gifFile.containsMatchIn(it) } }
+
+    /** Saves a GIF image into the cache. */
+    suspend fun downloadGif(context: Context, address: String): File = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "gif_link").apply { deleteRecursively(); mkdirs() }
+        val file = File(dir, "clip.gif")
+        open(address).inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+        file
+    }
 
     fun isLink(text: String) = text.trim().let { it.isNotEmpty() && extractUrl(it) == it }
 
@@ -114,7 +172,7 @@ object VideoSource {
     /** A small direct video stream for previewing and picking the range; nothing is saved. */
     suspend fun previewStream(context: Context, url: String): PreviewStream = withContext(Dispatchers.IO) {
         prepare(context)
-        val request = YoutubeDLRequest(target(url)).apply {
+        val request = newRequest(url).apply {
             addOption("--no-playlist")
             addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
         }
@@ -129,7 +187,7 @@ object VideoSource {
     suspend fun previewFile(context: Context, url: String, onProgress: (Float) -> Unit = {}): PreviewStream = withContext(Dispatchers.IO) {
         prepare(context)
         val dir = File(context.cacheDir, "preview").apply { deleteRecursively(); mkdirs() }
-        val request = YoutubeDLRequest(target(url)).apply {
+        val request = newRequest(url).apply {
             addOption("--no-playlist")
             addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
             addOption("-o", File(dir, "preview.%(ext)s").absolutePath)
@@ -153,7 +211,7 @@ object VideoSource {
 
     suspend fun info(context: Context, url: String): YouTubeInfo = withContext(Dispatchers.IO) {
         prepare(context)
-        val request = YoutubeDLRequest(target(url)).apply { addOption("--no-playlist") }
+        val request = newRequest(url).apply { addOption("--no-playlist") }
         val info = YoutubeDL.getInstance().getInfo(request)
         YouTubeInfo(info.title.orEmpty(), info.duration * 1000L)
     }
@@ -168,7 +226,7 @@ object VideoSource {
     ): File = withContext(Dispatchers.IO) {
         prepare(context)
         val dir = File(context.cacheDir, "youtube").apply { deleteRecursively(); mkdirs() }
-        val request = YoutubeDLRequest(target(url)).apply {
+        val request = newRequest(url).apply {
             addOption("--no-playlist")
             addOption("-f", "bv*[height<=$MAX_HEIGHT][ext=mp4]/bv*[height<=$MAX_HEIGHT]/b[height<=$MAX_HEIGHT]/b")
             addOption("--download-sections", "*%.2f-%.2f".format(java.util.Locale.US, startMs / 1000f, endMs / 1000f))
