@@ -5,6 +5,7 @@
 
 package com.aybrkaknc.sticky.screens.gif
 
+import com.aybrkaknc.sticky.ui.components.StickyCard
 import com.aybrkaknc.sticky.ui.components.StickyTextField
 import com.aybrkaknc.sticky.ui.components.StickySheet
 import androidx.compose.foundation.background
@@ -27,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -157,7 +157,7 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
 
 @Composable
 private fun ResultCard(result: YouTubeResult, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    StickyCard(onClick = onClick, contentModifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(width = 120.dp, height = 68.dp).clip(RoundedCornerShape(8.dp))) {
                 GlideImage(
