@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.ui.components.StickySearchField
 import com.aybrkaknc.sticky.stickers.animated.YouTubeResult
 import com.aybrkaknc.sticky.stickers.animated.VideoSource
 import com.bumptech.glide.integration.compose.GlideImage
@@ -64,6 +65,7 @@ import kotlinx.coroutines.launch
 
 private const val PAGE = 10
 private const val MAX_RESULTS = 30
+private const val SITES = "YouTube · X · 9gag · Imgur · Reddit · TikTok · Instagram"
 
 /** Search YouTube, or paste a link from any supported site. [onPick] gets the video link and its length in ms when the search knew it (else 0). */
 @Composable
@@ -77,6 +79,11 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
     var searched by remember { mutableStateOf(false) }
     var limit by remember { mutableIntStateOf(PAGE) }
     var job by remember { mutableStateOf<Job?>(null) }
+
+    val clipLink = remember {
+        context.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let(VideoSource::extractUrl)
+    }
 
     DisposableEffect(Unit) { onDispose { VideoSource.cancelSearch() } }
 
@@ -109,23 +116,32 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
 
     StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
         Column(Modifier.fillMaxWidth().fillMaxSize(0.9f).padding(horizontal = 16.dp)) {
-            StickyTextField(
-                label = stringResource(R.string.gif_yt_search_hint),
+            StickySearchField(
                 value = query,
                 onValueChange = { query = it },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { run(PAGE) }),
-                trailing = {
-                    Row {
-                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel))
-                        }
-                        IconButton(onClick = { run(PAGE) }, enabled = query.isNotBlank() && !loading) {
-                            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.gif_yt_search))
-                        }
-                    }
-                },
+                hint = stringResource(R.string.gif_yt_search_hint),
+                onSearch = { if (query.isNotBlank() && !loading) run(PAGE) },
                 modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            clipLink?.let { clip ->
+                StickyCard(onClick = { onPick(clip, 0) }, contentModifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.gif_clip_use) + ": " + clip.removePrefix("https://").removePrefix("http://"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            Text(
+                text = SITES,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(8.dp))
             when {

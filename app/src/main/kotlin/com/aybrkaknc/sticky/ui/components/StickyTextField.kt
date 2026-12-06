@@ -72,7 +72,7 @@ fun StickyTextField(
                 .drawBehind { stepShadow(shade, step) }
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .border(StickyKit.TileBorder, edge)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 if (value.isEmpty() && placeholder != null) Text(

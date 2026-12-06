@@ -157,19 +157,14 @@
     <string name="gesture_hint">Drag left or right to change the value, up or down to change the parameter</string>
     <string name="add_to_pack">Add to pack</string>
     <string name="check_size">Size %1$d × %2$d px</string>
-    <string name="check_file">File size %1$d KB</string>
-    <string name="check_file_limit">Limit 100 KB</string>
     <string name="check_pack">Pack: %1$s</string>
     <string name="pack_count">%1$d / 30 stickers</string>
 
     <string name="appearance">Appearance</string>
     <string name="add_to_title">Add to…</string>
 
-    <string name="happy">Happy</string>
-    <string name="love">Love</string>
-    <string name="sad">Sad</string>
-    <string name="angry">Angry</string>
-    <string name="party">Party</string>
+    <string name="emoji_search">Search emoji</string>
+    <string name="emoji_no_results">No emoji found</string>
 
     <string name="backup_restored">Backup by %1$s restored.</string>
     <string name="backup">Backup</string>
@@ -384,9 +379,15 @@
     <string name="gif_source_title">Choose a source</string>
     <string name="gif_source_gallery">Gallery</string>
     <string name="gif_source_url">Video URL</string>
+    <string name="gif_popular">Popular</string>
+    <string name="gif_clip_use">Use link from clipboard</string>
+    <string name="gif_source_gallery_desc">Photo, video or GIF</string>
+    <string name="gif_source_url_desc">YouTube, X, 9gag and more</string>
+    <string name="gif_search_hint">Search GIFs</string>
+    <string name="gif_search_all">All</string>
     <string name="gif_range_title">Pick up to 10 seconds</string>
     <string name="gif_range_value">%1$.1f s to %2$.1f s</string>
-    <string name="gif_yt_search_hint">Search YouTube or paste a link</string>
+    <string name="gif_yt_search_hint">Search or paste</string>
     <string name="gif_yt_search">Search</string>
     <string name="gif_yt_no_results">No results.</string>
     <string name="gif_yt_more">Show more</string>

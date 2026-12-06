@@ -59,7 +59,7 @@ object VideoSource {
     private val gifFile = Regex("\\.gif(?:[?#].*)?$", RegexOption.IGNORE_CASE)
     private val resolved = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    private fun open(url: String): java.net.HttpURLConnection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+    internal fun open(url: String): java.net.HttpURLConnection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
         setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
         setRequestProperty("Accept", "*/*")
         connectTimeout = NET_TIMEOUT_MS

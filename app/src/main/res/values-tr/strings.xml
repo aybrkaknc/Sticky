@@ -155,19 +155,14 @@
     <string name="gesture_hint">Değer için sağa sola, parametre için yukarı aşağı sürükle</string>
     <string name="add_to_pack">Pakete ekle</string>
     <string name="check_size">Boyut %1$d × %2$d px</string>
-    <string name="check_file">Dosya boyutu %1$d KB</string>
-    <string name="check_file_limit">Sınır 100 KB</string>
     <string name="check_pack">Paket: %1$s</string>
     <string name="pack_count">%1$d / 30 çıkartma</string>
 
     <string name="appearance">Görünüm</string>
     <string name="add_to_title">Şuraya ekle…</string>
 
-    <string name="happy">Mutlu</string>
-    <string name="love">Aşk</string>
-    <string name="sad">Üzgün</string>
-    <string name="angry">Kızgın</string>
-    <string name="party">Parti</string>
+    <string name="emoji_search">Emoji ara</string>
+    <string name="emoji_no_results">Emoji bulunamadı</string>
 
     <string name="backup_restored">%1$s tarafından alınan yedek geri yüklendi.</string>
     <string name="backup">Yedek</string>
@@ -382,9 +377,15 @@
     <string name="gif_source_title">Kaynak seç</string>
     <string name="gif_source_gallery">Galeri</string>
     <string name="gif_source_url">Video bağlantısı</string>
+    <string name="gif_popular">Popüler</string>
+    <string name="gif_clip_use">Panodaki bağlantıyı kullan</string>
+    <string name="gif_source_gallery_desc">Fotoğraf, video veya GIF</string>
+    <string name="gif_source_url_desc">YouTube, X, 9gag ve daha fazlası</string>
+    <string name="gif_search_hint">GIF ara</string>
+    <string name="gif_search_all">Tümü</string>
     <string name="gif_range_title">En fazla 10 saniye seç</string>
     <string name="gif_range_value">%1$.1f sn - %2$.1f sn</string>
-    <string name="gif_yt_search_hint">YouTube\'da ara veya bağlantı yapıştır</string>
+    <string name="gif_yt_search_hint">Ara veya yapıştır</string>
     <string name="gif_yt_search">Ara</string>
     <string name="gif_yt_no_results">Sonuç yok.</string>
     <string name="gif_yt_more">Daha fazla göster</string>

@@ -213,36 +213,34 @@ private fun SaveSheet(
         }
     })
     Spacer(modifier = Modifier.height(12.dp))
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
-            .padding(14.dp)
-    ) {
-        CheckRow(true, stringResource(R.string.check_size, STICKER_SIZE, STICKER_SIZE))
-        vm.previewInfo?.let {
-            val kb = (it.webp.bytes.size + 999) / 1000
-            CheckRow(
-                ok = it.webp.bytes.size <= STICKER_MAX_BYTES,
-                text = stringResource(R.string.check_file, kb),
-                detail = stringResource(R.string.check_file_limit)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            CheckChip(true, stringResource(R.string.check_size, STICKER_SIZE, STICKER_SIZE), Modifier.weight(1f))
+            val info = vm.previewInfo
+            CheckChip(
+                ok = info != null && info.webp.bytes.size <= STICKER_MAX_BYTES,
+                text = "${((info?.webp?.bytes?.size ?: 0) + 999) / 1000} / ${STICKER_MAX_BYTES / 1000} KB",
+                modifier = Modifier.weight(1f)
             )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            CheckChip(
+                ok = vm.hasEmoji,
+                text = stringResource(R.string.step_emoji) + " ${vm.settings.emojis.size} / $MAX_EMOJIS",
+                modifier = Modifier.weight(1f)
+            )
+            CheckChip(
+                ok = packStickerCount < MAX_PACK,
+                text = stringResource(R.string.pack_count, packStickerCount + 1),
+                modifier = Modifier.weight(1f)
+            )
+        }
+        vm.previewInfo?.let {
             StickyProgress(
                 progress = { (it.webp.bytes.size / STICKER_MAX_BYTES.toFloat()).coerceAtMost(1f) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        CheckRow(
-            ok = vm.hasEmoji,
-            text = stringResource(R.string.step_emoji),
-            detail = "${vm.settings.emojis.size} / $MAX_EMOJIS"
-        )
-        CheckRow(
-            ok = packStickerCount < MAX_PACK,
-            text = stringResource(R.string.check_pack, packName),
-            detail = stringResource(R.string.pack_count, packStickerCount + 1)
-        )
     }
 
     StickyButton(
@@ -285,20 +283,22 @@ private fun SaveSheet(
 private const val MAX_PACK = 30
 
 @Composable
-private fun CheckRow(ok: Boolean, text: String, detail: String? = null) = Row(
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp)
-) {
-    Icon(
-        imageVector = if (ok) Icons.Filled.Check else Icons.Filled.Info,
-        contentDescription = null,
-        tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.size(20.dp)
-    )
-    Text(text = text, modifier = Modifier.weight(1f))
-    if (detail != null) Text(
-        text = detail,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+private fun CheckChip(ok: Boolean, text: String, modifier: Modifier = Modifier) {
+    val tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, tint)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) {
+        Icon(
+            imageVector = if (ok) Icons.Filled.Check else Icons.Filled.Info,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp)
+        )
+        Text(text = text, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
 }

@@ -8,4 +8,7 @@ object PackPreferences : GlobalPreferencesHolder() {
 
     /** Whether the home page shows the GIF tab instead of the sticker tab. */
     var gifTab by boolean(false)
+
+    /** Emojis picked last, newest first, separated by spaces. */
+    var recentEmojis by string("")
 }
