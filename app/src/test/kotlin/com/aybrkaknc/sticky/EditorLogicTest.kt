@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.aybrkaknc.sticky.screens.sticker.CropState
+import com.aybrkaknc.sticky.screens.sticker.alphaBounds
+import com.aybrkaknc.sticky.screens.sticker.contentBounds
+import com.aybrkaknc.sticky.screens.sticker.toCropFrame
 import com.aybrkaknc.sticky.screens.sticker.EditDrafts
 import com.aybrkaknc.sticky.screens.sticker.FrameHandle
 import com.aybrkaknc.sticky.screens.sticker.resized
@@ -25,6 +28,7 @@ import com.aybrkaknc.sticky.stickers.margin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -392,5 +396,114 @@ class EditorLogicTest {
         val result = disc().encodeWebp(STICKER_MAX_BYTES)
         assertEquals(95, result.quality)
         assertNotNull(result.bytes)
+    }
+
+    private fun onWhite(size: Int = 512, radius: Int = 100): Bitmap {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.WHITE)
+        val c = size / 2
+        for (y in 0 until size) for (x in 0 until size) {
+            if ((x - c) * (x - c) + (y - c) * (y - c) <= radius * radius) bitmap.setPixel(x, y, Color.RED)
+        }
+        return bitmap
+    }
+
+    @Test
+    fun contentBoundsFindsSubjectOnTransparentMargin() {
+        val box = disc(size = 512, radius = 100).contentBounds()!!
+        assertEquals(156.0, box.left.toDouble(), 2.0)
+        assertEquals(357.0, box.right.toDouble(), 2.0)
+    }
+
+    @Test
+    fun contentBoundsFindsSubjectOnFlatColourMargin() {
+        val box = onWhite().contentBounds()!!
+        assertEquals(156.0, box.left.toDouble(), 2.0)
+        assertEquals(156.0, box.top.toDouble(), 2.0)
+        assertEquals(357.0, box.right.toDouble(), 2.0)
+        assertEquals(357.0, box.bottom.toDouble(), 2.0)
+    }
+
+    @Test
+    fun contentBoundsGivesUpWhenTheEdgeIsNotFlat() {
+        assertNull(noise(512).contentBounds())
+        assertNull(onWhite(radius = 0).contentBounds())
+    }
+
+    @Test
+    fun alphaBoundsOfAnEmptyBitmapIsNull() {
+        assertNull(Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888).alphaBounds())
+    }
+
+    @Test
+    fun cropFrameKeepsAnEvenMarginAndStaysInsideTheFrame() {
+        val frame = onWhite().contentBounds()!!.toCropFrame(512)!!
+        assertEquals(frame[0], frame[1], 1e-4f)
+        assertEquals(1f - frame[2], frame[0], 0.01f)
+        assertEquals(1f - frame[3], frame[1], 0.01f)
+        assertTrue(frame[0] > 0f && frame[0] < 0.3f)
+        assertTrue(frame[2] - frame[0] >= 0.12f)
+    }
+
+    @Test
+    fun cropFrameIsNullWhenTheSubjectFillsTheFrame() {
+        assertNull(android.graphics.Rect(0, 0, 512, 512).toCropFrame(512))
+    }
+
+    @Test
+    fun autoCropSeesTheZoomedOutMarginOfTheFrame() {
+        val full = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+        val whole = CropState(multiplier = 0.5f)
+        val box = full.cropped(whole, 512).contentBounds()!!
+        assertEquals(128.0, box.left.toDouble(), 2.0)
+        assertEquals(384.0, box.right.toDouble(), 2.0)
+    }
+
+    private fun erasedCutout(): StickerEditorViewModel {
+        val vm = loaded()
+        assertTrue(vm.startManualCutout())
+        vm.beginStroke()
+        // Wipe the left half of the cut-out, as the background removal would do around a subject.
+        val bitmap = vm.cutout!!.bitmap
+        vm.brush(0f, bitmap.height / 2f, bitmap.width / 4f, bitmap.height / 2f, bitmap.height / 2f, erase = true)
+        return vm
+    }
+
+    @Test
+    fun croppingAfterBackgroundRemovalKeepsTheRemoval() {
+        val vm = erasedCutout()
+        val before = vm.base()!!
+        assertEquals(0, Color.alpha(before.getPixel(before.width / 8, before.height / 2)))
+
+        vm.openTool(Tool.CROP)
+        vm.change { it.copy(crop = it.crop.copy(multiplier = 1.5f)) }
+        vm.applyTool()
+
+        val after = vm.base()!!
+        assertEquals(0, Color.alpha(after.getPixel(after.width / 8, after.height / 2)))
+        assertNull(vm.cutout)
+        assertFalse(vm.backgroundStale)
+    }
+
+    @Test
+    fun cancellingCropBringsBackTheCutout() {
+        val vm = erasedCutout()
+        val original = vm.original
+        vm.openTool(Tool.CROP)
+        vm.cancelTool()
+        assertTrue(vm.original === original)
+        assertNotNull(vm.validCutout)
+    }
+
+    @Test
+    fun undoAfterCropRestoresTheCutout() {
+        val vm = erasedCutout()
+        val original = vm.original
+        vm.openTool(Tool.CROP)
+        vm.change { it.copy(crop = it.crop.copy(multiplier = 1.5f)) }
+        vm.applyTool()
+        vm.undo()
+        assertTrue(vm.original === original)
+        assertNotNull(vm.validCutout)
     }
 }

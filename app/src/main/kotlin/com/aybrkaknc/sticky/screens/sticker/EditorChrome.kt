@@ -297,6 +297,7 @@ fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: M
     modifier = modifier
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -317,6 +318,20 @@ fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: M
                 label = stringResource(R.string.crop_flip),
                 selected = vm.settings.crop.mirror,
                 onClick = vm::flipCrop
+            )
+            ToolBarButton(
+                icon = painterResource(R.drawable.ic_auto),
+                label = stringResource(R.string.crop_auto),
+                enabled = vm.original != null && !vm.removing,
+                onClick = {
+                    scope.launch {
+                        when (vm.autoCrop(context)) {
+                            AutoCropResult.DONE -> Unit
+                            AutoCropResult.NOTHING -> snackbar.showSnackbar(context.getString(R.string.crop_auto_none))
+                            AutoCropResult.NEEDS_MODEL -> snackbar.showSnackbar(context.getString(R.string.crop_auto_model))
+                        }
+                    }
+                }
             )
             ToolBarButton(
                 icon = painterResource(R.drawable.ic_turn),

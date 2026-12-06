@@ -46,7 +46,7 @@ private const val MIN_SOFTNESS = 0.03f
 private const val PERCENT = 100f
 private const val TEXT_LIMIT = 50f
 
-private class Snapshot(val settings: EditSettings, val cutout: Cutout?)
+private class Snapshot(val settings: EditSettings, val cutout: Cutout?, val original: Bitmap?)
 
 /** The last value changed by dragging, shown over the canvas for a moment. */
 class ParamPopup(val label: Int, val value: String, val id: Long)
@@ -129,7 +129,7 @@ class StickerEditorViewModel : ViewModel() {
         get() {
             val start = session ?: return false
             val cutoutChanged = cutout !== start.cutout && !(cutout === manualCutout && strokeCount == 0)
-            return start.settings != settings || cutoutChanged || smart.hasSelection
+            return start.settings != settings || cutoutChanged || start.original !== original || smart.hasSelection
         }
 
     /** Where the overlay text is in the 512 px sticker, so a touch on it can be told from a touch beside it. */
@@ -175,11 +175,12 @@ class StickerEditorViewModel : ViewModel() {
     val hasEmoji get() = settings.emojis.isNotEmpty()
 
     // History
-    private fun snapshot() = Snapshot(settings, cutout)
+    private fun snapshot() = Snapshot(settings, cutout, original)
 
     private fun restore(snapshot: Snapshot) {
         settings = snapshot.settings
         cutout = snapshot.cutout
+        original = snapshot.original
         cutoutVersion++
     }
 
@@ -231,6 +232,7 @@ class StickerEditorViewModel : ViewModel() {
         bgNeed = null
         bgMode = if (value == Tool.BACKGROUND && validCutout != null) BgMode.BRUSH else BgMode.NONE
         session = snapshot()
+        if (value == Tool.CROP) bakeCutout()
         strokeUndo.clear()
         strokeCount = 0
         paramIndex = 0
@@ -241,9 +243,22 @@ class StickerEditorViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Makes the cut-out the picture itself, so cropping after a background removal keeps the removal and later
+     * tools (auto crop, outline, shadow) see the transparent edges. The step is undone with the tool's own undo.
+     */
+    private fun bakeCutout() {
+        val cut = validCutout ?: return
+        original = cut.bitmap
+        settings = settings.copy(crop = CropState())
+        cutout = null
+        manualCutout = null
+        cutoutVersion++
+    }
+
     fun applyTool() {
         val start = session ?: return
-        if (start.settings != settings || start.cutout !== cutout) record(start)
+        if (start.settings != settings || start.cutout !== cutout || start.original !== original) record(start)
         closeTool()
     }
 
@@ -304,6 +319,31 @@ class StickerEditorViewModel : ViewModel() {
                 )
             )
         }
+    }
+
+    /**
+     * Sets the crop rectangle to the subject plus an even margin. A flat or transparent margin is found by
+     * scanning pixels; otherwise the background model finds the subject, when it is downloaded.
+     */
+    suspend fun autoCrop(context: Context): AutoCropResult {
+        val source = original ?: return AutoCropResult.NOTHING
+        val whole = settings.crop.copy(left = 0f, top = 0f, right = 1f, bottom = 1f, aspect = 0f)
+        val frame = withContext(Dispatchers.Default) { source.cropped(whole, AUTO_CROP_SIZE) }
+        var box = withContext(Dispatchers.Default) { frame.contentBounds() }
+        if (box == null) {
+            if (!BackgroundModel.isReady(context)) return AutoCropResult.NEEDS_MODEL
+            removing = true
+            try {
+                box = frame.removeBackground(context)?.let { withContext(Dispatchers.Default) { it.alphaBounds() } }
+            } finally {
+                removing = false
+            }
+        }
+        val rect = box?.toCropFrame(AUTO_CROP_SIZE) ?: return AutoCropResult.NOTHING
+        change(live = true) {
+            it.copy(crop = it.crop.copy(left = rect[0], top = rect[1], right = rect[2], bottom = rect[3], aspect = 0f))
+        }
+        return AutoCropResult.DONE
     }
 
     fun applyLook(look: Look) = change {
@@ -594,23 +634,10 @@ private fun Bitmap.oriented(orientation: Int): Bitmap {
 
 /** Crops away the transparent border, so editing a saved sticker again does not shrink it every time. */
 fun Bitmap.trimmedToContent(threshold: Int = 8): Bitmap {
-    val pixels = IntArray(width * height)
-    getPixels(pixels, 0, width, 0, 0, width, height)
-    var left = width
-    var top = height
-    var right = -1
-    var bottom = -1
-    for (y in 0 until height) for (x in 0 until width) {
-        if ((pixels[y * width + x] ushr ALPHA_SHIFT) > threshold) {
-            if (x < left) left = x
-            if (x > right) right = x
-            if (y < top) top = y
-            if (y > bottom) bottom = y
-        }
-    }
-    if (right < left || bottom < top) return this
-    if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) return this
-    return Bitmap.createBitmap(this, left, top, right - left + 1, bottom - top + 1)
+    val box = alphaBounds(threshold) ?: return this
+    if (box.left == 0 && box.top == 0 && box.right == width && box.bottom == height) return this
+    return Bitmap.createBitmap(this, box.left, box.top, box.width(), box.height())
 }
 
-private const val ALPHA_SHIFT = 24
+
+enum class AutoCropResult { DONE, NOTHING, NEEDS_MODEL }

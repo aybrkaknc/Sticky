@@ -336,6 +336,9 @@
     <string name="crop_original">Orijinal</string>
     <string name="crop_flip">Çevir</string>
     <string name="crop_turn">Döndür</string>
+    <string name="crop_auto">Akıllı</string>
+    <string name="crop_auto_none">Kırpılacak boşluk bulunamadı</string>
+    <string name="crop_auto_model">Akıllı kırpma için arka plan modeli gerekli. Arka Plan aracından indirin.</string>
     <string name="gif_editor_title">GIF düzenle</string>
     <string name="gif_tool_frames">Kareler</string>
     <string name="gif_tool_speed">Hız</string>

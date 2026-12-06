@@ -338,6 +338,9 @@
     <string name="crop_original">Original</string>
     <string name="crop_flip">Flip</string>
     <string name="crop_turn">Rotate</string>
+    <string name="crop_auto">Smart</string>
+    <string name="crop_auto_none">Nothing to trim</string>
+    <string name="crop_auto_model">Smart crop needs the background model. Download it in the Background tool.</string>
     <string name="gif_editor_title">Edit GIF</string>
     <string name="gif_tool_frames">Frames</string>
     <string name="gif_tool_speed">Speed</string>
