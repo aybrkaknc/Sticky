@@ -98,6 +98,7 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                com.aybrkaknc.sticky.util.AppLog.log("search", "failed: $text", e)
                 failed = true
                 results = emptyList()
             }

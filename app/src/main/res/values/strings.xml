@@ -417,4 +417,13 @@
     <string name="ytdlp_updating">Updating yt-dlp...</string>
     <string name="ytdlp_updated">yt-dlp updated</string>
     <string name="ytdlp_failed">Could not update yt-dlp</string>
+
+    <string name="log_group">Diagnostics</string>
+    <string name="log_title">Event log</string>
+    <string name="log_description">What the app did lately. Copy it when reporting a problem.</string>
+    <string name="log_empty">Nothing logged yet.</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_clear">Clear</string>
+    <string name="log_close">Close</string>
+    <string name="log_copied">Log copied.</string>
 </resources>

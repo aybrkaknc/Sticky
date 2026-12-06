@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import com.aybrkaknc.sticky.util.AppLog
 import com.bumptech.glide.Glide
 import com.bumptech.glide.gifdecoder.GifDecoder
 import com.bumptech.glide.gifdecoder.GifHeaderParser
@@ -125,14 +126,18 @@ private fun decodeGif(bytes: ByteArray, builder: ClipBuilder, onProgress: (Float
 /** Length of a video in milliseconds, or 0 when it cannot be read. */
 fun videoDurationMs(context: Context, uri: Uri): Long {
     val retriever = MediaMetadataRetriever()
-    return try {
-        retriever.setDataSource(context, uri)
+    val fromRetriever = try {
+        if (uri.scheme == "file") retriever.setDataSource(uri.path) else retriever.setDataSource(context, uri)
         retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
     } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+        AppLog.log("video", "duration read failed", e)
         0L
     } finally {
         retriever.release()
     }
+    if (fromRetriever > 0) return fromRetriever
+    // Some clips (short Twitter GIFs) are not readable by the system parsers; the movie header still holds the length.
+    return uri.path?.takeIf { uri.scheme == "file" }?.let { mp4HeaderDurationMs(File(it)) } ?: 0L
 }
 
 /** Samples [startMs] to [endMs] of a video at a fixed rate; the range is capped to the WhatsApp limit. */
@@ -183,3 +188,29 @@ fun loadPhotos(context: Context, uris: List<Uri>, perPhotoMs: Int, onProgress: (
     }
     return builder.build()
 }
+
+/** Length from the "mvhd" box of an MP4 file, or null when there is none. Needs no codec support. */
+private fun mp4HeaderDurationMs(file: File): Long? = runCatching {
+    val head = file.inputStream().use { it.readNBytes(HEADER_SCAN_BYTES) }
+    val at = (0..head.size - MVHD_MIN).firstOrNull {
+        head[it] == 'm'.code.toByte() && head[it + 1] == 'v'.code.toByte() && head[it + 2] == 'h'.code.toByte() && head[it + 3] == 'd'.code.toByte()
+    } ?: return@runCatching null
+    val buffer = ByteBuffer.wrap(head, at + 4, head.size - at - 4)
+    val version = buffer.get().toInt()
+    buffer.position(buffer.position() + 3)
+    val timescale: Long
+    val duration: Long
+    if (version == 1) {
+        buffer.position(buffer.position() + 16)
+        timescale = buffer.int.toLong() and 0xFFFFFFFFL
+        duration = buffer.long
+    } else {
+        buffer.position(buffer.position() + 8)
+        timescale = buffer.int.toLong() and 0xFFFFFFFFL
+        duration = buffer.int.toLong() and 0xFFFFFFFFL
+    }
+    if (timescale > 0) duration * 1000L / timescale else null
+}.getOrNull()
+
+private const val HEADER_SCAN_BYTES = 65536
+private const val MVHD_MIN = 40

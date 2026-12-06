@@ -23,7 +23,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aybrkaknc.sticky.util.AppLog
 import androidx.core.content.pm.PackageInfoCompat
 import com.aybrkaknc.sticky.preferences.PackPreferences
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
@@ -75,6 +79,7 @@ fun SettingsScreen() = Scaffold(
     var confirmRestore by remember { mutableStateOf(false) }
     var showPrivacy by remember { mutableStateOf(false) }
     var showAuthor by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
     var ytdlp by remember { mutableStateOf<String?>(null) }
     var updating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -186,6 +191,13 @@ fun SettingsScreen() = Scaffold(
                 }
             )
         }
+        SettingsGroup(title = stringResource(R.string.log_group)) {
+            SettingsEntry(
+                title = stringResource(R.string.log_title),
+                description = stringResource(R.string.log_description),
+                onClick = { showLog = true }
+            )
+        }
         SettingsGroup(title = stringResource(R.string.about)) {
             SettingsEntry(
                 title = stringResource(R.string.about_version),
@@ -235,6 +247,34 @@ fun SettingsScreen() = Scaffold(
         text = { Text(text = stringResource(R.string.about_privacy_full)) },
         confirmButton = { DialogButton(text = stringResource(R.string.ok_button), onClick = { showPrivacy = false }) }
     )
+    if (showLog) {
+        var log by remember { mutableStateOf(AppLog.read()) }
+        StickyDialog(
+            onDismissRequest = { showLog = false },
+            title = stringResource(R.string.log_title),
+            badge = Icons.Filled.Info,
+            text = {
+                Text(
+                    text = log.ifBlank { stringResource(R.string.log_empty) },
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState(Int.MAX_VALUE))
+                )
+            },
+            dismissButton = {
+                DialogButton(text = stringResource(R.string.log_copy), secondary = true, enabled = log.isNotBlank(), onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("log", log))
+                    toast(context.getString(R.string.log_copied))
+                })
+                DialogButton(text = stringResource(R.string.log_clear), secondary = true, enabled = log.isNotBlank(), onClick = {
+                    AppLog.clear()
+                    log = ""
+                })
+            },
+            confirmButton = { DialogButton(text = stringResource(R.string.log_close), onClick = { showLog = false }) }
+        )
+    }
     if (showAuthor) {
         var author by remember { mutableStateOf(PackPreferences.lastPublisher) }
         StickyDialog(

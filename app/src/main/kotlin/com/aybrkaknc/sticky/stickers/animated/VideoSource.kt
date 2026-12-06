@@ -33,6 +33,11 @@ object VideoSource {
     /** The first web address in [text], or null. Shared text often has prose around the link. */
     fun extractUrl(text: String): String? = link.find(text)?.value?.trimEnd('.', ',', ')', ']')
 
+    private val tweetMedia = Regex("^(https?://(?:www\\.|mobile\\.)?(?:twitter|x)\\.com/[^/]+/status/\\d+)/(?:video|photo)/\\d+",RegexOption.IGNORE_CASE)
+
+    /** Twitter/X rejects a GIF when the link names its media number ("Media #1 is not a video"), so the number is dropped. */
+    private fun target(url: String): String = url.trim().let { tweetMedia.find(it)?.let { m -> m.groupValues[1] + it.substring(m.value.length) } ?: it }
+
     fun isLink(text: String) = text.trim().let { it.isNotEmpty() && extractUrl(it) == it }
 
     /** The message that best explains why yt-dlp could not get a video. */
@@ -109,7 +114,7 @@ object VideoSource {
     /** A small direct video stream for previewing and picking the range; nothing is saved. */
     suspend fun previewStream(context: Context, url: String): PreviewStream = withContext(Dispatchers.IO) {
         prepare(context)
-        val request = YoutubeDLRequest(url.trim()).apply {
+        val request = YoutubeDLRequest(target(url)).apply {
             addOption("--no-playlist")
             addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
         }
@@ -124,7 +129,7 @@ object VideoSource {
     suspend fun previewFile(context: Context, url: String, onProgress: (Float) -> Unit = {}): PreviewStream = withContext(Dispatchers.IO) {
         prepare(context)
         val dir = File(context.cacheDir, "preview").apply { deleteRecursively(); mkdirs() }
-        val request = YoutubeDLRequest(url.trim()).apply {
+        val request = YoutubeDLRequest(target(url)).apply {
             addOption("--no-playlist")
             addOption("-f", "18/b[height<=360][ext=mp4]/b[height<=360]/b/w")
             addOption("-o", File(dir, "preview.%(ext)s").absolutePath)
@@ -148,7 +153,7 @@ object VideoSource {
 
     suspend fun info(context: Context, url: String): YouTubeInfo = withContext(Dispatchers.IO) {
         prepare(context)
-        val request = YoutubeDLRequest(url.trim()).apply { addOption("--no-playlist") }
+        val request = YoutubeDLRequest(target(url)).apply { addOption("--no-playlist") }
         val info = YoutubeDL.getInstance().getInfo(request)
         YouTubeInfo(info.title.orEmpty(), info.duration * 1000L)
     }
@@ -163,7 +168,7 @@ object VideoSource {
     ): File = withContext(Dispatchers.IO) {
         prepare(context)
         val dir = File(context.cacheDir, "youtube").apply { deleteRecursively(); mkdirs() }
-        val request = YoutubeDLRequest(url.trim()).apply {
+        val request = YoutubeDLRequest(target(url)).apply {
             addOption("--no-playlist")
             addOption("-f", "bv*[height<=$MAX_HEIGHT][ext=mp4]/bv*[height<=$MAX_HEIGHT]/b[height<=$MAX_HEIGHT]/b")
             addOption("--download-sections", "*%.2f-%.2f".format(java.util.Locale.US, startMs / 1000f, endMs / 1000f))

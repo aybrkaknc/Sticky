@@ -18,6 +18,7 @@ import kotlin.coroutines.suspendCoroutine
 class PackApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.aybrkaknc.sticky.util.AppLog.init(this)
         DependencyGraph.postInit(this)
     }
 }

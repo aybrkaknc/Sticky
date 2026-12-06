@@ -26,6 +26,7 @@ import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.stickers.animated.PreviewStream
 import com.aybrkaknc.sticky.stickers.animated.VideoSource
+import com.aybrkaknc.sticky.util.AppLog
 import com.aybrkaknc.sticky.util.navigateTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -56,6 +57,7 @@ fun VideoLinkFlow(
     var job by remember { mutableStateOf<Job?>(null) }
 
     fun fail(e: Exception) {
+        AppLog.log("video", "failed: $link", e)
         Toast.makeText(context, VideoSource.errorMessage(e), Toast.LENGTH_LONG).show()
         onDismiss()
     }
@@ -63,12 +65,17 @@ fun VideoLinkFlow(
     LaunchedEffect(link) {
         job = scope.launch {
             try {
+                AppLog.log("video", "start: $link")
                 val stream = if (VideoSource.streamsDirectly(link)) VideoSource.previewStream(context, link)
                 else VideoSource.previewFile(context, link) { busy = it }
+                AppLog.log("video", "preview ready: ${stream.url}")
                 val length = if (knownMs > 0) knownMs else VideoSource.length(context, link, stream)
                 busy = null
-                if (length > 0) video = LinkVideo(link, stream, length)
-                else {
+                if (length > 0) {
+                    AppLog.log("video", "length ${length} ms")
+                    video = LinkVideo(link, stream, length)
+                } else {
+                    AppLog.log("video", "length unknown (0 ms)")
                     Toast.makeText(context, R.string.gif_url_failed, Toast.LENGTH_LONG).show()
                     onDismiss()
                 }
@@ -93,6 +100,7 @@ fun VideoLinkFlow(
                 job = scope.launch {
                     try {
                         val file = VideoSource.download(context, pick.link, from, to) { busy = it }
+                        AppLog.log("video", "downloaded ${file.length()} bytes, $from-$to ms")
                         busy = null
                         if (onClip != null) {
                             onClip(Uri.fromFile(file), to - from)

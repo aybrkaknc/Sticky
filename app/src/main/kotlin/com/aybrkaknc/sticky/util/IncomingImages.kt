@@ -33,6 +33,7 @@ object IncomingImages {
         if (intent == null) return
         if (intent.action == Intent.ACTION_SEND && intent.streamUri() == null) {
             val url = intent.getStringExtra(Intent.EXTRA_TEXT)?.let(VideoSource::extractUrl)
+            AppLog.log("share", "text received, link: $url")
             if (url != null) link = url
             intent.action = null
             return
@@ -63,6 +64,7 @@ object IncomingImages {
                 }
             } else null
             uris = copies
+            AppLog.log("share", "files received: ${copies.size}, kind: $animatedKind")
         }
         intent.action = null
     }

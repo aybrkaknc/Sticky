@@ -415,4 +415,13 @@
     <string name="ytdlp_updating">yt-dlp güncelleniyor...</string>
     <string name="ytdlp_updated">yt-dlp güncellendi</string>
     <string name="ytdlp_failed">yt-dlp güncellenemedi</string>
+
+    <string name="log_group">Tanılama</string>
+    <string name="log_title">Olay günlüğü</string>
+    <string name="log_description">Uygulamanın son yaptıkları. Sorun bildirirken kopyala.</string>
+    <string name="log_empty">Henüz kayıt yok.</string>
+    <string name="log_copy">Kopyala</string>
+    <string name="log_clear">Temizle</string>
+    <string name="log_close">Kapat</string>
+    <string name="log_copied">Günlük kopyalandı.</string>
 </resources>
