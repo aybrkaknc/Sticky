@@ -41,7 +41,7 @@
     <string name="text_contour_color">Contour color</string>
     <string name="color_picker">Pick color…</string>
 
-    <string name="delete_confirmation_title">Really delete?</string>
+    <string name="delete_confirmation_title">Delete?</string>
     <plurals name="delete_confirmation_description">
         <item quantity="one">Are you sure you want to delete the sticker?</item>
         <item quantity="other">Are you sure you want to delete the stickers?</item>
@@ -116,7 +116,7 @@
     <string name="chip_compare">Hold to compare</string>
     <string name="bg_stale">Background no longer fits</string>
     <string name="bg_reapply">Apply again</string>
-    <string name="discard_title">Discard this sticker?</string>
+    <string name="discard_title">Discard?</string>
     <string name="discard_question">Your changes will be lost.</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
@@ -237,7 +237,7 @@
     <string name="backup_restore_none">Nothing new in this backup.</string>
     <string name="backup_restore_failed">Could not read this backup file.</string>
     <string name="backup_restored_count">%1$d packs restored.</string>
-    <string name="drive_disconnect_title">Disconnect Google Drive?</string>
+    <string name="drive_disconnect_title">Disconnect Drive?</string>
     <string name="drive_disconnect_question">Automatic backups stop. Backups already in your Drive stay there.</string>
     <string name="drive_network_error">No connection. Check your internet and try again.</string>
     <string name="about_version_copied">Version copied.</string>
@@ -280,7 +280,7 @@
     <string name="copy_saved">Copy saved.</string>
     <string name="take_photo">Take a photo</string>
     <string name="zoom_hint">Pinch with two fingers to zoom and move</string>
-    <string name="share_pick_pack">Add the image to which pack?</string>
+    <string name="share_pick_pack">Add to which pack?</string>
     <string name="share_no_pack">Create a pack first, then share the image again.</string>
     <string name="share_no_gif_pack">Create a GIF pack first, then share the animation again.</string>
     <string name="draft_restored">Your unfinished sticker was restored.</string>
