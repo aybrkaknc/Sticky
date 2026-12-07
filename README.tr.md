@@ -8,7 +8,7 @@
 
 <br />
 <div align="center">
-  <img src="app/src/main/ic_launcher-playstore.png" alt="Logo" width="96" height="96">
+  <img src="docs/icon.svg" alt="Logo" width="96" height="96">
   <h3 align="center">Sticky</h3>
   <p align="center">
     Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıcı.
