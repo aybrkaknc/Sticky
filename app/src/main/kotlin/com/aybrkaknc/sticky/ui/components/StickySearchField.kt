@@ -41,7 +41,8 @@ fun StickySearchField(
     onValueChange: (String) -> Unit,
     hint: String,
     modifier: Modifier = Modifier,
-    onSearch: () -> Unit = {}
+    onSearch: () -> Unit = {},
+    framed: Boolean = true
 ) {
     val step = with(LocalDensity.current) { SearchShadow.toPx() }
     val shade = StickyKit.shadow
@@ -49,13 +50,18 @@ fun StickySearchField(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Unframed, the field is a plain row of a larger panel that draws the border and shadow itself.
         modifier = modifier
-            .padding(end = SearchShadow, bottom = SearchShadow)
+            .then(if (framed) Modifier.padding(end = SearchShadow, bottom = SearchShadow) else Modifier)
             .fillMaxWidth()
             .height(40.dp)
-            .drawBehind { stepShadow(shade, step) }
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(StickyKit.TileBorder, StickyKit.ink)
+            .then(
+                if (framed) Modifier
+                    .drawBehind { stepShadow(shade, step) }
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .border(StickyKit.TileBorder, StickyKit.ink)
+                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            )
             .padding(horizontal = 10.dp)
     ) {
         Icon(

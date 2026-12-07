@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
@@ -92,6 +93,7 @@ fun PackCard(
     pack: StickerPackWithStickers,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false
 ) {
@@ -169,7 +171,7 @@ fun PackCard(
                             scaleX = pop.scale.value
                             scaleY = pop.scale.value
                             rotationZ = pop.turn.value
-                        }
+                        }.clickable(onClick = onAdd)
                     ) {
                         Box(
                             Modifier

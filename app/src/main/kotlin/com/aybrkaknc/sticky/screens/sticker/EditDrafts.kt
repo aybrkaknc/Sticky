@@ -12,16 +12,22 @@ import java.io.File
 /** An unfinished sticker: what it was made from and every edit setting. A cut-out is not kept. */
 class Draft(val source: Source, val original: Bitmap?, val settings: EditSettings)
 
-/** One draft per pack, kept in app storage so a killed app does not lose the work in progress. */
+/** The unfinished sticker, kept in app storage so a killed app does not lose the work in progress. */
 object EditDrafts {
     private const val SETTINGS = "settings.json"
     private const val ORIGINAL = "original.png"
 
-    private fun dir(context: Context, packId: Long) = File(context.filesDir, "drafts/$packId")
+    /** Drafts used to be kept per pack; the newest of those is taken over. */
+    private fun dir(context: Context): File {
+        val root = File(context.filesDir, "drafts")
+        val draft = File(root, "0")
+        if (!draft.exists()) root.listFiles()?.maxByOrNull { it.lastModified() }?.renameTo(draft)
+        return draft
+    }
 
-    fun save(context: Context, packId: Long, vm: StickerEditorViewModel) {
-        val source = vm.source ?: return clear(context, packId)
-        val folder = dir(context, packId).apply { mkdirs() }
+    fun save(context: Context, vm: StickerEditorViewModel) {
+        val source = vm.source ?: return clear(context)
+        val folder = dir(context).apply { mkdirs() }
         val image = File(folder, ORIGINAL)
         val bitmap = vm.original
         if (source == Source.IMAGE && bitmap != null) {
@@ -32,10 +38,10 @@ object EditDrafts {
         )
     }
 
-    fun exists(context: Context, packId: Long) = File(dir(context, packId), SETTINGS).exists()
+    fun exists(context: Context) = File(dir(context), SETTINGS).exists()
 
-    fun load(context: Context, packId: Long): Draft? = runCatching {
-        val folder = dir(context, packId)
+    fun load(context: Context): Draft? = runCatching {
+        val folder = dir(context)
         val json = JSONObject(File(folder, SETTINGS).readText())
         val source = Source.valueOf(json.getString("source"))
         val image = File(folder, ORIGINAL).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
@@ -43,8 +49,8 @@ object EditDrafts {
         Draft(source, image, json.getJSONObject("settings").toSettings())
     }.getOrNull()
 
-    fun clear(context: Context, packId: Long) {
-        dir(context, packId).deleteRecursively()
+    fun clear(context: Context) {
+        dir(context).deleteRecursively()
     }
 
     private const val PNG_QUALITY = 100

@@ -43,8 +43,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
-import com.aybrkaknc.sticky.destinations.StickerPackScreenDestination
-import com.aybrkaknc.sticky.destinations.StickerScreenDestination
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
 import com.aybrkaknc.sticky.screens.sticker.EditorBottomBar
 import com.aybrkaknc.sticky.screens.sticker.EditorCanvas
@@ -60,9 +58,10 @@ import com.aybrkaknc.sticky.screens.sticker.ToolExtras
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.background.BackgroundModel
 import com.aybrkaknc.sticky.stickers.encodeWebp
+import com.aybrkaknc.sticky.stickers.MAX_PACK_STICKERS
+import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.util.findActivity
-import com.aybrkaknc.sticky.util.navigateTo
 import com.aybrkaknc.sticky.util.safeBack
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
@@ -81,7 +80,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val MAX_STICKERS_PER_PACK = 30
 private const val PREVIEW_DELAY_MS = 120L
 private const val MAX_PICKED = 10
 private val CANVAS_TOP_GAP = 24.dp
@@ -108,7 +106,7 @@ internal val EditorColors = darkColorScheme(
 @Suppress("ViewModelInjection", "LongMethod")
 @Destination<RootGraph>
 @Composable
-fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: Boolean = false) {
+fun CreateNewStickerScreen(packId: Long = 0L, mediaId: Long = 0L, startText: Boolean = false) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val vm = viewModel<StickerEditorViewModel>()
@@ -144,16 +142,21 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: 
         } else vm.openTool(Tool.BACKGROUND)
     }
 
-    LaunchedEffect(sourceFile) {
+    LaunchedEffect(mediaId) {
         if (vm.source != null) return@LaunchedEffect
         val shared = IncomingImages.take()
         when {
             shared.isNotEmpty() -> openImages(shared)
-            sourceFile != null -> withContext(Dispatchers.IO) {
-                BitmapFactory.decodeFile(context.resolveStickerImage(sourceFile).path)
-            }?.let { vm.loadSticker(it) }
+            mediaId > 0 -> withContext(Dispatchers.IO) {
+                Database.mediaBlocking(mediaId)?.let { media ->
+                    BitmapFactory.decodeFile(context.resolveStickerImage(media.fileName).path)?.let { it to media.emojis }
+                }
+            }?.let { (image, emojis) ->
+                vm.loadSticker(image)
+                vm.change { it.copy(emojis = emojis) }
+            }
             startText -> vm.startText()
-            else -> EditDrafts.load(context, packId)?.let {
+            else -> EditDrafts.load(context)?.let {
                 vm.restoreDraft(it)
                 snackbar.showSnackbar(context.getString(R.string.draft_restored))
             }
@@ -163,9 +166,9 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: 
     // An unfinished sticker survives the app being closed; it is dropped once it is saved or discarded.
     val lifecycleOwner = LocalLifecycleOwner.current
     val keepDraft = remember { booleanArrayOf(true) }
-    DisposableEffect(lifecycleOwner, packId) {
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && sourceFile == null && keepDraft[0]) EditDrafts.save(context, packId, vm)
+            if (event == Lifecycle.Event.ON_STOP && mediaId == 0L && keepDraft[0]) EditDrafts.save(context, vm)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -218,20 +221,21 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: 
             confirmDiscard = false
             if (confirmed) {
                 keepDraft[0] = false
-                EditDrafts.clear(context, packId)
+                if (mediaId == 0L) EditDrafts.clear(context)
                 navigator.safeBack()
             }
         }
     )
 
-    pack?.let { actualPack ->
+    run {
         val save = { another: Boolean ->
             scope.launch {
-                val saved = save(vm, actualPack, context, snackbar, another, { saving = it }, navigator::navigateTo)
-                if (saved) {
-                    keepDraft[0] = another
-                    EditDrafts.clear(context, packId)
+                val saved = save(vm, packId, mediaId, pack, context, snackbar, another, { saving = it }) {
+                    keepDraft[0] = false
+                    if (mediaId == 0L) EditDrafts.clear(context)
+                    navigator.safeBack()
                 }
+                if (saved && another) EditDrafts.clear(context)
             }
             Unit
         }
@@ -280,8 +284,8 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: 
             EditorSheets(
                 vm = vm,
                 sheet = sheet,
-                packName = actualPack.pack.name,
-                packStickerCount = actualPack.stickers.size,
+                packStickerCount = pack?.stickers?.size?.takeIf { mediaId == 0L },
+                editing = mediaId > 0,
                 onDismiss = { sheet = null },
                 onSave = {
                     sheet = null
@@ -299,12 +303,14 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: 
 @Suppress("LongParameterList")
 private suspend fun save(
     vm: StickerEditorViewModel,
-    pack: StickerPackWithStickers,
+    packId: Long,
+    mediaId: Long,
+    pack: StickerPackWithStickers?,
     context: android.content.Context,
     snackbar: SnackbarHostState,
     another: Boolean,
     setSaving: (Boolean) -> Unit,
-    openSticker: (com.ramcosta.composedestinations.spec.Direction, androidx.navigation.NavOptionsBuilder.() -> Unit) -> Unit
+    close: () -> Unit
 ) : Boolean {
     val problem = when {
         vm.source == null -> R.string.hint_choose_image
@@ -314,7 +320,7 @@ private suspend fun save(
         }
         !vm.hasEmoji -> R.string.hint_pick_emoji
         (vm.previewInfo?.webp?.bytes?.size ?: 0) > STICKER_MAX_BYTES -> R.string.error_too_large
-        pack.stickers.size >= MAX_STICKERS_PER_PACK -> R.string.error_pack_full
+        mediaId == 0L && (pack?.stickers?.size ?: 0) >= MAX_PACK_STICKERS -> R.string.error_pack_full
         else -> null
     }
     if (problem != null) {
@@ -323,9 +329,10 @@ private suspend fun save(
     }
 
     setSaving(true)
-    val sticker = vm.save(context, pack.pack)
+    val media = vm.save(context, mediaId)
+    if (media != null && packId > 0 && mediaId == 0L) with(context) { StickerRepository.addToPack(packId, listOf(media.id)) }
     setSaving(false)
-    if (sticker == null) {
+    if (media == null) {
         snackbar.showSnackbar(context.getString(R.string.error_save_failed))
         return false
     }
@@ -336,8 +343,6 @@ private suspend fun save(
         snackbar.showSnackbar(
             if (more > 0) context.getString(R.string.sticker_added_more, more) else context.getString(R.string.sticker_added)
         )
-    } else openSticker(StickerScreenDestination(stickerId = sticker.id)) {
-        popUpTo(StickerPackScreenDestination.route)
-    }
+    } else close()
     return true
 }

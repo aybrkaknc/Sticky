@@ -22,6 +22,7 @@ import com.aybrkaknc.sticky.backup.BackupSnapshot
 import com.aybrkaknc.sticky.backup.Manifest
 import com.aybrkaknc.sticky.backup.Pack
 import com.aybrkaknc.sticky.backup.Sticker
+import com.aybrkaknc.sticky.models.Media
 import com.aybrkaknc.sticky.models.StickerPack
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
 import com.aybrkaknc.sticky.util.resolveStickerImage
@@ -60,42 +61,77 @@ object BackupRepository {
         }
     }
 
+    /** Section that holds library pictures which are in no pack. It never becomes a pack on restore. */
+    const val LIBRARY_UUID = "00000000-0000-0000-0000-000000000001"
+    private const val LIBRARY_NAME = "Sticky library"
+
+    /** Library pictures that no pack holds. */
+    fun looseMedia(packs: List<StickerPackWithStickers>, library: List<Media>): List<Media> {
+        val held = packs.flatMap { pack -> pack.stickers.map { it.mediaId } }.toSet()
+        return library.filter { it.id !in held }
+    }
+
     context(context: Context)
-    fun buildBackup(packs: List<StickerPackWithStickers>, author: String): ByteArray = Backup.backup(
-        meta = Manifest.Meta(
-            author = author,
-            date = System.currentTimeMillis()
-        ),
-        packs = packs.associate {
-            Pack.Meta(
-                id = UUID.fromString(it.pack.uuid),
-                name = it.pack.name,
-                author = it.pack.publisher,
-                iconFile = it.pack.trayImageFile,
-                email = it.pack.publisherEmail,
-                website = it.pack.publisherWebsite,
-                privacyPolicy = it.pack.privacyPolicyWebsite,
-                licenseAgreement = it.pack.licenseAgreementWebsite,
-                version = it.pack.imageDataVersion,
-                avoidCache = it.pack.avoidCache,
-                animated = it.pack.animatedStickerPack,
-                appStoreLink = it.pack.iosAppStoreLink,
-                playStoreLink = it.pack.androidPlayStoreLink
-            ) to context.resolveStickerImage(it.pack.trayImageFile)
-        },
-        stickers = packs.flatMap { pack ->
-            pack.stickers.map {
-                Sticker.Meta(
-                    id = UUID.randomUUID(),
-                    packId = UUID.fromString(pack.pack.uuid),
-                    iconFile = it.imageFileName,
-                    emojis = it.emojis
-                ) to context.resolveStickerImage(it.imageFileName)
+    fun buildBackup(packs: List<StickerPackWithStickers>, author: String, loose: List<Media> = emptyList()): ByteArray {
+        val library = Database.libraryBlocking().associateBy { it.id }
+        val packMeta = packs.associate {
+            packMeta(it.pack) to context.resolveStickerImage(it.pack.trayImageFile)
+        }.toMutableMap()
+        // The original picture is saved, not the animated copy a mixed pack sends to WhatsApp.
+        val stickers = packs.flatMap { pack ->
+            pack.stickers.map { entry ->
+                val media = library[entry.mediaId]
+                val file = media?.fileName ?: entry.imageFileName
+                stickerMeta(UUID.fromString(pack.pack.uuid), file, media, entry.emojis) to context.resolveStickerImage(file)
             }
-        }.toMap()
+        }.toMap().toMutableMap()
+
+        if (loose.isNotEmpty()) {
+            val section = UUID.fromString(LIBRARY_UUID)
+            val cover = loose.first().fileName
+            val pack = StickerPack(name = LIBRARY_NAME, publisher = author, trayImageFile = cover, uuid = LIBRARY_UUID)
+            packMeta[packMeta(pack)] = context.resolveStickerImage(cover)
+            loose.forEach {
+                stickers[stickerMeta(section, it.fileName, it, it.emojis)] = context.resolveStickerImage(it.fileName)
+            }
+        }
+
+        return Backup.backup(
+            meta = Manifest.Meta(author = author, date = System.currentTimeMillis()),
+            packs = packMeta,
+            stickers = stickers
+        )
+    }
+
+    private fun packMeta(pack: StickerPack) = Pack.Meta(
+        id = UUID.fromString(pack.uuid),
+        name = pack.name,
+        author = pack.publisher,
+        iconFile = pack.trayImageFile,
+        email = pack.publisherEmail,
+        website = pack.publisherWebsite,
+        privacyPolicy = pack.privacyPolicyWebsite,
+        licenseAgreement = pack.licenseAgreementWebsite,
+        version = pack.imageDataVersion,
+        avoidCache = pack.avoidCache,
+        animated = pack.animatedStickerPack,
+        appStoreLink = pack.iosAppStoreLink,
+        playStoreLink = pack.androidPlayStoreLink
     )
 
-    /** Adds every pack of [snapshot] that is not on the device yet (matched by uuid) and returns how many were added. */
+    private fun stickerMeta(packId: UUID, file: String, media: Media?, emojis: List<String>) = Sticker.Meta(
+        id = media?.let { UUID.fromString(it.uuid) } ?: UUID.randomUUID(),
+        packId = packId,
+        iconFile = file,
+        emojis = emojis,
+        name = media?.name.orEmpty(),
+        animated = media?.animated
+    )
+
+    /**
+     * Adds what [snapshot] holds and the device does not: packs are matched by uuid, pictures too.
+     * Returns the number of packs added, counting new loose pictures as one more.
+     */
     context(context: Context)
     suspend fun importSnapshot(snapshot: BackupSnapshot): Int = withContext(Dispatchers.IO) {
         val known = Database.getPacksBlocking().map { it.pack.uuid }.toMutableSet()
@@ -103,7 +139,24 @@ object BackupRepository {
         var added = 0
 
         snapshot.packs.forEach { (meta, trayBytes) ->
-            if (!known.add(meta.id.toString())) return@forEach
+            val library = meta.id.toString() == LIBRARY_UUID
+            if (!library && !known.add(meta.id.toString())) return@forEach
+
+            var newPictures = 0
+            val ids = stickers[meta.id].orEmpty().mapNotNull { (sticker, bytes) ->
+                Database.mediaByUuid(sticker.id.toString())?.id ?: StickerRepository.addMedia(
+                    bytes = bytes,
+                    emojis = sticker.emojis,
+                    name = sticker.name,
+                    uuid = sticker.id.toString(),
+                    animated = sticker.animated
+                )?.also { newPictures++ }?.id
+            }
+            if (library) {
+                if (newPictures > 0) added++
+                return@forEach
+            }
+
             val restored = StickerRepository.restorePack(
                 pack = StickerPack(
                     name = meta.name,
@@ -115,11 +168,10 @@ object BackupRepository {
                     licenseAgreementWebsite = meta.licenseAgreement,
                     imageDataVersion = meta.version,
                     avoidCache = meta.avoidCache,
-                    animatedStickerPack = meta.animated,
                     uuid = meta.id.toString()
                 ),
                 trayBytes = trayBytes,
-                stickers = stickers[meta.id].orEmpty().map { it.key.emojis to it.value }
+                mediaIds = ids
             )
             if (restored != null) added++
         }
@@ -133,7 +185,8 @@ object BackupRepository {
     ) = withContext(Dispatchers.IO) {
         val failure = runCatching {
             destination.useAsOutput(MIME_TYPE) { output ->
-                buildBackup(StickerRepository.packs.value, author).inputStream().copyTo(output)
+                val packs = Database.getPacksBlocking()
+                buildBackup(packs, author, looseMedia(packs, Database.libraryBlocking())).inputStream().copyTo(output)
             }
         }.exceptionOrNull()
         failure?.printStackTrace()

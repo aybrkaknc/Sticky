@@ -31,6 +31,21 @@ data class StickerPack(
     val uuid: String = UUID.randomUUID().toString()
 )
 
+/** One picture of the library. Packs hold [Sticker] rows that point back to it. */
+@Entity
+data class Media(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val uuid: String = UUID.randomUUID().toString(),
+    val fileName: String,
+    val emojis: List<String>,
+    val size: Long,
+    val animated: Boolean,
+    val name: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+/** A library picture inside a pack. [imageFileName] is the file WhatsApp gets for this pack. */
 @Entity(
     foreignKeys = [
         ForeignKey(
@@ -50,7 +65,9 @@ data class Sticker(
     val emojis: List<String>,
     val size: Long,
     @ColumnInfo(defaultValue = "")
-    val name: String = ""
+    val name: String = "",
+    @ColumnInfo(defaultValue = "0")
+    val mediaId: Long = 0
 )
 
 data class StickerPackWithStickers(

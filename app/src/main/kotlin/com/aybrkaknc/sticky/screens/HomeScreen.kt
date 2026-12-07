@@ -1,7 +1,13 @@
 package com.aybrkaknc.sticky.screens
 
-import com.aybrkaknc.sticky.ui.components.DialogButton
-import androidx.compose.material.icons.filled.Share
+import com.aybrkaknc.sticky.stickers.render
+import com.aybrkaknc.sticky.stickers.PresetIcon
+import android.widget.Toast
+import com.aybrkaknc.sticky.Database
+import com.aybrkaknc.sticky.destinations.PackPickerScreenDestination
+import com.aybrkaknc.sticky.destinations.StickerScreenDestination
+import com.aybrkaknc.sticky.screens.gif.GifSourceSheet
+import com.aybrkaknc.sticky.screens.sticker.StickerSourceSheet
 import com.aybrkaknc.sticky.ui.components.StickyIconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -28,9 +34,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.layout.Column
-import com.aybrkaknc.sticky.ui.components.StickyDialog
 import com.aybrkaknc.sticky.ui.components.StickyDropdownMenu
-import com.aybrkaknc.sticky.ui.components.StickyTextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -79,20 +83,34 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val everyPack by StickerRepository.packs.collectAsState()
-    val stickerPacks = everyPack.filter { !it.pack.animatedStickerPack }
-    val pagerState = rememberPagerState(initialPage = if (PackPreferences.gifTab) 1 else 0, pageCount = { 2 })
+    val library by remember { Database.library() }.collectAsState(initial = emptyList())
+    val pagerState = rememberPagerState(initialPage = PackPreferences.homeTab.coerceIn(0, PACKS_PAGE), pageCount = { PACKS_PAGE + 1 })
     val scope = rememberCoroutineScope()
-    val gifPage = pagerState.currentPage == 1
+    val page = pagerState.currentPage
 
-    LaunchedEffect(pagerState.settledPage) { PackPreferences.gifTab = pagerState.settledPage == 1 }
+    LaunchedEffect(pagerState.settledPage) { PackPreferences.homeTab = pagerState.settledPage }
 
     var menuPack by remember { mutableStateOf<Long?>(null) }
     var selecting by remember { mutableStateOf(false) }
     val selected = remember { mutableStateListOf<Long>() }
+    val picked = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDeleteMedia by remember { mutableStateOf(false) }
+    var choosePack by remember { mutableStateOf(false) }
+    var addSticker by remember { mutableStateOf(false) }
+    var addGif by remember { mutableStateOf(false) }
+
+    // Packs sits below the other two tabs, so going to or from it jumps instead of sliding past the GIF page.
+    fun showPage(target: Int) {
+        scope.launch {
+            if (target == PACKS_PAGE || pagerState.currentPage == PACKS_PAGE) pagerState.scrollToPage(target)
+            else pagerState.animateScrollToPage(target)
+        }
+    }
 
     fun clearSelection() {
         selected.clear()
+        picked.clear()
         selecting = false
     }
 
@@ -101,7 +119,11 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         if (selected.isEmpty()) selecting = false
     }
 
-    BackHandler(enabled = selecting) { clearSelection() }
+    fun togglePicked(id: Long) {
+        if (id in picked) picked -= id else picked += id
+    }
+
+    BackHandler(enabled = selecting || picked.isNotEmpty()) { clearSelection() }
 
     if (confirmDelete) ConfirmationDialog(
         title = stringResource(R.string.delete_confirmation_title),
@@ -119,53 +141,82 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
     )
 
-    var linkTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    linkTarget?.let { (packId, url) ->
-        VideoLinkFlow(packId, url, 0, onDismiss = { linkTarget = null }, onDone = { linkTarget = null })
+    if (confirmDeleteMedia) ConfirmationDialog(
+        title = stringResource(R.string.delete_confirmation_title),
+        question = stringResource(
+            R.string.library_delete_question,
+            picked.size,
+            everyPack.count { pack -> pack.stickers.any { it.mediaId in picked } }
+        ),
+        confirmButton = stringResource(R.string.delete),
+        icon = Icons.Filled.Delete,
+        danger = true,
+        onDismiss = { confirmed ->
+            confirmDeleteMedia = false
+            if (confirmed) {
+                val doomed = library.filter { it.id in picked }
+                clearSelection()
+                scope.launch { with(context) { StickerRepository.deleteMedia(doomed) } }
+            }
+        }
+    )
+
+    if (choosePack) {
+        fun addTo(packIds: List<Long>, ids: List<Long>) {
+            scope.launch {
+                val added = with(context) { packIds.sumOf { StickerRepository.addToPack(it, ids) } }
+                Toast.makeText(context, context.getString(R.string.added_count, added), Toast.LENGTH_SHORT).show()
+            }
+        }
+        ChoosePackSheet(
+            media = picked.mapNotNull { id -> library.firstOrNull { it.id == id } },
+            packs = everyPack,
+            onDismiss = { choosePack = false },
+            onAdd = { packIds ->
+                val ids = picked.toList()
+                choosePack = false
+                clearSelection()
+                addTo(packIds, ids)
+            },
+            onNewPack = { name ->
+                val ids = picked.toList()
+                choosePack = false
+                clearSelection()
+                scope.launch {
+                    // WhatsApp needs an author, so the last one is used, or the app name for the first pack.
+                    val publisher = PackPreferences.lastPublisher.ifBlank { context.getString(R.string.app_label) }
+                    val pack = with(context) {
+                        StickerRepository.insertPack(name, publisher, PresetIcon.entries.first().render(this))
+                    }
+                    if (pack != null) addTo(listOf(pack.id), ids)
+                }
+            }
+        )
     }
 
-    if (IncomingImages.uris.isNotEmpty() || IncomingImages.link != null) {
+    // A picture, video or link shared by another app goes straight to its editor and into the library.
+    var sharedLink by remember { mutableStateOf<String?>(null) }
+    sharedLink?.let { url ->
+        VideoLinkFlow(0, url, 0, onDismiss = { sharedLink = null }, onDone = { sharedLink = null })
+    }
+    LaunchedEffect(IncomingImages.uris, IncomingImages.link) {
         val kind = IncomingImages.animatedKind
-        val sharedLink = IncomingImages.link
-        val targets = if (kind != null || sharedLink != null) everyPack.filter { it.pack.animatedStickerPack } else stickerPacks
-        StickyDialog(
-            onDismissRequest = IncomingImages::dismiss,
-            title = stringResource(R.string.share_pick_pack),
-            badge = Icons.Filled.Share,
-            text = {
-                if (targets.isEmpty()) Text(text = stringResource(if (kind != null || sharedLink != null) R.string.share_no_gif_pack else R.string.share_no_pack))
-                else Column {
-                    targets.forEach { entry ->
-                        StickyTextButton(onClick = {
-                            if (sharedLink != null) {
-                                linkTarget = entry.pack.id to sharedLink
-                                IncomingImages.dismiss()
-                            } else if (kind != null) {
-                                val uri = IncomingImages.take().first()
-                                val end = if (kind == GifSourceKind.VIDEO) {
-                                    minOf(videoDurationMs(context, uri), ANIMATED_MAX_MS.toLong())
-                                } else 0L
-                                navigator.navigateTo(
-                                    GifEditorScreenDestination(
-                                        packId = entry.pack.id,
-                                        kind = kind.name,
-                                        uris = uri.toString(),
-                                        endMs = end
-                                    )
-                                )
-                            } else navigator.navigateTo(CreateNewStickerScreenDestination(packId = entry.pack.id))
-                        }) { Text(text = entry.pack.name) }
-                    }
-                }
-            },
-            confirmButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = IncomingImages::dismiss) }
-        )
+        when {
+            IncomingImages.link != null -> sharedLink = IncomingImages.takeLink()
+            IncomingImages.uris.isEmpty() -> Unit
+            kind != null -> {
+                val uri = IncomingImages.take().first()
+                val end = if (kind == GifSourceKind.VIDEO) minOf(videoDurationMs(context, uri), ANIMATED_MAX_MS.toLong()) else 0L
+                navigator.navigateTo(GifEditorScreenDestination(kind = kind.name, uris = uri.toString(), endMs = end))
+            }
+            else -> navigator.navigateTo(CreateNewStickerScreenDestination())
+        }
     }
 
     Scaffold(
         topBar = {
-            if (selecting) StickyTopBar(
-                title = stringResource(R.string.format_selected_count, selected.size),
+            if (selecting || picked.isNotEmpty()) StickyTopBar(
+                title = stringResource(R.string.format_selected_count, if (selecting) selected.size else picked.size),
                 navigationIcon = {
                     AppBarAction(
                         icon = Icons.Filled.Close,
@@ -177,7 +228,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                     AppBarAction(
                         icon = Icons.Filled.Delete,
                         contentDescription = stringResource(R.string.delete),
-                        onClick = { confirmDelete = true }
+                        onClick = { if (selecting) confirmDelete = true else confirmDeleteMedia = true }
                     )
                 }
             ) else StickyTopBar(
@@ -197,51 +248,82 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             )
         },
         bottomBar = {
-            if (selecting) BottomActionBar(
-                primaryLabel = stringResource(R.string.delete),
-                onPrimary = { confirmDelete = true }
-            ) else BottomActionBar(
-                primaryLabel = stringResource(if (gifPage) R.string.gif_new_pack else R.string.new_pack),
-                onPrimary = { navigator.navigateTo(CreateNewPackScreenDestination(animated = gifPage)) },
-                primaryModifier = Modifier.testTag("homeFab")
-            )
+            when {
+                selecting -> BottomActionBar(primaryLabel = stringResource(R.string.delete), onPrimary = { confirmDelete = true })
+                picked.isNotEmpty() -> BottomActionBar(
+                    primaryLabel = stringResource(R.string.library_add_to_pack, picked.size),
+                    onPrimary = { choosePack = true }
+                )
+                else -> BottomActionBar(
+                    primaryLabel = stringResource(
+                        when (page) {
+                            STICKER_PAGE -> R.string.new_sticker
+                            GIF_PAGE -> R.string.gif_add
+                            else -> R.string.new_pack
+                        }
+                    ),
+                    onPrimary = {
+                        when (page) {
+                            STICKER_PAGE -> addSticker = true
+                            GIF_PAGE -> addGif = true
+                            else -> navigator.navigateTo(CreateNewPackScreenDestination)
+                        }
+                    },
+                    primaryModifier = Modifier.testTag("homeFab")
+                )
+            }
         },
         modifier = modifier
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            if (!selecting) Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (!selecting && picked.isEmpty()) Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    StickyButton(
+                        text = stringResource(R.string.tab_sticker),
+                        onClick = { showPage(STICKER_PAGE) },
+                        secondary = page != STICKER_PAGE,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StickyButton(
+                        text = stringResource(R.string.tab_gif),
+                        onClick = { showPage(GIF_PAGE) },
+                        secondary = page != GIF_PAGE,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 StickyButton(
-                    text = stringResource(R.string.tab_sticker),
-                    onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                    secondary = gifPage,
-                    modifier = Modifier.weight(1f)
-                )
-                StickyButton(
-                    text = stringResource(R.string.tab_gif),
-                    onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                    secondary = !gifPage,
-                    modifier = Modifier.weight(1f)
+                    text = stringResource(R.string.tab_packs),
+                    onClick = { showPage(PACKS_PAGE) },
+                    secondary = page != PACKS_PAGE,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
             HorizontalPager(
                 state = pagerState,
-                userScrollEnabled = !selecting,
+                userScrollEnabled = !selecting && picked.isEmpty(),
                 modifier = Modifier.fillMaxWidth().weight(1f)
-            ) { page ->
-                val pagePacks = everyPack.filter { it.pack.animatedStickerPack == (page == 1) }
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (pagePacks.isEmpty()) {
-                        if (page == 1) GifEmpty(modifier = Modifier.align(Alignment.Center)) else StickerEmpty(
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    } else LazyColumn(
+            ) { shownPage ->
+                if (shownPage != PACKS_PAGE) {
+                    LibraryPage(
+                        media = library.filter { it.animated == (shownPage == GIF_PAGE) },
+                        empty = stringResource(if (shownPage == GIF_PAGE) R.string.library_empty_gifs else R.string.library_empty_stickers),
+                        selected = picked,
+                        onClick = {
+                            if (picked.isNotEmpty()) togglePicked(it.id)
+                            else navigator.navigateTo(StickerScreenDestination(mediaId = it.id))
+                        },
+                        onLongClick = { togglePicked(it.id) }
+                    )
+                } else Box(modifier = Modifier.fillMaxSize()) {
+                    if (everyPack.isEmpty()) StickerEmpty(modifier = Modifier.align(Alignment.Center))
+                    else LazyColumn(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(pagePacks, key = { it.pack.id }) {
+                        items(everyPack, key = { it.pack.id }) {
                             Box(modifier = Modifier.animateItem()) {
                                 PackCard(
                                     pack = it,
@@ -250,7 +332,11 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                                         if (selecting) toggle(it.pack.id)
                                         else navigator.navigateTo(StickerPackScreenDestination(packId = it.pack.id))
                                     },
-                                    onLongClick = { menuPack = it.pack.id }
+                                    onLongClick = { menuPack = it.pack.id },
+                                    onAdd = {
+                                        if (selecting) toggle(it.pack.id)
+                                        else navigator.navigateTo(PackPickerScreenDestination(packId = it.pack.id))
+                                    }
                                 )
                                 StickyDropdownMenu(expanded = menuPack == it.pack.id, onDismissRequest = { menuPack = null }) {
                                     StickyMenuItem(
@@ -288,7 +374,14 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             }
         }
     }
+
+    if (addSticker) StickerSourceSheet(packId = 0, onDismiss = { addSticker = false })
+    if (addGif) GifSourceSheet(packId = 0, onDismiss = { addGif = false })
 }
+
+private const val STICKER_PAGE = 0
+private const val GIF_PAGE = 1
+private const val PACKS_PAGE = 2
 
 @Composable
 private fun StickerEmpty(modifier: Modifier = Modifier) = Column(
@@ -304,21 +397,6 @@ private fun StickerEmpty(modifier: Modifier = Modifier) = Column(
     )
     Text(
         text = stringResource(R.string.home_empty),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
-    )
-}
-
-@Composable
-private fun GifEmpty(modifier: Modifier = Modifier) = Column(
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(6.dp),
-    modifier = modifier.padding(32.dp)
-) {
-    Text(text = stringResource(R.string.gif_empty_title), style = MaterialTheme.typography.titleMedium)
-    Text(
-        text = stringResource(R.string.gif_empty_body),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center

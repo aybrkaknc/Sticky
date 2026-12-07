@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.backup.Backup
+import com.aybrkaknc.sticky.models.Media
 import com.aybrkaknc.sticky.models.StickerPackWithStickers
 import com.aybrkaknc.sticky.stickers.BackupRepository
 import com.aybrkaknc.sticky.stickers.animated.AnimWebp
@@ -44,6 +45,7 @@ data class RemotePack(
 
 /** Keeps every pack as a zip plus viewable PNGs in a visible `Sticky` folder of the user's Drive. */
 object DriveBackup {
+    private const val LIBRARY_FOLDER = "Library"
     private const val ROOT_NAME = "Sticky"
     private const val KEY_PACK = "packUuid"
     private const val KEY_KIND = "kind"
@@ -81,8 +83,15 @@ object DriveBackup {
             val pending = packs.filter {
                 remote[it.pack.uuid] == null || prefs.getString(it.pack.uuid, null) != signature(it)
             }
-            pendingCount = pending.size
-            _state.value = SyncState(running = true, total = pending.size)
+            val loose = BackupRepository.looseMedia(packs, withContext(Dispatchers.IO) { Database.libraryBlocking() })
+            val librarySignature = loose.joinToString { "${it.uuid}:${it.fileName}:${it.name}" }.hashCode().toString()
+            val libraryPending = loose.isNotEmpty() && (
+                remote[BackupRepository.LIBRARY_UUID] == null ||
+                    prefs.getString(BackupRepository.LIBRARY_UUID, null) != librarySignature
+                )
+
+            pendingCount = pending.size + if (libraryPending) 1 else 0
+            _state.value = SyncState(running = true, total = pendingCount)
             pending.forEachIndexed { index, pack ->
                 var steps = 0
                 val units = 1 + pack.stickers.size
@@ -92,7 +101,7 @@ object DriveBackup {
                         _state.value = SyncState(
                             running = true,
                             done = index,
-                            total = pending.size,
+                            total = pendingCount,
                             fraction = steps / units.toFloat(),
                             failed = failed.toList()
                         )
@@ -104,7 +113,18 @@ object DriveBackup {
                     e.printStackTrace()
                     failed += pack.pack.name
                 }
-                _state.value = SyncState(running = true, done = index + 1, total = pending.size, failed = failed.toList())
+                _state.value = SyncState(running = true, done = index + 1, total = pendingCount, failed = failed.toList())
+            }
+            if (libraryPending) {
+                try {
+                    syncLibrary(context, api, root.id, remote[BackupRepository.LIBRARY_UUID], loose)
+                    prefs.edit().putString(BackupRepository.LIBRARY_UUID, librarySignature).apply()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    e.printStackTrace()
+                    failed += LIBRARY_FOLDER
+                }
             }
         } finally {
             _state.value = SyncState(done = pendingCount - failed.size, total = pendingCount, failed = failed.toList())
@@ -115,6 +135,19 @@ object DriveBackup {
         } else {
             DrivePreferences.lastError = failed.joinToString()
         }
+    }
+
+    private suspend fun syncLibrary(context: Context, api: DriveApi, rootId: String, existing: DriveFile?, loose: List<Media>) {
+        val folder = existing ?: api.createFolder(LIBRARY_FOLDER, rootId, mapOf(KEY_PACK to BackupRepository.LIBRARY_UUID))
+        val zip = withContext(Dispatchers.IO) { with(context) { BackupRepository.buildBackup(emptyList(), AUTHOR, loose) } }
+        api.upload(
+            name = "$LIBRARY_FOLDER.zip",
+            mime = ZIP_MIME,
+            bytes = zip,
+            parentId = folder.id,
+            existingId = api.list(folder.id).firstOrNull { it.properties[KEY_KIND] == KIND_ZIP }?.id,
+            properties = mapOf(KEY_KIND to KIND_ZIP)
+        )
     }
 
     private suspend fun syncPack(
@@ -130,7 +163,7 @@ object DriveBackup {
         if (existing != null && existing.name != folderName) api.rename(existing.id, folderName)
 
         val children = api.list(folder.id)
-        val zip = with(context) { BackupRepository.buildBackup(listOf(pack), AUTHOR) }
+        val zip = withContext(Dispatchers.IO) { with(context) { BackupRepository.buildBackup(listOf(pack), AUTHOR) } }
         api.upload(
             name = "${pack.pack.name.safeName()}.zip",
             mime = ZIP_MIME,

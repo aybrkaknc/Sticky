@@ -37,7 +37,7 @@ object EmojiData {
             .sortedBy { entry -> words.sumOf { " ${entry.keywords}".indexOf(" $it") } }
     }
 
-    private fun fold(text: String): String =
+    internal fun fold(text: String): String =
         Normalizer.normalize(text.replace('İ', 'i').replace('I', 'i').replace('ı', 'i').lowercase(), Normalizer.Form.NFD)
             .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
 }

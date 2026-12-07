@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.aybrkaknc.sticky.models.StickerPack
+import com.aybrkaknc.sticky.models.Media
 import com.aybrkaknc.sticky.screens.sticker.CropState
 import com.aybrkaknc.sticky.stickers.Decoration
 import com.aybrkaknc.sticky.stickers.StickerRepository
@@ -283,12 +283,13 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    suspend fun save(pack: StickerPack): Boolean {
-        val result = encoded() ?: return false
-        val saved = with(getApplication<Application>()) {
-            StickerRepository.insertAnimatedSticker(pack, result.bytes, emojis)
+    /** Saves into the library; with [mediaId] the picture being edited is replaced. */
+    suspend fun save(mediaId: Long): Media? {
+        val result = encoded() ?: return null
+        return with(getApplication<Application>()) {
+            if (mediaId > 0) StickerRepository.replaceMedia(mediaId, result.bytes, emojis, animated = true)
+            else StickerRepository.insertAnimatedSticker(result.bytes, emojis)
         }
-        return saved != null
     }
 
     override fun onCleared() {

@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,11 +56,16 @@ import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.CreateNewStickerScreenDestination
 import com.aybrkaknc.sticky.destinations.EditPackScreenDestination
 import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
-import com.aybrkaknc.sticky.screens.gif.GifSourceSheet
 import com.aybrkaknc.sticky.stickers.animated.AnimatedWebpImage
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.destinations.StickerScreenDestination
 import com.aybrkaknc.sticky.stickers.StickerRepository
+import com.aybrkaknc.sticky.stickers.MAX_PACK_STICKERS
+import com.aybrkaknc.sticky.destinations.PackPickerScreenDestination
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.aybrkaknc.sticky.stickers.shareSticker
 import com.aybrkaknc.sticky.stickers.whatsapp.addToWhatsapp
 import com.aybrkaknc.sticky.ui.components.AppBarAction
@@ -82,7 +86,7 @@ import com.bumptech.glide.integration.compose.GlideImage
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 
-private const val MAX_STICKERS = 30
+private const val MAX_STICKERS = MAX_PACK_STICKERS
 private const val MIN_STICKERS = 3
 
 private val WhatsappGreen = Color(0xFF25D366)
@@ -103,8 +107,7 @@ fun StickerPackScreen(packId: Long) {
     val selected = remember { mutableStateListOf<Long>() }
     var deleteTarget by remember { mutableStateOf<DeleteTarget?>(null) }
     var menuSticker by remember { mutableStateOf<Long?>(null) }
-    var showGifSource by remember { mutableStateOf(false) }
-    var showStickerSource by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     var showSizeInfo by remember { mutableStateOf(false) }
 
@@ -117,22 +120,21 @@ fun StickerPackScreen(packId: Long) {
 
     pack?.let { actualPack ->
         deleteTarget?.let { target ->
+            val selection = target == DeleteTarget.SELECTION
             ConfirmationDialog(
-                title = stringResource(R.string.delete_confirmation_title),
-                question = if (target == DeleteTarget.SELECTION) pluralStringResource(
-                    id = R.plurals.delete_confirmation_description,
-                    count = selected.size
-                ) else stringResource(R.string.delete_all_confirmation_description),
-                confirmButton = stringResource(R.string.delete),
+                title = stringResource(if (selection) R.string.pack_remove else R.string.delete_confirmation_title),
+                question = if (selection) stringResource(R.string.pack_remove_question, selected.size)
+                else stringResource(R.string.delete_all_confirmation_description),
+                confirmButton = stringResource(if (selection) R.string.pack_remove else R.string.delete),
                 icon = Icons.Filled.Delete,
-        danger = true,
+                danger = true,
                 onDismiss = { confirmed ->
                     deleteTarget = null
                     if (confirmed) with(context) {
-                        if (target == DeleteTarget.SELECTION) {
-                            val selectedStickers = actualPack.stickers.filter { it.id in selected }
+                        if (selection) {
+                            val chosen = actualPack.stickers.filter { it.id in selected }
                             clearSelection()
-                            selectedStickers.forEach { StickerRepository.deleteSticker(it) }
+                            scope.launch { StickerRepository.removeFromPack(chosen) }
                         } else {
                             StickerRepository.deletePack(actualPack)
                             navigator.safeBack()
@@ -172,7 +174,7 @@ fun StickerPackScreen(packId: Long) {
                     actions = {
                         AppBarAction(
                             icon = Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.delete),
+                            contentDescription = stringResource(R.string.pack_remove),
                             onClick = { deleteTarget = DeleteTarget.SELECTION }
                         )
                     }
@@ -220,15 +222,12 @@ fun StickerPackScreen(packId: Long) {
                     )
                     when {
                         selecting -> BottomActionBar(
-                            primaryLabel = stringResource(R.string.delete),
+                            primaryLabel = stringResource(R.string.pack_remove),
                             onPrimary = { deleteTarget = DeleteTarget.SELECTION }
                         )
                         actualPack.stickers.size < MAX_STICKERS -> BottomActionBar(
-                            primaryLabel = stringResource(if (actualPack.pack.animatedStickerPack) R.string.gif_add else R.string.new_sticker),
-                            onPrimary = {
-                                if (actualPack.pack.animatedStickerPack) showGifSource = true
-                                else showStickerSource = true
-                            },
+                            primaryLabel = stringResource(R.string.picker_title),
+                            onPrimary = { navigator.navigateTo(PackPickerScreenDestination(packId = packId)) },
                             extraLabel = if (actualPack.stickers.isEmpty()) null else stringResource(R.string.pack_add_to_whatsapp),
                             onExtra = addToWhatsapp,
                             extraColor = WhatsappGreen
@@ -258,7 +257,7 @@ fun StickerPackScreen(packId: Long) {
                                 if (it.id in selected) selected -= it.id else selected += it.id
                                 if (selected.isEmpty()) selecting = false
                             } else
-                                navigator.navigateTo(StickerScreenDestination(stickerId = it.id))
+                                navigator.navigateTo(StickerScreenDestination(mediaId = it.mediaId, packId = packId))
                         },
                         onLongClick = { menuSticker = it.id },
                         modifier = Modifier.animateItem().fillMaxWidth().aspectRatio(1f),
@@ -302,7 +301,10 @@ fun StickerPackScreen(packId: Long) {
                                 icon = Icons.Filled.Share,
                                 onClick = {
                                     menuSticker = null
-                                    context.shareSticker(it.imageFileName)
+                                    scope.launch {
+                                        val original = withContext(Dispatchers.IO) { Database.mediaBlocking(it.mediaId)?.fileName }
+                                        context.shareSticker(original ?: it.imageFileName)
+                                    }
                                 }
                             )
                             StickyMenuItem(
@@ -310,22 +312,20 @@ fun StickerPackScreen(packId: Long) {
                                 icon = Icons.Filled.Edit,
                                 onClick = {
                                     menuSticker = null
-                                    if (actualPack.pack.animatedStickerPack) navigator.navigateTo(
-                                        GifEditorScreenDestination(
-                                            packId = actualPack.pack.id,
-                                            kind = GifSourceKind.ANIMATED.name,
-                                            uris = android.net.Uri.fromFile(context.resolveStickerImage(it.imageFileName)).toString()
-                                        )
-                                    ) else navigator.navigateTo(
-                                        CreateNewStickerScreenDestination(
-                                            packId = actualPack.pack.id,
-                                            sourceFile = it.imageFileName
-                                        )
-                                    )
+                                    scope.launch {
+                                        val media = withContext(Dispatchers.IO) { Database.mediaBlocking(it.mediaId) } ?: return@launch
+                                        if (media.animated) navigator.navigateTo(
+                                            GifEditorScreenDestination(
+                                                kind = GifSourceKind.ANIMATED.name,
+                                                uris = android.net.Uri.fromFile(context.resolveStickerImage(media.fileName)).toString(),
+                                                mediaId = media.id
+                                            )
+                                        ) else navigator.navigateTo(CreateNewStickerScreenDestination(mediaId = media.id))
+                                    }
                                 }
                             )
                             StickyMenuItem(
-                                text = stringResource(R.string.delete),
+                                text = stringResource(R.string.pack_remove),
                                 icon = Icons.Filled.Delete,
                                 onClick = {
                                     menuSticker = null
@@ -339,11 +339,6 @@ fun StickerPackScreen(packId: Long) {
                 }
             }
         }
-        if (showGifSource) GifSourceSheet(packId = actualPack.pack.id, onDismiss = { showGifSource = false })
-        if (showStickerSource) com.aybrkaknc.sticky.screens.sticker.StickerSourceSheet(
-            packId = actualPack.pack.id,
-            onDismiss = { showStickerSource = false }
-        )
     }
 }
 

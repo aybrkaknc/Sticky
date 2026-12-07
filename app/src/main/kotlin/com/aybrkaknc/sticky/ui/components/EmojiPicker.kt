@@ -1,6 +1,15 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import com.aybrkaknc.sticky.ui.kit.StickyKit
+import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,14 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,23 +67,45 @@ fun StickerEmojiPicker(
         PackPreferences.recentEmojis = (listOf(emoji) + recent.filter { it != emoji }).take(RECENT_MAX).joinToString(" ")
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    val edge = StickyKit.ink
+    val shade = StickyKit.shadow
+    val step = with(LocalDensity.current) { StickyKit.TileShadow.toPx() }
+
+    // Search, categories and emojis are one panel, parted only by lines.
+    Column(
+        modifier = modifier
+            .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
+            .fillMaxWidth()
+            .drawBehind { stepShadow(shade, step) }
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(StickyKit.TileBorder, edge)
+            .padding(StickyKit.TileBorder)
+    ) {
         StickySearchField(
             value = query,
             onValueChange = { query = it },
             hint = stringResource(R.string.emoji_search),
-            modifier = Modifier.fillMaxWidth()
+            framed = false
         )
-        if (!searching && tabs.isNotEmpty()) ScrollableTabRow(selectedTabIndex = selected, edgePadding = 0.dp) {
-            tabs.forEachIndexed { index, (icon, _) ->
-                Tab(
-                    selected = selected == index,
-                    onClick = { selectedIcon = icon },
-                    text = { Text(text = icon, fontSize = 20.sp, maxLines = 1) }
-                )
+        HorizontalDivider(thickness = StickyKit.TileBorder, color = edge)
+        if (!searching && tabs.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth()) {
+                tabs.forEachIndexed { index, (icon, _) ->
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(if (selected == index) StickyKit.Amber else Color.Transparent)
+                            .clickable { selectedIcon = icon }
+                            .padding(vertical = 6.dp)
+                    ) {
+                        Text(text = icon, fontSize = 18.sp, maxLines = 1)
+                    }
+                }
             }
+            HorizontalDivider(thickness = StickyKit.TileBorder, color = edge)
         }
-        Box(modifier = Modifier.fillMaxWidth().height(PICKER_HEIGHT).padding(top = 8.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().height(PICKER_HEIGHT).padding(horizontal = 4.dp)) {
             if (searching && shown.isEmpty()) Text(
                 text = stringResource(R.string.emoji_no_results),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

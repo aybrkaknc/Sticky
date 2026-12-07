@@ -42,11 +42,7 @@
     <string name="color_picker">Renk seç…</string>
 
     <string name="delete_confirmation_title">Silinsin mi?</string>
-    <plurals name="delete_confirmation_description">
-        <item quantity="one">Çıkartmayı silmek istediğine emin misin?</item>
-        <item quantity="other">Çıkartmaları silmek istediğine emin misin?</item>
-    </plurals>
-    <string name="delete_all_confirmation_description">Çıkartma paketini silmek istediğine emin misin?</string>
+    <string name="delete_all_confirmation_description">Paket silinir. Görselleri kütüphanede kalır.</string>
 
     <string name="settings">Ayarlar</string>
 
@@ -197,7 +193,7 @@
     <string name="drive_delete">Drive\'dan sil</string>
     <string name="drive_signin_failed">Google girişi yapılamadı.</string>
     <string name="drive_reauthorize">Erişim süresi doldu. Google Drive\'a yeniden bağlan.</string>
-    <string name="home_empty">Henüz paket yok. Çıkartma yapmaya başlamak için ilk paketini oluştur.</string>
+    <string name="home_empty">Henüz paket yok. Aşağıdaki düğmeyle oluştur.</string>
     <string name="pack_add_to_whatsapp">WhatsApp\'a ekle</string>
     <string name="sticker">Çıkartma</string>
     <string name="sticker_size">Boyut</string>
@@ -215,7 +211,7 @@
     <string name="preset_faces">Yüzler</string>
     <string name="preset_objects">Nesneler</string>
     <string name="preset_symbols">Semboller</string>
-    <string name="packs_delete_question">%1$d paket ve içindeki tüm çıkartmalar silinecek.</string>
+    <string name="packs_delete_question">Silinecek paket: %1$d. Görselleri kütüphanede kalır.</string>
     <string name="about">Hakkında</string>
     <string name="backup_saved">Yedek kaydedildi.</string>
     <string name="backup_failed">Yedek oluşturulamadı.</string>
@@ -261,9 +257,6 @@
     <string name="copy_saved">Kopya kaydedildi.</string>
     <string name="take_photo">Fotoğraf çek</string>
     <string name="zoom_hint">İki parmakla sıkıştırarak yakınlaştır ve taşı</string>
-    <string name="share_pick_pack">Hangi pakete?</string>
-    <string name="share_no_pack">Önce bir paket oluştur, sonra görseli yeniden paylaş.</string>
-    <string name="share_no_gif_pack">Önce bir GIF paketi oluştur, sonra animasyonu yeniden paylaş.</string>
     <string name="draft_restored">Yarım kalan çıkartmanın geri yüklendi.</string>
     <string name="sticker_added">Çıkartma pakete eklendi.</string>
     <string name="sticker_added_more">Eklendi. %1$d görsel daha sırada.</string>
@@ -392,12 +385,9 @@
     <string name="gif_set_end">Burada bitir</string>
     <string name="gif_mute">Sesi kapat</string>
     <string name="gif_unmute">Sesi aç</string>
-    <string name="gif_new_pack">Yeni GIF paketi</string>
-    <string name="gif_empty_title">Henüz GIF paketi yok</string>
-    <string name="gif_empty_body">Hareketli sticker yapmak için bir paket oluştur.</string>
     <string name="gif_video_failed">Bu video okunamadı.</string>
     <string name="pack_empty_title">Henüz sticker yok</string>
-    <string name="pack_empty_body">Bu pakete ilk sticker\'ını ekle.</string>
+    <string name="pack_empty_body">Aşağıdaki düğmeyle kütüphanenden görsel ekle.</string>
     <string name="ytdlp_group">Video indirici</string>
     <string name="ytdlp_description">yt-dlp %1$s. Yeni sürümü denetlemek için dokun.</string>
     <string name="ytdlp_updating">yt-dlp güncelleniyor...</string>
@@ -435,4 +425,28 @@
     <string name="about_licenses_full">Sticky, GPL-3.0 lisanslı özgür ve açık kaynak bir yazılımdır.\n\nÇıkartma aramasındaki emoji çizimleri: Google Noto Emoji (CC BY 4.0), Microsoft Fluent Emoji (MIT), OpenMoji (CC BY-SA 4.0).</string>
     <string name="about_licenses_open">Lisansı aç</string>
     <string name="about_footer">Sticky %1$s · kopyalamak için dokun</string>
+    <string name="tab_packs">Paketler</string>
+    <string name="library_search">Ad veya emoji ara</string>
+    <string name="library_empty_stickers">Henüz çıkartma yok. İlkini aşağıdan ekle.</string>
+    <string name="library_empty_gifs">Henüz GIF yok. İlkini aşağıdan ekle.</string>
+    <string name="library_add_to_pack">Pakete ekle (%1$d)</string>
+    <string name="library_delete_question">Kütüphaneden silinecek: %1$d. Görsel eksilecek paket: %2$d.</string>
+    <string name="library_name">Kütüphane</string>
+    <string name="library_loose">Hiçbir pakette olmayan görseller</string>
+    <string name="pick_pack_title">Pakete ekle</string>
+    <string name="added_count">Eklenen: %1$d</string>
+    <string name="picker_title">Görsel ekle</string>
+    <string name="picker_empty">Eklenecek görsel kalmadı. Aşağıdan yenisini yap.</string>
+    <string name="pack_remove">Paketten çıkar</string>
+    <string name="pack_remove_question">Bu paketten çıkarılacak: %1$d. Kütüphanede kalırlar.</string>
+    <string name="save_to_library">Kütüphaneye kaydet</string>
+    <string name="save_changes">Değişiklikleri kaydet</string>
+    <string name="icon_from_pack">Paketteki görsellerden</string>
+    <string name="pick_pack_selected">Seçili: %1$d · GIF: %2$d</string>
+    <string name="pick_pack_new">Yeni paket oluştur</string>
+    <string name="pick_pack_full">dolu</string>
+    <string name="pick_pack_all_there">hepsi zaten var</string>
+    <string name="pick_pack_some_there">zaten var: %1$d</string>
+    <string name="pick_pack_turns_animated">hareketli olacak</string>
+    <string name="pick_pack_confirm">Pakete ekle (%1$d)</string>
 </resources>

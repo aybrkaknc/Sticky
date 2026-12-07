@@ -107,6 +107,8 @@ class Screenshots {
 
     @OptIn(ExperimentalTestApi::class)
     private fun takeWithPack(prefix: String, tag: String) = with(composeTestRule) {
+        onNodeWithText(activity.getString(R.string.tab_packs)).performClick()
+        mainClock.advanceTimeBy(2_000)
         waitUntilAtLeastOneExists(hasText(PACK_NAME.uppercase()), timeoutMillis = 5_000)
         createScreenshot("${prefix}_home_pack", tag)
 
@@ -133,9 +135,10 @@ class Screenshots {
         if (StickerRepository.packs.value.isNotEmpty()) return@with
         runBlocking {
             val pack = checkNotNull(StickerRepository.insertPack(PACK_NAME, "Sticky", swatch(AMBER)))
-            listOf(AMBER, 0xFF6A3C00.toInt(), 0xFF8B5000.toInt(), 0xFFEBE0D9.toInt()).forEach {
-                StickerRepository.insertSticker(pack, swatch(it), listOf(SMILE))
+            val pictures = listOf(AMBER, 0xFF6A3C00.toInt(), 0xFF8B5000.toInt(), 0xFFEBE0D9.toInt()).mapNotNull {
+                StickerRepository.insertSticker(swatch(it), listOf(SMILE))?.id
             }
+            StickerRepository.addToPack(pack.id, pictures)
         }
     }
 

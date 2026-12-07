@@ -325,13 +325,13 @@ class EditorLogicTest {
                 emojis = listOf("😀", "🎉")
             )
         }
-        EditDrafts.save(context, 7L, vm)
-        val draft = EditDrafts.load(context, 7L)
+        EditDrafts.save(context, vm)
+        val draft = EditDrafts.load(context)
         assertNotNull(draft)
         assertEquals(vm.settings, draft!!.settings)
         assertEquals(Source.IMAGE, draft.source)
-        EditDrafts.clear(context, 7L)
-        assertEquals(null, EditDrafts.load(context, 7L))
+        EditDrafts.clear(context)
+        assertEquals(null, EditDrafts.load(context))
     }
 
     // Crop rectangle

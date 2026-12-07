@@ -86,7 +86,7 @@ fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var popular by remember { mutableStateOf<List<StickerHit>>(emptyList()) }
     val clip = remember { clipImage(context) }
-    val hasDraft = remember { EditDrafts.exists(context, packId) }
+    val hasDraft = remember { EditDrafts.exists(context) }
     LaunchedEffect(Unit) { popular = runCatching { StickerSearch.popular(context) }.getOrDefault(emptyList()) }
 
     fun openEditor(uris: List<Uri> = emptyList(), startText: Boolean = false) {

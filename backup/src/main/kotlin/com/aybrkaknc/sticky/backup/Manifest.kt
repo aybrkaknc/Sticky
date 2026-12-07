@@ -50,6 +50,8 @@ data class Sticker internal constructor(
         val id: SerializableUUID,
         val packId: SerializableUUID,
         val iconFile: String,
-        val emojis: List<String>
+        val emojis: List<String>,
+        val name: String = "",
+        val animated: Boolean? = null
     )
 }

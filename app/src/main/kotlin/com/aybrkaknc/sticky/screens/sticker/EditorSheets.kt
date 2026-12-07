@@ -46,12 +46,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.stickers.STICKER_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.STICKER_SIZE
 import com.aybrkaknc.sticky.stickers.shareStickerBytes
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
-import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import com.aybrkaknc.sticky.ui.kit.StickyType
 
@@ -66,8 +71,8 @@ private const val GRID_COLUMNS = 3
 fun EditorSheets(
     vm: StickerEditorViewModel,
     sheet: EditorSheet?,
-    packName: String,
-    packStickerCount: Int,
+    packStickerCount: Int?,
+    editing: Boolean,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onSaveAnother: () -> Unit
@@ -77,7 +82,7 @@ fun EditorSheets(
         when (sheet) {
             EditorSheet.GRID -> GridSheet(vm, onDismiss)
             EditorSheet.EDITS -> EditsSheet(vm, onDismiss)
-            EditorSheet.SAVE -> SaveSheet(vm, packName, packStickerCount, onSave, onSaveAnother, onDismiss)
+            EditorSheet.SAVE -> SaveSheet(vm, packStickerCount, editing, onSave, onSaveAnother, onDismiss)
         }
     }
 }
@@ -159,8 +164,8 @@ private fun EditsSheet(vm: StickerEditorViewModel, onDismiss: () -> Unit) = Colu
 @Composable
 private fun SaveSheet(
     vm: StickerEditorViewModel,
-    packName: String,
-    packStickerCount: Int,
+    packStickerCount: Int?,
+    editing: Boolean,
     onSave: () -> Unit,
     onSaveAnother: () -> Unit,
     onDismiss: () -> Unit
@@ -229,7 +234,7 @@ private fun SaveSheet(
                 text = stringResource(R.string.step_emoji) + " ${vm.settings.emojis.size} / $MAX_EMOJIS",
                 modifier = Modifier.weight(1f)
             )
-            CheckChip(
+            if (packStickerCount != null) CheckChip(
                 ok = packStickerCount < MAX_PACK,
                 text = stringResource(R.string.pack_count, packStickerCount + 1),
                 modifier = Modifier.weight(1f)
@@ -243,19 +248,6 @@ private fun SaveSheet(
         }
     }
 
-    StickyButton(
-        text = stringResource(R.string.add_to_pack),
-        enabled = vm.hasEmoji,
-        onClick = onSave,
-        modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
-    )
-    StickyButton(
-        text = stringResource(R.string.save_add_another),
-        enabled = vm.hasEmoji,
-        secondary = true,
-        onClick = onSaveAnother,
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
-    )
     val context = LocalContext.current
     val bytes = vm.previewInfo?.webp?.bytes
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/webp")) { uri ->
@@ -264,20 +256,66 @@ private fun SaveSheet(
             Toast.makeText(context, if (saved) R.string.copy_saved else R.string.error_save_failed, Toast.LENGTH_SHORT).show()
         }
     }
-    StickyButton(
-        text = stringResource(R.string.save_copy),
-        enabled = bytes != null,
-        secondary = true,
-        onClick = { saveCopy.launch("sticker.webp") },
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+    val save = stringResource(
+        when {
+            editing -> R.string.save_changes
+            packStickerCount != null -> R.string.add_to_pack
+            else -> R.string.save_to_library
+        }
     )
-    StickyButton(
-        text = stringResource(R.string.share),
-        enabled = bytes != null,
-        secondary = true,
-        onClick = { bytes?.let(context::shareStickerBytes) },
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
-    )
+    // Two columns. While editing there is no "make another", so the main action takes a whole row.
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            ActionTile(Icons.Filled.Check, save, vm.hasEmoji, onSave, Modifier.weight(1f), primary = true)
+            if (!editing) ActionTile(
+                Icons.Filled.Add, stringResource(R.string.save_add_another), vm.hasEmoji, onSaveAnother, Modifier.weight(1f)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            ActionTile(
+                Icons.Filled.KeyboardArrowDown, stringResource(R.string.save_copy), bytes != null,
+                { saveCopy.launch("sticker.webp") }, Modifier.weight(1f)
+            )
+            ActionTile(
+                Icons.Filled.Share, stringResource(R.string.share), bytes != null,
+                { bytes?.let(context::shareStickerBytes) }, Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+/** A save action as a tile: icon above a label that may take two lines. */
+@Composable
+private fun ActionTile(
+    icon: ImageVector,
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false
+) {
+    val fill = if (primary) StickyKit.Amber else MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = if (primary) Color.Black else MaterialTheme.colorScheme.onSurface
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .height(64.dp)
+            .alpha(if (enabled) 1f else 0.5f)
+            .background(fill)
+            .border(StickyKit.Border, StickyKit.ink)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 6.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+        Text(
+            text = text.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+    }
 }
 
 private const val MAX_PACK = 30

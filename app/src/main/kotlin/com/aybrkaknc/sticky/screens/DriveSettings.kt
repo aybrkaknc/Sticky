@@ -67,6 +67,7 @@ import com.aybrkaknc.sticky.drive.DriveBackup
 import com.aybrkaknc.sticky.drive.DrivePreferences
 import com.aybrkaknc.sticky.drive.DriveScheduler
 import com.aybrkaknc.sticky.drive.RemotePack
+import com.aybrkaknc.sticky.stickers.BackupRepository
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.SettingsEntry
 import com.aybrkaknc.sticky.ui.components.SettingsDivider
@@ -427,8 +428,9 @@ private fun RemotePackRow(
             preview?.let { Image(bitmap = it, contentDescription = null, modifier = Modifier.fillMaxSize().padding(3.dp)) }
         }
         Column(modifier = Modifier.weight(1f)) {
+            val isLibrary = remote.uuid == BackupRepository.LIBRARY_UUID
             Text(
-                text = remote.name,
+                text = if (isLibrary) stringResource(R.string.library_name) else remote.name,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -436,7 +438,7 @@ private fun RemotePackRow(
             )
             Text(
                 text = if (onDevice) stringResource(R.string.drive_on_device) else listOfNotNull(
-                    pluralStringResource(R.plurals.drive_sticker_count, remote.stickerCount, remote.stickerCount),
+                    if (isLibrary) stringResource(R.string.library_loose) else pluralStringResource(R.plurals.drive_sticker_count, remote.stickerCount, remote.stickerCount),
                     remote.zipSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
                     remote.modified.takeIf { it > 0 }?.let {
                         DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()

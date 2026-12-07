@@ -70,12 +70,16 @@ object IncomingImages {
     }
 
     /** Hands the images to the editor and forgets them here. */
-    fun take(): List<Uri> = uris.also { uris = emptyList(); animatedKind = null }
+    fun take(): List<Uri> {
+        if (held.isNotEmpty()) return held.also { held = emptyList() }
+        return uris.also { uris = emptyList(); animatedKind = null }
+    }
 
-    /** Pictures picked inside the app, waiting for the editor that is about to open. */
+    /** Pictures picked inside the app, kept apart so the home page does not treat them as a share. */
+    private var held: List<Uri> = emptyList()
+
     fun hold(picked: List<Uri>) {
-        animatedKind = null
-        uris = picked
+        held = picked
     }
 
     fun takeLink(): String? = link.also { link = null }

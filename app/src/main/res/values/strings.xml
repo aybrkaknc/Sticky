@@ -42,11 +42,7 @@
     <string name="color_picker">Pick color…</string>
 
     <string name="delete_confirmation_title">Delete?</string>
-    <plurals name="delete_confirmation_description">
-        <item quantity="one">Are you sure you want to delete the sticker?</item>
-        <item quantity="other">Are you sure you want to delete the stickers?</item>
-    </plurals>
-    <string name="delete_all_confirmation_description">Are you sure you want to delete the sticker pack?</string>
+    <string name="delete_all_confirmation_description">The pack is deleted. Its pictures stay in the library.</string>
 
     <string name="settings">Settings</string>
 
@@ -199,7 +195,7 @@
     <string name="drive_delete">Delete from Drive</string>
     <string name="drive_signin_failed">Could not sign in to Google.</string>
     <string name="drive_reauthorize">Access expired. Connect Google Drive again.</string>
-    <string name="home_empty">No packs yet. Create your first pack to start making stickers.</string>
+    <string name="home_empty">No packs yet. Make one with the button below.</string>
     <string name="pack_add_to_whatsapp">Add to WhatsApp</string>
     <string name="sticker">Sticker</string>
     <string name="sticker_size">Size</string>
@@ -217,7 +213,7 @@
     <string name="preset_faces">Faces</string>
     <string name="preset_objects">Objects</string>
     <string name="preset_symbols">Symbols</string>
-    <string name="packs_delete_question">%1$d pack and all their stickers will be deleted.</string>
+    <string name="packs_delete_question">Packs to delete: %1$d. Their pictures stay in the library.</string>
     <string name="about">About</string>
     <string name="backup_saved">Backup saved.</string>
     <string name="backup_failed">Could not create the backup.</string>
@@ -263,9 +259,6 @@
     <string name="copy_saved">Copy saved.</string>
     <string name="take_photo">Take a photo</string>
     <string name="zoom_hint">Pinch with two fingers to zoom and move</string>
-    <string name="share_pick_pack">Add to which pack?</string>
-    <string name="share_no_pack">Create a pack first, then share the image again.</string>
-    <string name="share_no_gif_pack">Create a GIF pack first, then share the animation again.</string>
     <string name="draft_restored">Your unfinished sticker was restored.</string>
     <string name="sticker_added">Sticker added to the pack.</string>
     <string name="sticker_added_more">Added. %1$d more images are waiting.</string>
@@ -394,12 +387,9 @@
     <string name="gif_set_end">End here</string>
     <string name="gif_mute">Mute</string>
     <string name="gif_unmute">Unmute</string>
-    <string name="gif_new_pack">New GIF pack</string>
-    <string name="gif_empty_title">No GIF packs yet</string>
-    <string name="gif_empty_body">Create a pack to make animated stickers.</string>
     <string name="gif_video_failed">This video could not be read.</string>
     <string name="pack_empty_title">No stickers yet</string>
-    <string name="pack_empty_body">Add your first sticker to this pack.</string>
+    <string name="pack_empty_body">Add pictures from your library with the button below.</string>
     <string name="ytdlp_group">Video downloader</string>
     <string name="ytdlp_description">yt-dlp %1$s. Tap to check for a newer version.</string>
     <string name="ytdlp_updating">Updating yt-dlp...</string>
@@ -437,4 +427,28 @@
     <string name="about_licenses_full">Sticky is free and open source software under GPL-3.0.\n\nEmoji art in sticker search: Noto Emoji by Google (CC BY 4.0), Fluent Emoji by Microsoft (MIT), OpenMoji (CC BY-SA 4.0).</string>
     <string name="about_licenses_open">View license</string>
     <string name="about_footer">Sticky %1$s · tap to copy</string>
+    <string name="tab_packs">Packs</string>
+    <string name="library_search">Search by name or emoji</string>
+    <string name="library_empty_stickers">No stickers yet. Add your first one below.</string>
+    <string name="library_empty_gifs">No GIFs yet. Add your first one below.</string>
+    <string name="library_add_to_pack">Add to pack (%1$d)</string>
+    <string name="library_delete_question">Delete from the library: %1$d. Packs that will lose pictures: %2$d.</string>
+    <string name="library_name">Library</string>
+    <string name="library_loose">Pictures that are in no pack</string>
+    <string name="pick_pack_title">Add to pack</string>
+    <string name="added_count">Added: %1$d</string>
+    <string name="picker_title">Add pictures</string>
+    <string name="picker_empty">Nothing left to add. Make a new one below.</string>
+    <string name="pack_remove">Remove from pack</string>
+    <string name="pack_remove_question">Remove from this pack: %1$d. They stay in the library.</string>
+    <string name="save_to_library">Save to library</string>
+    <string name="save_changes">Save changes</string>
+    <string name="icon_from_pack">From this pack</string>
+    <string name="pick_pack_selected">Selected: %1$d · GIF: %2$d</string>
+    <string name="pick_pack_new">Make a new pack</string>
+    <string name="pick_pack_full">full</string>
+    <string name="pick_pack_all_there">all already in it</string>
+    <string name="pick_pack_some_there">already in it: %1$d</string>
+    <string name="pick_pack_turns_animated">will become animated</string>
+    <string name="pick_pack_confirm">Add to packs (%1$d)</string>
 </resources>

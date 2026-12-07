@@ -55,6 +55,7 @@ fun EditPackScreen(packId: Long) {
             setPreset = { presetName = it?.name },
             dirty = name != actualPack.pack.name || publisher != actualPack.pack.publisher || presetName != null ||
                 imageUri != context.resolveStickerImage(actualPack.pack.trayImageFile).toUri(),
+            packImages = actualPack.stickers.map { context.resolveStickerImage(it.imageFileName) },
             onSave = {
                 val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
                     ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }

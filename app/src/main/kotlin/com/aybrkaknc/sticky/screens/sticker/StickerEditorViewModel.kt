@@ -22,8 +22,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.aybrkaknc.sticky.models.Sticker
-import com.aybrkaknc.sticky.models.StickerPack
+import com.aybrkaknc.sticky.models.Media
 import com.aybrkaknc.sticky.stickers.Decoration
 import com.aybrkaknc.sticky.stickers.StickerFilter
 import com.aybrkaknc.sticky.stickers.StickerRepository
@@ -591,11 +590,13 @@ class StickerEditorViewModel : ViewModel() {
 
     fun decorationFor(decoration: Decoration) = if (source == Source.TEXT) decoration.copy(text = "") else decoration
 
-    suspend fun save(context: Context, pack: StickerPack): Sticker? {
+    /** Saves into the library; with [mediaId] the picture being edited is replaced. */
+    suspend fun save(context: Context, mediaId: Long): Media? {
         commit()
         val image = withContext(Dispatchers.Default) { render() } ?: return null
         return with(context) {
-            StickerRepository.insertSticker(pack = pack, image = image, emojis = settings.emojis)
+            if (mediaId > 0) StickerRepository.replaceSticker(mediaId, image, settings.emojis)
+            else StickerRepository.insertSticker(image, settings.emojis)
         }.also { image.recycle() }
     }
 

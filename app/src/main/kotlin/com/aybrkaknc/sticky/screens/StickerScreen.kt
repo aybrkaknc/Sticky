@@ -13,13 +13,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
+import com.aybrkaknc.sticky.stickers.shareSticker
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.style.TextOverflow
 import com.aybrkaknc.sticky.ui.components.DialogButton
 import com.aybrkaknc.sticky.ui.components.StickyDialog
 import com.aybrkaknc.sticky.ui.components.StickyTextField
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.Database
@@ -62,24 +62,25 @@ import com.ramcosta.composedestinations.annotation.RootGraph
 @OptIn(ExperimentalGlideComposeApi::class)
 @Destination<RootGraph>
 @Composable
-fun StickerScreen(stickerId: Long) {
+fun StickerScreen(mediaId: Long, packId: Long = 0L) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
 
-    val sticker by Database.sticker(id = stickerId).collectAsState(initial = null)
-    val animated = remember(sticker?.imageFileName) {
-        sticker?.let { isAnimatedWebp(context.resolveStickerImage(it.imageFileName)) } == true
+    val media by Database.media(mediaId).collectAsState(initial = null)
+    val packs by StickerRepository.packs.collectAsState()
+    val animated = remember(media?.fileName) {
+        media?.let { isAnimatedWebp(context.resolveStickerImage(it.fileName)) } == true
     }
     var confirmDelete by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    if (renaming) sticker?.let { current ->
+    if (renaming) media?.let { current ->
         var name by remember { mutableStateOf(current.name) }
         val save = {
             val trimmed = name.trim()
             renaming = false
-            if (trimmed != current.name) scope.launch(Dispatchers.IO) { Database.update(current.copy(name = trimmed)) }
+            if (trimmed != current.name) scope.launch { StickerRepository.renameMedia(current, trimmed) }
         }
         StickyDialog(
             onDismissRequest = { renaming = false },
@@ -101,16 +102,23 @@ fun StickerScreen(stickerId: Long) {
     }
 
     if (confirmDelete) ConfirmationDialog(
-        title = stringResource(R.string.delete_confirmation_title),
-        question = pluralStringResource(id = R.plurals.delete_confirmation_description, count = 1),
-        confirmButton = stringResource(R.string.delete),
+        title = stringResource(if (packId > 0) R.string.pack_remove else R.string.delete_confirmation_title),
+        question = if (packId > 0) stringResource(R.string.pack_remove_question, 1)
+        else stringResource(R.string.library_delete_question, 1, packs.count { pack -> pack.stickers.any { it.mediaId == mediaId } }),
+        confirmButton = stringResource(if (packId > 0) R.string.pack_remove else R.string.delete),
         icon = Icons.Filled.Delete,
         danger = true,
         onDismiss = { confirmed ->
             confirmDelete = false
-            if (confirmed) with(context) {
-                sticker?.let { StickerRepository.deleteSticker(it) }
-                navigator.safeBack()
+            val current = media
+            if (confirmed && current != null) {
+                val entries = packs.firstOrNull { it.pack.id == packId }?.stickers.orEmpty().filter { it.mediaId == mediaId }
+                scope.launch {
+                    with(context) {
+                        if (packId > 0) StickerRepository.removeFromPack(entries) else StickerRepository.deleteMedia(listOf(current))
+                    }
+                    navigator.safeBack()
+                }
             }
         }
     )
@@ -118,10 +126,18 @@ fun StickerScreen(stickerId: Long) {
     Scaffold(
         topBar = {
             StickyTopBar(
-                title = sticker?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.sticker),
+                title = media?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.sticker),
                 overflow = { close ->
                     StickyMenuItem(
-                        text = stringResource(R.string.delete),
+                        text = stringResource(R.string.sticker_share),
+                        icon = Icons.Filled.Share,
+                        onClick = {
+                            close()
+                            media?.let { context.shareSticker(it.fileName) }
+                        }
+                    )
+                    StickyMenuItem(
+                        text = stringResource(if (packId > 0) R.string.pack_remove else R.string.delete),
                         icon = Icons.Filled.Delete,
                         onClick = {
                             close()
@@ -132,22 +148,17 @@ fun StickerScreen(stickerId: Long) {
             )
         },
         bottomBar = {
-            sticker?.let { actualSticker ->
+            media?.let { current ->
                 BottomActionBar(
                     primaryLabel = stringResource(R.string.sticker_edit),
                     onPrimary = {
                         if (animated) navigator.navigateTo(
                             GifEditorScreenDestination(
-                                packId = actualSticker.packId,
                                 kind = GifSourceKind.ANIMATED.name,
-                                uris = android.net.Uri.fromFile(context.resolveStickerImage(actualSticker.imageFileName)).toString()
+                                uris = android.net.Uri.fromFile(context.resolveStickerImage(current.fileName)).toString(),
+                                mediaId = current.id
                             )
-                        ) else navigator.navigateTo(
-                            CreateNewStickerScreenDestination(
-                                packId = actualSticker.packId,
-                                sourceFile = actualSticker.imageFileName
-                            )
-                        )
+                        ) else navigator.navigateTo(CreateNewStickerScreenDestination(mediaId = current.id))
                     }
                 )
             }
@@ -160,13 +171,13 @@ fun StickerScreen(stickerId: Long) {
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            sticker?.let { actualSticker ->
+            media?.let { actualSticker ->
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val file = context.resolveStickerImage(actualSticker.imageFileName)
+                    val file = context.resolveStickerImage(actualSticker.fileName)
                     if (animated) AnimatedWebpImage(
                         file = file,
                         side = 384,

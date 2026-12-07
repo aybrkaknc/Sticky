@@ -82,6 +82,7 @@ import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
 import com.aybrkaknc.sticky.stickers.shareStickerBytes
+import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
 import com.aybrkaknc.sticky.ui.components.StickyButton
@@ -114,13 +115,14 @@ private const val MIN_FRAME_PAUSE_MS = 1L
 @Destination<RootGraph>
 @Composable
 fun GifEditorScreen(
-    packId: Long,
+    packId: Long = 0L,
     kind: String,
     uris: String,
     startMs: Long = 0L,
     endMs: Long = 0L,
     photoMs: Int = 500,
-    link: String = ""
+    link: String = "",
+    mediaId: Long = 0L
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -131,6 +133,12 @@ fun GifEditorScreen(
     var showSave by remember { mutableStateOf(false) }
     var showRange by remember { mutableStateOf(false) }
     val canRange = kind == GifSourceKind.VIDEO.name
+
+    LaunchedEffect(mediaId) {
+        if (mediaId > 0 && vm.emojis.isEmpty()) {
+            withContext(Dispatchers.IO) { Database.mediaBlocking(mediaId) }?.let { vm.emojis = it.emojis }
+        }
+    }
 
     LaunchedEffect(Unit) {
         vm.load(
@@ -228,17 +236,16 @@ fun GifEditorScreen(
             )
         }
 
-        if (showSave) pack?.let { current ->
-            GifSaveSheet(
-                vm = vm,
-                packName = current.pack.name,
-                packStickerCount = current.stickers.size,
-                onDismiss = { showSave = false },
-                snackbar = snackbar,
-                onSaved = { navigator.safeBack() },
-                pack = current.pack
-            )
-        }
+        if (showSave) GifSaveSheet(
+            vm = vm,
+            packId = packId,
+            mediaId = mediaId,
+            packName = pack?.pack?.name.takeIf { mediaId == 0L },
+            packStickerCount = pack?.stickers?.size ?: 0,
+            onDismiss = { showSave = false },
+            snackbar = snackbar,
+            onSaved = { navigator.safeBack() }
+        )
     }
 }
 
@@ -463,8 +470,9 @@ private fun GifToolBar(vm: GifEditorViewModel, canRange: Boolean, onRange: () ->
 @Composable
 private fun GifSaveSheet(
     vm: GifEditorViewModel,
-    pack: com.aybrkaknc.sticky.models.StickerPack,
-    packName: String,
+    packId: Long,
+    mediaId: Long,
+    packName: String?,
     packStickerCount: Int,
     snackbar: SnackbarHostState,
     onDismiss: () -> Unit,
@@ -516,14 +524,23 @@ private fun GifSaveSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             StickyButton(
-                text = stringResource(R.string.add_to_pack),
+                text = stringResource(
+                    when {
+                        mediaId > 0 -> R.string.save_changes
+                        packName != null -> R.string.add_to_pack
+                        else -> R.string.save_to_library
+                    }
+                ),
                 enabled = vm.emojis.isNotEmpty() && !busy && fits,
                 onClick = {
                     scope.launch {
                         busy = true
-                        val ok = vm.save(pack)
+                        val media = vm.save(mediaId)
+                        if (media != null && packId > 0 && mediaId == 0L) {
+                            with(context) { StickerRepository.addToPack(packId, listOf(media.id)) }
+                        }
                         busy = false
-                        if (ok) {
+                        if (media != null) {
                             onDismiss()
                             onSaved()
                         } else snackbar.showSnackbar(context.getString(R.string.error_save_failed))
@@ -573,7 +590,7 @@ private fun GifSaveSheet(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
-            Text(
+            if (packName != null) Text(
                 text = stringResource(R.string.check_pack, packName) + " · " + stringResource(R.string.pack_count, packStickerCount + 1),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

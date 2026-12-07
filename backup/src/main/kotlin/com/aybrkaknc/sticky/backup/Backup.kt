@@ -33,11 +33,11 @@ object Backup {
             pack.iconFile == file.name && !file.isDirectory && file.exists()
         })
 
-        val files = stickers
+        // One picture can be in several packs, and a zip cannot hold the same name twice.
+        val files = (stickers.values + packs.values)
+            .distinctBy { it.name }
             .asSequence()
-            .map { (_, file) -> file.name to file.inputStream() } + packs
-            .asSequence()
-            .map { (_, file) -> file.name to file.inputStream() }
+            .map { it.name to it.inputStream() }
         val stickersByPack = stickers.keys.groupBy { it.packId }
         val manifest = Manifest(
             meta = meta,

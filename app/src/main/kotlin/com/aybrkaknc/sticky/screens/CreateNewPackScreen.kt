@@ -72,19 +72,29 @@ import com.aybrkaknc.sticky.util.uriSaver
 import com.aybrkaknc.sticky.util.useAsInput
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import java.io.File
+import androidx.compose.ui.graphics.Color
+import com.aybrkaknc.sticky.ui.components.StickyDialog
+import com.aybrkaknc.sticky.ui.components.DialogButton
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import kotlinx.coroutines.launch
 
 @Destination<RootGraph>
 @Composable
-fun CreateNewPackScreen(animated: Boolean = false) {
+fun CreateNewPackScreen() {
     val navigator = LocalNavigator.current
 
     var name by rememberSaveable { mutableStateOf("") }
     var publisher by rememberSaveable { mutableStateOf(PackPreferences.lastPublisher) }
     var imageUri by rememberSaveable(stateSaver = uriSaver) { mutableStateOf(null) }
-    var presetName by rememberSaveable { mutableStateOf<String?>(null) }
+    val firstPreset = PresetIcon.entries.first().name
+    var presetName by rememberSaveable { mutableStateOf<String?>(firstPreset) }
 
     PackEditorScreen(
         title = stringResource(R.string.new_pack),
@@ -96,12 +106,12 @@ fun CreateNewPackScreen(animated: Boolean = false) {
         setImageUri = { imageUri = it },
         preset = presetName?.let { PresetIcon.valueOf(it) },
         setPreset = { presetName = it?.name },
-        dirty = name.isNotBlank() || publisher != PackPreferences.lastPublisher || imageUri != null || presetName != null,
+        dirty = name.isNotBlank() || publisher != PackPreferences.lastPublisher || imageUri != null || presetName != firstPreset,
         focusName = true,
         onSave = {
             val tray = presetName?.let { PresetIcon.valueOf(it).render(this) }
                 ?: imageUri?.useAsInput("image/*") { BitmapFactory.decodeStream(it) }
-            val pack = tray?.let { StickerRepository.insertPack(name = name.trim(), publisher = publisher.trim(), trayImage = it, animated = animated) }
+            val pack = tray?.let { StickerRepository.insertPack(name = name.trim(), publisher = publisher.trim(), trayImage = it) }
             if (pack != null) {
                 PackPreferences.lastPublisher = publisher.trim()
                 navigator.navigateTo(StickerPackScreenDestination(packId = pack.id)) {
@@ -130,6 +140,7 @@ fun PackEditorScreen(
     dirty: Boolean,
     modifier: Modifier = Modifier,
     focusName: Boolean = false,
+    packImages: List<File> = emptyList(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val context = LocalContext.current
@@ -144,6 +155,7 @@ fun PackEditorScreen(
     val pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     var showPresets by remember { mutableStateOf(false) }
     var iconMenu by remember { mutableStateOf(false) }
+    var showPackImages by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     val navigator = LocalNavigator.current
@@ -167,6 +179,37 @@ fun PackEditorScreen(
             showPresets = false
         },
         onDismiss = { showPresets = false }
+    )
+
+    if (showPackImages) StickyDialog(
+        onDismissRequest = { showPackImages = false },
+        title = stringResource(R.string.icon_from_pack),
+        badge = Icons.Filled.Edit,
+        text = {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.heightIn(max = 320.dp)
+            ) {
+                items(packImages) { file ->
+                    GlideImage(
+                        model = file,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .aspectRatio(1f)
+                            .background(Color.Black)
+                            .clickable {
+                                setImageUri(Uri.fromFile(file))
+                                setPreset(null)
+                                showPackImages = false
+                            }
+                            .padding(4.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = { DialogButton(text = stringResource(R.string.cancel), secondary = true, onClick = { showPackImages = false }) }
     )
 
     Scaffold(
@@ -226,6 +269,13 @@ fun PackEditorScreen(
                         onClick = {
                             iconMenu = false
                             pickImage()
+                        }
+                    )
+                    if (packImages.isNotEmpty()) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.icon_from_pack)) },
+                        onClick = {
+                            iconMenu = false
+                            showPackImages = true
                         }
                     )
                     DropdownMenuItem(
