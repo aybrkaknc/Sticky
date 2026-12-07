@@ -106,13 +106,13 @@ fun StickerTitle(
     val shade = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color.Black else StickyKit.DeepAmber
 
     @Composable
-    fun layer(color: Color, drawStyle: DrawStyle, layerModifier: Modifier = Modifier) = Text(
+    fun layer(color: Color, drawStyle: DrawStyle, modifier: Modifier = Modifier) = Text(
         text = title,
         style = style.copy(color = color, drawStyle = drawStyle),
         softWrap = false,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = layerModifier
+        modifier = modifier
     )
 
     val pad = strokeWidth / 2

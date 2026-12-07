@@ -27,11 +27,11 @@ private const val DISABLED_ALPHA = 0.38f
 fun ToolBarButton(
     icon: Painter,
     label: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    accent: Boolean = false,
-    onClick: () -> Unit
+    accent: Boolean = false
 ) {
     val base = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     val tint = when {

@@ -33,7 +33,8 @@ fun Bitmap.cropped(crop: CropState, out: Int = CROP_OUTPUT_SIZE): Bitmap {
     val y = (crop.top * out).roundToInt().coerceIn(0, out - 1)
     val w = ((crop.right - crop.left) * out).roundToInt().coerceIn(1, out - x)
     val h = ((crop.bottom - crop.top) * out).roundToInt().coerceIn(1, out - y)
-    if (x == 0 && y == 0 && w == out && h == out) return result
+    // w and h are capped to out - x and out - y, so a full size means no offset.
+    if (w == out && h == out) return result
     return Bitmap.createBitmap(result, x, y, w, h).also { if (it !== result) result.recycle() }
 }
 

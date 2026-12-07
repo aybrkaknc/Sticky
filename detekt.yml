@@ -46,9 +46,9 @@ Compose:
   RememberContentMissing:
     active: true
   UnstableCollections:
-    active: true
+    active: false # Strong skipping mode compares unstable parameters by instance
   ViewModelForwarding:
-    active: true
+    active: false # The editors share one ViewModel across their tool panels by design
   ViewModelInjection:
     active: true
 
@@ -67,6 +67,7 @@ complexity:
     excludes:
       - '**/util/**'
       - '**/utils/**'
+      - '**/test/**'
 
 exceptions:
   SwallowedException:
@@ -85,6 +86,8 @@ naming:
     constantPattern: '[A-Z][_A-Z0-9]*'
 
 style:
+  ReturnCount:
+    excludeGuardClauses: true
   MagicNumber:
     active: false # For now, since there are way too many of them
   MaxLineLength:

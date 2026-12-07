@@ -56,7 +56,7 @@ private const val COLUMNS = 3
 
 /** Search ready-made stickers. [onPick] gets the address of the chosen picture. */
 @Composable
-fun StickerSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, initialQuery: String = "") {
+fun StickerSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, modifier: Modifier = Modifier, initialQuery: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf(initialQuery) }
@@ -80,7 +80,7 @@ fun StickerSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, in
                 results = StickerSearch.search(context, StickerProvider.entries.getOrNull(chosen), text)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 AppLog.log("search", "sticker search failed: $text", e)
                 failed = true
             }
@@ -91,7 +91,7 @@ fun StickerSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, in
 
     LaunchedEffect(Unit) { if (initialQuery.isNotBlank()) run() }
 
-    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier, fullHeight = true) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             StickySearchField(
                 value = query,

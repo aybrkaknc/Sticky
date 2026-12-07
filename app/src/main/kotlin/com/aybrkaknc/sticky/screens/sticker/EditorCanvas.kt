@@ -84,7 +84,6 @@ fun EditorCanvas(
     vm: StickerEditorViewModel,
     onPickImage: () -> Unit,
     onTakePhoto: () -> Unit,
-    onOpenSave: () -> Unit,
     onReapplyBackground: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -128,14 +127,13 @@ fun EditorCanvas(
         if (tool == Tool.TEXT) TextFrame(vm)
         if (tool in GESTURE_TOOLS) ParamGestureLayer(vm)
         if (tool == null && !vm.comparing) TextTouchLayer(vm)
-        if (vm.source != null) Overlays(vm, onOpenSave, onReapplyBackground)
+        if (vm.source != null) Overlays(vm, onReapplyBackground)
     }
 }
 
 @Composable
 private fun Overlays(
     vm: StickerEditorViewModel,
-    onOpenSave: () -> Unit,
     onReapplyBackground: () -> Unit
 ) = Box(modifier = Modifier.fillMaxSize()) {
     val popup = vm.popup

@@ -275,7 +275,6 @@ fun CreateNewStickerScreen(packId: Long = 0L, mediaId: Long = 0L, startText: Boo
                         vm = vm,
                         onPickImage = pickImage,
                         onTakePhoto = takePhoto,
-                        onOpenSave = { sheet = EditorSheet.SAVE },
                         onReapplyBackground = { reapplyBackground() }
                     )
                 }

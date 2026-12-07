@@ -636,7 +636,7 @@ private fun Bitmap.oriented(orientation: Int): Bitmap {
 /** Crops away the transparent border, so editing a saved sticker again does not shrink it every time. */
 fun Bitmap.trimmedToContent(threshold: Int = 8): Bitmap {
     val box = alphaBounds(threshold) ?: return this
-    if (box.left == 0 && box.top == 0 && box.right == width && box.bottom == height) return this
+    if (box.width() == width && box.height() == height) return this
     return Bitmap.createBitmap(this, box.left, box.top, box.width(), box.height())
 }
 

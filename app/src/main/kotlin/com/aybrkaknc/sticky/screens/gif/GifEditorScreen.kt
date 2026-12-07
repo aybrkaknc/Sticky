@@ -2,6 +2,7 @@
 
 package com.aybrkaknc.sticky.screens.gif
 
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.material.icons.filled.Warning
 import com.aybrkaknc.sticky.ui.components.AppBarAction
 import com.aybrkaknc.sticky.ui.components.StickySheet
@@ -111,13 +112,13 @@ private val GifTools = listOf(
 private const val STRIP_THUMB = 48
 private const val MIN_FRAME_PAUSE_MS = 1L
 
-@Suppress("ViewModelInjection", "LongMethod", "LongParameterList")
+@Suppress("ViewModelInjection", "LongMethod", "LongParameterList", "ModifierMissing")
 @Destination<RootGraph>
 @Composable
 fun GifEditorScreen(
-    packId: Long = 0L,
     kind: String,
     uris: String,
+    packId: Long = 0L,
     startMs: Long = 0L,
     endMs: Long = 0L,
     photoMs: Int = 500,
@@ -217,7 +218,7 @@ fun GifEditorScreen(
             link = link,
             knownMs = 0,
             onDismiss = { showRange = false },
-            onDone = {},
+            onFinish = {},
             onClip = { uri, length ->
                 showRange = false
                 vm.reload(uri, 0, length)
@@ -244,7 +245,7 @@ fun GifEditorScreen(
             packStickerCount = pack?.stickers?.size ?: 0,
             onDismiss = { showSave = false },
             snackbar = snackbar,
-            onSaved = { navigator.safeBack() }
+            onSaveFinish = { navigator.safeBack() }
         )
     }
 }
@@ -268,7 +269,7 @@ private fun GifTopBar(vm: GifEditorViewModel, onBack: () -> Unit) = Row(
 @Composable
 private fun GifPreview(vm: GifEditorViewModel, edit: GifEdit, side: androidx.compose.ui.unit.Dp) {
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
-    var fade by remember { mutableStateOf(1f) }
+    var fade by remember { mutableFloatStateOf(1f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val sidePx = with(density) { side.toPx() }
 
@@ -476,7 +477,7 @@ private fun GifSaveSheet(
     packStickerCount: Int,
     snackbar: SnackbarHostState,
     onDismiss: () -> Unit,
-    onSaved: () -> Unit
+    onSaveFinish: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -542,7 +543,7 @@ private fun GifSaveSheet(
                         busy = false
                         if (media != null) {
                             onDismiss()
-                            onSaved()
+                            onSaveFinish()
                         } else snackbar.showSnackbar(context.getString(R.string.error_save_failed))
                     }
                 },

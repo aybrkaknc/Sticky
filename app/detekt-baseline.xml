@@ -2,16 +2,51 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>CyclomaticComplexMethod:CreateNewStickerScreen.kt$@Suppress("LongParameterList") private suspend fun save( vm: StickerEditorViewModel, packId: Long, mediaId: Long, pack: StickerPackWithStickers?, context: android.content.Context, snackbar: SnackbarHostState, another: Boolean, setSaving: (Boolean) -&gt; Unit, close: () -&gt; Unit ) : Boolean</ID>
+    <ID>CyclomaticComplexMethod:CropMath.kt$fun CropState.resized(handle: FrameHandle, dx: Float, dy: Float): CropState</ID>
+    <ID>CyclomaticComplexMethod:EditorCanvas.kt$private fun hitHandle(point: Offset, crop: CropState, side: Float, grab: Float): FrameHandle?</ID>
+    <ID>CyclomaticComplexMethod:GifEncoder.kt$GifEncoder$private fun lzw(indices: ByteArray): ByteArray</ID>
+    <ID>CyclomaticComplexMethod:IncomingImages.kt$IncomingImages$fun handle(context: Context, intent: Intent?)</ID>
+    <ID>CyclomaticComplexMethod:VideoSource.kt$VideoSource$fun errorMessage(e: Throwable): Int</ID>
     <ID>InstanceOfCheckForException:BackupRepository.kt$BackupRepository$e is CancellationException</ID>
     <ID>LambdaParameterEventTrailing:AppBarAction.kt$onClick</ID>
+    <ID>LongParameterList:AdjustPasses.kt$(center: Int, up: Int, down: Int, left: Int, right: Int, gain: Float)</ID>
+    <ID>LongParameterList:AdjustPasses.kt$(pixels: IntArray, w: Int, h: Int, x: Int, y: Int, fallback: Int)</ID>
+    <ID>LongParameterList:DriveBackup.kt$DriveBackup$( context: Context, api: DriveApi, rootId: String, existing: DriveFile?, pack: StickerPackWithStickers, onStep: () -&gt; Unit )</ID>
+    <ID>LongParameterList:GifEncoder.kt$GifEncoder$(target: FloatArray, at: Int, r: Int, g: Int, b: Int, weight: Float)</ID>
+    <ID>LongParameterList:StickerEffects.kt$(r: Float, g: Float, b: Float, rShift: Float, gShift: Float, bShift: Float)</ID>
+    <ID>LongParameterList:VideoRangePicker.kt$( range: MsRange, handle: Grab, delta: Float, total: Float, maxLength: Float, apply: (MsRange, Grab) -&gt; Unit )</ID>
+    <ID>LoopWithTooManyJumpStatements:AnimatedWebp.kt$for</ID>
+    <ID>LoopWithTooManyJumpStatements:AnimatedWebpImage.kt$for</ID>
+    <ID>LoopWithTooManyJumpStatements:GifSources.kt$for</ID>
+    <ID>LoopWithTooManyJumpStatements:TopAppBarTitle.kt$TitleWaves$for</ID>
     <ID>ModifierMissing:CreateNewStickerScreen.kt$CreateNewStickerScreen</ID>
     <ID>ModifierMissing:SettingsScreen.kt$SettingsScreen</ID>
     <ID>ModifierMissing:StickerPackScreen.kt$StickerPackScreen</ID>
     <ID>ModifierMissing:StickerScreen.kt$StickerScreen</ID>
+    <ID>NestedBlockDepth:AutoCrop.kt$fun Bitmap.alphaBounds(threshold: Int = OPAQUE_ALPHA): Rect?</ID>
+    <ID>NestedBlockDepth:PackCard.kt$PlusPop$fun draw(scope: DrawScope)</ID>
+    <ID>NestedBlockDepth:SamModel.kt$SamModel$private suspend fun downloadPart(part: Part, target: File, before: Long, onProgress: (Float) -&gt; Unit)</ID>
+    <ID>NestedBlockDepth:StickerEffects.kt$fun Decoration.textBounds(): RectF?</ID>
+    <ID>NestedBlockDepth:TopAppBarTitle.kt$TitleWaves$fun draw(scope: DrawScope, coords: LayoutCoordinates?, blend: BlendMode)</ID>
     <ID>ParameterNaming:EmojiPicker.kt$onPicked</ID>
     <ID>ParameterNaming:Settings.kt$onValueSelected</ID>
     <ID>ParameterNaming:ValueSelectorDialog.kt$onValueSelected</ID>
-    <ID>ReturnCount:Language.kt$LanguageManager$fun wrap(base: Context): Context</ID>
+    <ID>ReturnCount:AnimatedWebp.kt$internal fun encodeOnce(source: FrameSource, attempt: EncodeAttempt): AnimatedResult?</ID>
+    <ID>ReturnCount:AutoCrop.kt$fun Bitmap.contentBounds(): Rect?</ID>
+    <ID>ReturnCount:CreateNewStickerScreen.kt$@Suppress("LongParameterList") private suspend fun save( vm: StickerEditorViewModel, packId: Long, mediaId: Long, pack: StickerPackWithStickers?, context: android.content.Context, snackbar: SnackbarHostState, another: Boolean, setSaving: (Boolean) -&gt; Unit, close: () -&gt; Unit ) : Boolean</ID>
+    <ID>ReturnCount:DriveBackup.kt$DriveBackup$private fun firstFrame(file: java.io.File): Bitmap?</ID>
+    <ID>ReturnCount:GifEditorViewModel.kt$GifEditorViewModel$suspend fun encoded(): AnimatedResult?</ID>
+    <ID>ReturnCount:StickerEditorViewModel.kt$StickerEditorViewModel$suspend fun autoCrop(context: Context): AutoCropResult</ID>
     <ID>TooGenericExceptionCaught:BackupRepository.kt$BackupRepository$e: Throwable</ID>
+    <ID>TooManyFunctions:DriveApi.kt$DriveApi</ID>
+    <ID>TooManyFunctions:DriveBackup.kt$DriveBackup</ID>
+    <ID>TooManyFunctions:EditorCanvas.kt$com.aybrkaknc.sticky.screens.sticker.EditorCanvas.kt</ID>
+    <ID>TooManyFunctions:EditorChrome.kt$com.aybrkaknc.sticky.screens.sticker.EditorChrome.kt</ID>
+    <ID>TooManyFunctions:GifEditorViewModel.kt$GifEditorViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:GifTools.kt$com.aybrkaknc.sticky.screens.gif.GifTools.kt</ID>
+    <ID>TooManyFunctions:SmartSelector.kt$SmartSelector</ID>
+    <ID>TooManyFunctions:StickerRepository.kt$StickerRepository</ID>
+    <ID>TooManyFunctions:VideoSource.kt$VideoSource</ID>
   </CurrentIssues>
 </SmellBaseline>

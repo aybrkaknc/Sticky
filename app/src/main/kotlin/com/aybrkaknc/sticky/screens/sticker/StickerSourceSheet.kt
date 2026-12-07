@@ -77,7 +77,7 @@ private fun clipImage(context: Context): Uri? {
 
 /** The ways to start a sticker: search ready-made ones, or begin from the gallery, camera or text. */
 @Composable
-fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit) {
+fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
@@ -103,7 +103,7 @@ fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit) {
                 openEditor(listOf(StickerSearch.download(context, link)))
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 AppLog.log("sticker", "download failed: $link", e)
                 Toast.makeText(context, R.string.sticker_download_failed, Toast.LENGTH_SHORT).show()
             }
@@ -124,7 +124,7 @@ fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit) {
         fetch(it)
     })
 
-    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier, fullHeight = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier

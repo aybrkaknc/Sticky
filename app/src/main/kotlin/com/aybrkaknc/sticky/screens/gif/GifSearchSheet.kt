@@ -66,7 +66,7 @@ private const val PAGE = 24
 
 /** Search popular GIF sites. [onPick] gets the link of the chosen GIF. */
 @Composable
-fun GifSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, initialQuery: String = "") {
+fun GifSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, modifier: Modifier = Modifier, initialQuery: String = "") {
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var provider by rememberSaveable { mutableIntStateOf(ALL) }
@@ -90,7 +90,7 @@ fun GifSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, initia
                 results = GifSearch.search(GifProvider.entries.getOrNull(chosen), text)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 AppLog.log("search", "gif search failed: $text", e)
                 failed = true
                 results = emptyList()
@@ -102,7 +102,7 @@ fun GifSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, initia
 
     LaunchedEffect(Unit) { if (initialQuery.isNotBlank()) run() }
 
-    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier, fullHeight = true) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             StickySearchField(
                 value = query,

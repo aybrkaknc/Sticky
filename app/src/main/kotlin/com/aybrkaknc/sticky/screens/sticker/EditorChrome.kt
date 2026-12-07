@@ -367,6 +367,9 @@ fun ToolBar(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: M
 }
 
 /** Extra controls above the tool bar: text field, color swatches, model card. */
+private val CutoutTools = setOf(Tool.OUTLINE, Tool.SHADOW)
+private val RulerTools = CutoutTools + Tool.ADJUST + Tool.CROP
+
 @Suppress("ViewModelForwarding")
 @Composable
 fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier: Modifier = Modifier) = Column(
@@ -378,8 +381,8 @@ fun ToolExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState, modifier
 ) {
     val tool = vm.tool
     if (tool == Tool.BACKGROUND) BackgroundExtras(vm, snackbar)
-    if ((tool == Tool.OUTLINE || tool == Tool.SHADOW) && vm.source == Source.IMAGE && vm.validCutout == null) CutoutNote(vm)
-    if (tool == Tool.ADJUST || tool == Tool.CROP || tool == Tool.OUTLINE || tool == Tool.SHADOW) ParamRuler(vm)
+    if (tool in CutoutTools && vm.source == Source.IMAGE && vm.validCutout == null) CutoutNote(vm)
+    if (tool in RulerTools) ParamRuler(vm)
     else if (tool != Tool.BACKGROUND && tool !in PanelTools) ParamHeader(vm)
     if (tool == Tool.CROP) CropRatioRow(vm)
     if (tool == Tool.TEXT) {

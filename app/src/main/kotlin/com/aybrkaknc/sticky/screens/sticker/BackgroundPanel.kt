@@ -63,6 +63,7 @@ private suspend fun runAutoRemoval(vm: StickerEditorViewModel, context: Context,
 }
 
 /** The panel above the tool bar for the current background mode: download, smart selection or brush settings. */
+@Suppress("ModifierMissing") // Emits nothing in some modes, so there is no single root to modify.
 @Composable
 fun BackgroundExtras(vm: StickerEditorViewModel, snackbar: SnackbarHostState) {
     val context = LocalContext.current
@@ -116,34 +117,37 @@ fun BackgroundModes(vm: StickerEditorViewModel, snackbar: SnackbarHostState) {
         icon = painterResource(R.drawable.ic_background),
         label = stringResource(R.string.tool_auto),
         selected = false,
-        enabled = !busy
-    ) {
-        if (BackgroundModel.isReady(context)) scope.launch { runAutoRemoval(vm, context, snackbar) } else vm.bgNeed = BgNeed.AUTO
-    }
+        enabled = !busy,
+        onClick = {
+            if (BackgroundModel.isReady(context)) scope.launch { runAutoRemoval(vm, context, snackbar) } else vm.bgNeed = BgNeed.AUTO
+        }
+    )
     ToolBarButton(
         icon = painterResource(R.drawable.ic_select),
         label = stringResource(R.string.tool_smart),
         selected = vm.bgMode == BgMode.SMART,
-        enabled = !busy
-    ) {
-        if (SamModel.isReady(context)) {
-            vm.bgNeed = null
-            scope.launch { vm.startSmart(context) }
-        } else vm.bgNeed = BgNeed.SMART
-    }
+        enabled = !busy,
+        onClick = {
+            if (SamModel.isReady(context)) {
+                vm.bgNeed = null
+                scope.launch { vm.startSmart(context) }
+            } else vm.bgNeed = BgNeed.SMART
+        }
+    )
     ToolBarButton(
         icon = painterResource(R.drawable.ic_brush),
         label = stringResource(R.string.tool_brush),
         selected = vm.bgMode == BgMode.BRUSH,
-        enabled = !busy
-    ) {
-        scope.launch {
-            if (vm.smart.hasSelection) vm.commitSmart()
-            if (vm.validCutout == null) vm.startManualCutout()
-            vm.bgNeed = null
-            vm.bgMode = BgMode.BRUSH
+        enabled = !busy,
+        onClick = {
+            scope.launch {
+                if (vm.smart.hasSelection) vm.commitSmart()
+                if (vm.validCutout == null) vm.startManualCutout()
+                vm.bgNeed = null
+                vm.bgMode = BgMode.BRUSH
+            }
         }
-    }
+    )
 }
 
 @Composable

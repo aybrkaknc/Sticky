@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.gif
 
+import androidx.compose.foundation.layout.ColumnScope
 import com.aybrkaknc.sticky.ui.components.StickyTextField
 import com.aybrkaknc.sticky.ui.components.StickySheet
 import com.aybrkaknc.sticky.ui.components.StickyButton
@@ -41,8 +42,8 @@ import com.aybrkaknc.sticky.stickers.Decoration
 import com.aybrkaknc.sticky.stickers.animated.ClipFrame
 import kotlin.math.roundToInt
 
-private val MAX_ZOOM = 4f
-private val MIN_ZOOM = 0.3f
+private const val MAX_ZOOM = 4f
+private const val MIN_ZOOM = 0.3f
 
 @Composable
 private fun LabeledSlider(
@@ -66,7 +67,7 @@ private fun LabeledSlider(
 }
 
 @Composable
-fun GifToolPanel(vm: GifEditorViewModel, edit: GifEdit) = Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+fun GifToolPanel(vm: GifEditorViewModel, edit: GifEdit, modifier: Modifier = Modifier) = Column(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp)) {
     when (vm.tool) {
         GifTool.CROP -> CropPanel(vm, edit)
         GifTool.FRAMES -> FramesPanel(vm, edit)
@@ -81,7 +82,7 @@ fun GifToolPanel(vm: GifEditorViewModel, edit: GifEdit) = Column(modifier = Modi
 }
 
 @Composable
-private fun CropPanel(vm: GifEditorViewModel, edit: GifEdit) {
+private fun ColumnScope.CropPanel(vm: GifEditorViewModel, edit: GifEdit) {
     Text(
         text = stringResource(R.string.gif_crop_hint),
         style = MaterialTheme.typography.bodySmall,
@@ -160,7 +161,7 @@ private fun GifEdit.dropHalf(): GifEdit {
 }
 
 @Composable
-private fun FramesPanel(vm: GifEditorViewModel, edit: GifEdit) {
+private fun ColumnScope.FramesPanel(vm: GifEditorViewModel, edit: GifEdit) {
     val index = vm.selected
     Text(
         text = stringResource(R.string.gif_frame_of, index + 1, edit.frames.size),
@@ -194,7 +195,7 @@ private fun FramesPanel(vm: GifEditorViewModel, edit: GifEdit) {
 }
 
 @Composable
-private fun SpeedPanel(vm: GifEditorViewModel, edit: GifEdit) {
+private fun ColumnScope.SpeedPanel(vm: GifEditorViewModel, edit: GifEdit) {
     LabeledSlider(
         label = stringResource(R.string.gif_tool_speed),
         value = edit.speed,
@@ -228,7 +229,7 @@ private fun SpeedPanel(vm: GifEditorViewModel, edit: GifEdit) {
 }
 
 @Composable
-private fun QualityPanel(vm: GifEditorViewModel, edit: GifEdit) {
+private fun ColumnScope.QualityPanel(vm: GifEditorViewModel, edit: GifEdit) {
     Text(
         text = stringResource(R.string.gif_quality_hint),
         style = MaterialTheme.typography.bodySmall,
@@ -271,7 +272,7 @@ private fun ColorRow(selected: Int, onPick: (Int) -> Unit) = LazyRow(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun TextPanel(vm: GifEditorViewModel, edit: GifEdit) {
+private fun ColumnScope.TextPanel(vm: GifEditorViewModel, edit: GifEdit) {
     var picking by remember { mutableStateOf(false) }
     val layers = edit.overlays
     val current = layers.getOrNull(vm.layer)

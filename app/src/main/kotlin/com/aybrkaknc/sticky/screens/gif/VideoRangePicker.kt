@@ -125,9 +125,9 @@ private enum class Grab { START, END, MOVE }
 fun VideoRangePicker(
     source: String,
     durationMs: Long,
-    headers: Map<String, String> = emptyMap(),
     onDismiss: () -> Unit,
-    onConfirm: (startMs: Long, endMs: Long) -> Unit
+    onConfirm: (startMs: Long, endMs: Long) -> Unit,
+    headers: Map<String, String> = emptyMap()
 ) {
     val context = LocalContext.current
     val total = durationMs.toFloat()
@@ -295,14 +295,14 @@ fun VideoRangePicker(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                EditButton(stringResource(R.string.gif_set_start), Modifier.weight(1.4f)) {
+                EditButton(stringResource(R.string.gif_set_start), modifier = Modifier.weight(1.4f), onClick = {
                     changeRange(range.startAt(position.toFloat(), total, maxLength), Grab.START)
-                }
-                EditButton("-0.1", Modifier.weight(0.8f)) { nudge(range, selected, -NUDGE_MS, total, maxLength, ::changeRange) }
-                EditButton("+0.1", Modifier.weight(0.8f)) { nudge(range, selected, NUDGE_MS, total, maxLength, ::changeRange) }
-                EditButton(stringResource(R.string.gif_set_end), Modifier.weight(1.4f)) {
+                })
+                EditButton("-0.1", modifier = Modifier.weight(0.8f), onClick = { nudge(range, selected, -NUDGE_MS, total, maxLength, ::changeRange) })
+                EditButton("+0.1", modifier = Modifier.weight(0.8f), onClick = { nudge(range, selected, NUDGE_MS, total, maxLength, ::changeRange) })
+                EditButton(stringResource(R.string.gif_set_end), modifier = Modifier.weight(1.4f), onClick = {
                     changeRange(range.endAt(position.toFloat(), total, maxLength), Grab.END)
-                }
+                })
             }
 
             Row(
@@ -362,7 +362,7 @@ private fun ModeChip(label: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EditButton(label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun EditButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     MaterialTheme(colorScheme = EditorColors, typography = MaterialTheme.typography) {
         StickyButton(text = label, onClick = onClick, secondary = true, compact = true, modifier = modifier)
     }

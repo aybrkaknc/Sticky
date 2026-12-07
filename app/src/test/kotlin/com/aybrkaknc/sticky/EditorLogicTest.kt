@@ -290,7 +290,10 @@ class EditorLogicTest {
         fun width(b: Bitmap): Int {
             var min = b.width
             var max = 0
-            for (x in 0 until b.width) if (Color.alpha(b.getPixel(x, b.height / 2)) > 128) { if (x < min) min = x; if (x > max) max = x }
+            for (x in 0 until b.width) if (Color.alpha(b.getPixel(x, b.height / 2)) > 128) {
+                min = minOf(min, x)
+                max = maxOf(max, x)
+            }
             return max - min
         }
         assertTrue(Math.abs(width(first) - width(again)) <= 4)

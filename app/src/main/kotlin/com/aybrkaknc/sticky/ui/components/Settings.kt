@@ -190,8 +190,10 @@ fun <T> ChipsSettingsEntry(
     selected: T,
     values: List<T>,
     label: @Composable (T) -> String,
-    onSelect: (T) -> Unit
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier
 ) = ListItem(
+    modifier = modifier,
     headlineContent = { Text(text = title, style = StickyType.B3) },
     supportingContent = {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {

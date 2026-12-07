@@ -197,7 +197,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     // A picture, video or link shared by another app goes straight to its editor and into the library.
     var sharedLink by remember { mutableStateOf<String?>(null) }
     sharedLink?.let { url ->
-        VideoLinkFlow(0, url, 0, onDismiss = { sharedLink = null }, onDone = { sharedLink = null })
+        VideoLinkFlow(0, url, 0, onDismiss = { sharedLink = null }, onFinish = { sharedLink = null })
     }
     LaunchedEffect(IncomingImages.uris, IncomingImages.link) {
         val kind = IncomingImages.animatedKind

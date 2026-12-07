@@ -27,7 +27,7 @@ import com.aybrkaknc.sticky.ui.kit.StickyKit
 @Composable
 private fun AppBarActionBox(
     onClick: () -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: @Composable () -> Unit
 ) {

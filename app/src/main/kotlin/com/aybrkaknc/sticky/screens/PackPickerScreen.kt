@@ -55,6 +55,7 @@ private enum class Kind { ALL, STICKER, GIF }
 
 /** Fills a pack from the library. Pictures made from here go into the library and into this pack. */
 @Destination<RootGraph>
+@Suppress("ModifierMissing")
 @Composable
 fun PackPickerScreen(packId: Long) {
     val context = LocalContext.current

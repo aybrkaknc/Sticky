@@ -168,6 +168,7 @@ fun loadVideo(context: Context, uri: Uri, startMs: Long, endMs: Long, onProgress
             onProgress((index + 1f) / count)
         }
     } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+        AppLog.log("gif", "video frames failed: $uri", e)
         return null
     } finally {
         retriever.release()

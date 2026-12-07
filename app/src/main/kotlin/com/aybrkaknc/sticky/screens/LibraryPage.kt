@@ -39,14 +39,15 @@ fun LibraryPage(
     empty: String,
     selected: List<Long>,
     onClick: (Media) -> Unit,
-    onLongClick: (Media) -> Unit
+    onLongClick: (Media) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val groups by produceState(emptyList<EmojiGroup>()) { value = EmojiData.load(context) }
     val shown = remember(media, query, groups) { matching(media, query, groups) }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         if (media.isNotEmpty()) StickySearchField(
             value = query,
             onValueChange = { query = it },

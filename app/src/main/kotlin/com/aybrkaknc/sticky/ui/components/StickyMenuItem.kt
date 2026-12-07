@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -11,9 +12,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 fun StickyMenuItem(
     text: String,
     icon: ImageVector,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) = DropdownMenuItem(
     text = { Text(text = text) },
     leadingIcon = { Icon(imageVector = icon, contentDescription = null) },
-    onClick = onClick
+    onClick = onClick,
+    modifier = modifier
 )

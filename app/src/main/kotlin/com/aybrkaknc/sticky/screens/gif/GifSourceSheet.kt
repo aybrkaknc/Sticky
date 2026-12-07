@@ -83,7 +83,7 @@ private class VideoPick(val uri: Uri, val durationMs: Long)
 
 /** The choices for adding an animation to a GIF pack: one sheet, then a small follow-up dialog when needed. */
 @Composable
-fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
+fun GifSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     var video by remember { mutableStateOf<VideoPick?>(null) }
@@ -158,7 +158,7 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
     })
 
     link?.let { (url, ms) ->
-        VideoLinkFlow(packId, url, ms, onDismiss = { link = null }, onDone = { link = null; onDismiss() })
+        VideoLinkFlow(packId, url, ms, onDismiss = { link = null }, onFinish = { link = null; onDismiss() })
     }
 
     if (photos.isNotEmpty()) {
@@ -188,7 +188,7 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
         )
     }
 
-    StickySheet(onDismissRequest = onDismiss) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)

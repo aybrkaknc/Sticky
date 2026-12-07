@@ -48,10 +48,12 @@ private fun Color.toHsv(): HsvColor {
 fun ColorPickerDialog(
     initialColor: Color,
     setColor: (Color) -> Unit,
-    text: String? = null,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String? = null
 ) = StickyDialog(
     onDismissRequest = { onDismiss() },
+    modifier = modifier,
     title = stringResource(R.string.color_picker),
     badge = Icons.Filled.Edit,
     text = {
@@ -96,7 +98,5 @@ fun ColorSelector(
         modifier = Modifier.clickable { opened = true }
     )
 
-    if (opened) ColorPickerDialog(initialColor = color, setColor = setColor) {
-        opened = false
-    }
+    if (opened) ColorPickerDialog(initialColor = color, setColor = setColor, onDismiss = { opened = false })
 }

@@ -68,7 +68,8 @@ fun ChoosePackSheet(
     packs: List<StickerPackWithStickers>,
     onDismiss: () -> Unit,
     onAdd: (packIds: List<Long>) -> Unit,
-    onNewPack: (name: String) -> Unit
+    onNewPack: (name: String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val chosen = remember { mutableStateListOf<Long>() }
     var naming by remember { mutableStateOf(false) }
@@ -95,7 +96,7 @@ fun ChoosePackSheet(
         )
     }
 
-    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier, fullHeight = true) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)

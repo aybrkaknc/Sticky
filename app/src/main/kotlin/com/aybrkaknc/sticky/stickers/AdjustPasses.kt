@@ -76,7 +76,7 @@ fun Bitmap.sharpened(amount: Int) {
 }
 
 private fun neighbour(pixels: IntArray, w: Int, h: Int, x: Int, y: Int, fallback: Int): Int {
-    if (x < 0 || y < 0 || x >= w || y >= h) return fallback
+    if (x !in 0 until w || y !in 0 until h) return fallback
     val pixel = pixels[y * w + x]
     return if (Color.alpha(pixel) == 0) fallback else pixel
 }

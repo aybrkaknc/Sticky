@@ -3,6 +3,7 @@ package com.aybrkaknc.sticky
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.Looper
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
@@ -21,11 +22,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.aybrkaknc.sticky.preferences.ThemePreferences
 import com.aybrkaknc.sticky.stickers.StickerRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -45,8 +50,10 @@ class Screenshots {
 
     @Before
     fun prepare() = with(composeTestRule) {
-        onNodeWithText(composeTestRule.activity.getString(R.string.app_label)).assertIsDisplayed()
+        onNodeWithText(homeTitle).assertIsDisplayed()
     }.let { }
+
+    private val homeTitle get() = composeTestRule.activity.getString(R.string.app_label).lowercase()
 
     @Test
     @Config(qualifiers = "+en")
@@ -82,6 +89,8 @@ class Screenshots {
         onNodeWithText(activity.getString(R.string.tab_sticker)).performClick()
         mainClock.advanceTimeBy(2_000)
 
+        onNodeWithText(activity.getString(R.string.tab_packs)).performClick()
+        mainClock.advanceTimeBy(2_000)
         waitUntilAtLeastOneExists(hasTestTag("homeFab"), timeoutMillis = 5_000)
         onNodeWithTag("homeFab").performClick()
         mainClock.advanceTimeBy(2_000)
@@ -90,7 +99,9 @@ class Screenshots {
 
         activity.onBackPressedDispatcher.onBackPressed()
         mainClock.advanceTimeBy(2_000)
-        waitUntilAtLeastOneExists(hasText(activity.getString(R.string.app_label)), timeoutMillis = 5_000)
+        waitUntilAtLeastOneExists(hasText(homeTitle), timeoutMillis = 5_000)
+        onNodeWithText(activity.getString(R.string.tab_sticker)).performClick()
+        mainClock.advanceTimeBy(2_000)
         onNodeWithContentDescription(activity.getString(R.string.settings)).performClick()
         mainClock.advanceTimeBy(2_000)
         createScreenshot("${prefix}_settings", tag)
@@ -124,7 +135,7 @@ class Screenshots {
 
         onNodeWithText(PACK_NAME.uppercase()).performClick()
         mainClock.advanceTimeBy(2_000)
-        waitUntilAtLeastOneExists(hasText(PACK_NAME), timeoutMillis = 5_000)
+        waitUntilAtLeastOneExists(hasText(PACK_NAME.uppercase()), timeoutMillis = 5_000)
         createScreenshot("${prefix}_pack", tag)
 
         activity.onBackPressedDispatcher.onBackPressed()
@@ -133,13 +144,19 @@ class Screenshots {
 
     private fun seedPack() = with(composeTestRule.activity) {
         if (StickerRepository.packs.value.isNotEmpty()) return@with
-        runBlocking {
+        // Glide delivers on the main looper, so blocking this thread would deadlock; idle it instead.
+        val seeding = CoroutineScope(Dispatchers.IO).async {
             val pack = checkNotNull(StickerRepository.insertPack(PACK_NAME, "Sticky", swatch(AMBER)))
             val pictures = listOf(AMBER, 0xFF6A3C00.toInt(), 0xFF8B5000.toInt(), 0xFFEBE0D9.toInt()).mapNotNull {
                 StickerRepository.insertSticker(swatch(it), listOf(SMILE))?.id
             }
             StickerRepository.addToPack(pack.id, pictures)
         }
+        while (!seeding.isCompleted) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        runBlocking { seeding.await() }
     }
 
     private fun swatch(color: Int) = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).apply {

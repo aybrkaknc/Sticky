@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 
 /** Flat round amber icon button with a hard border. Pressing it shrinks it slightly. */
+@Suppress("ModifierClickableOrder") // The touch area is already clipped; the layers after it only draw.
 @Composable
 fun StickyIconButton(
     icon: ImageVector,

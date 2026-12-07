@@ -201,8 +201,8 @@ fun PackCard(
 private fun FanTile(
     index: Int,
     edge: Color,
-    fill: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier: Modifier = Modifier,
+    fill: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     straight: Boolean = false,
     borderWidth: Dp = TILE_BORDER,
     content: @Composable BoxScope.() -> Unit

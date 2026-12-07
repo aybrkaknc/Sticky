@@ -69,7 +69,7 @@ private const val SITES = "YouTube · X · 9gag · Imgur · Reddit · TikTok · 
 
 /** Search YouTube, or paste a link from any supported site. [onPick] gets the video link and its length in ms when the search knew it (else 0). */
 @Composable
-fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long) -> Unit) {
+fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
@@ -104,7 +104,7 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
                 results = VideoSource.search(context, text, newLimit)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 com.aybrkaknc.sticky.util.AppLog.log("search", "failed: $text", e)
                 failed = true
                 results = emptyList()
@@ -114,7 +114,7 @@ fun VideoUrlSheet(onDismiss: () -> Unit, onPick: (url: String, durationMs: Long)
         }
     }
 
-    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier, fullHeight = true) {
         Column(Modifier.fillMaxWidth().fillMaxSize(0.9f).padding(horizontal = 16.dp)) {
             StickySearchField(
                 value = query,

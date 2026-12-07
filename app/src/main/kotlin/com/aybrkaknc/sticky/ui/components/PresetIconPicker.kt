@@ -55,9 +55,9 @@ fun PresetIconPreview(icon: PresetIcon, size: Dp, modifier: Modifier = Modifier)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit) {
+fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val edge = StickyKit.ink
-    StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
+    StickySheet(onDismissRequest = onDismiss, modifier = modifier, fullHeight = true) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

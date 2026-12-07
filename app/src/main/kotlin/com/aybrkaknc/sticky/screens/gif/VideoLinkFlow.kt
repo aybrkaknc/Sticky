@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.gif
 
+import androidx.compose.runtime.rememberUpdatedState
 import com.aybrkaknc.sticky.ui.components.DialogButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -37,7 +38,7 @@ private class LinkVideo(val link: String, val stream: PreviewStream, val duratio
 /**
  * From a video link to the GIF editor: reads the video, lets the user pick a range on a preview,
  * downloads only that range and opens the editor. [knownMs] is the length when the caller has it (else 0).
- * [onDismiss] runs when the user backs out or it fails; [onDone] runs after the editor is opened.
+ * [onDismiss] runs when the user backs out or it fails; [onFinish] runs after the editor is opened.
  */
 @Composable
 fun VideoLinkFlow(
@@ -45,7 +46,8 @@ fun VideoLinkFlow(
     link: String,
     knownMs: Long,
     onDismiss: () -> Unit,
-    onDone: () -> Unit,
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
     onClip: ((Uri, Long) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -56,10 +58,13 @@ fun VideoLinkFlow(
     var busyLabel by remember { mutableStateOf(R.string.gif_url_fetching) }
     var job by remember { mutableStateOf<Job?>(null) }
 
+    val currentDismiss by rememberUpdatedState(onDismiss)
+    val currentFinish by rememberUpdatedState(onFinish)
+
     fun fail(e: Exception) {
         AppLog.log("video", "failed: $link", e)
         Toast.makeText(context, VideoSource.errorMessage(e), Toast.LENGTH_LONG).show()
-        onDismiss()
+        currentDismiss()
     }
 
     LaunchedEffect(link) {
@@ -81,7 +86,7 @@ fun VideoLinkFlow(
                             photoMs = 500
                         )
                     )
-                    onDone()
+                    currentFinish()
                     return@launch
                 }
                 val stream = if (VideoSource.streamsDirectly(link)) VideoSource.previewStream(context, link)
@@ -95,11 +100,11 @@ fun VideoLinkFlow(
                 } else {
                     AppLog.log("video", "length unknown (0 ms)")
                     Toast.makeText(context, R.string.gif_url_failed, Toast.LENGTH_LONG).show()
-                    onDismiss()
+                    currentDismiss()
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                 fail(e)
             }
         }
@@ -135,10 +140,10 @@ fun VideoLinkFlow(
                                 link = link
                             )
                         )
-                        onDone()
+                        currentFinish()
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (e: Exception) {
+                    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                         fail(e)
                     }
                 }
@@ -149,6 +154,7 @@ fun VideoLinkFlow(
     busy?.let { progress ->
         StickyDialog(
             onDismissRequest = {},
+            modifier = modifier,
             title = stringResource(busyLabel),
             badge = Icons.Filled.Refresh,
             text = {

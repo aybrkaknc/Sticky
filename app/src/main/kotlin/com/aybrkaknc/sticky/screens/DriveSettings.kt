@@ -86,7 +86,7 @@ import java.util.Date
 
 @Suppress("LongMethod")
 @Composable
-fun DriveSettings() {
+fun DriveSettings(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     if (!DriveAuth.isAvailable(context)) return
 
@@ -143,105 +143,107 @@ fun DriveSettings() {
         }
     }
 
-    if (!DrivePreferences.connected) {
-        SettingsEntry(
-            title = stringResource(R.string.drive_connect),
-            description = stringResource(R.string.drive_connect_description),
-            icon = Icons.Filled.AccountCircle,
-            onClick = ::connect
-        )
-    } else {
-        val failed = DrivePreferences.lastError.isNotEmpty()
-        SettingsEntry(
-            title = stringResource(R.string.drive_connected_title),
-            description = when {
-                sync.running -> stringResource(R.string.drive_backup_progress, sync.done, sync.total)
-                failed -> stringResource(R.string.drive_backup_failed, DrivePreferences.lastError)
-                DrivePreferences.lastSync == 0L -> stringResource(R.string.drive_never)
-                else -> stringResource(
-                    R.string.drive_last_sync,
-                    DateFormat.getDateTimeInstance().format(Date(DrivePreferences.lastSync))
+    Column(modifier) {
+        if (!DrivePreferences.connected) {
+            SettingsEntry(
+                title = stringResource(R.string.drive_connect),
+                description = stringResource(R.string.drive_connect_description),
+                icon = Icons.Filled.AccountCircle,
+                onClick = ::connect
+            )
+        } else {
+            val failed = DrivePreferences.lastError.isNotEmpty()
+            SettingsEntry(
+                title = stringResource(R.string.drive_connected_title),
+                description = when {
+                    sync.running -> stringResource(R.string.drive_backup_progress, sync.done, sync.total)
+                    failed -> stringResource(R.string.drive_backup_failed, DrivePreferences.lastError)
+                    DrivePreferences.lastSync == 0L -> stringResource(R.string.drive_never)
+                    else -> stringResource(
+                        R.string.drive_last_sync,
+                        DateFormat.getDateTimeInstance().format(Date(DrivePreferences.lastSync))
+                    )
+                },
+                icon = if (failed) Icons.Filled.Warning else Icons.Filled.CheckCircle
+            )
+            if (sync.running) {
+                val progress: (() -> Float)? = if (sync.total > 0) ({ (sync.done + sync.fraction) / sync.total }) else null
+                StickyProgress(
+                    progress = progress,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 )
-            },
-            icon = if (failed) Icons.Filled.Warning else Icons.Filled.CheckCircle
-        )
-        if (sync.running) {
-            val progress: (() -> Float)? = if (sync.total > 0) ({ (sync.done + sync.fraction) / sync.total }) else null
-            StickyProgress(
-                progress = progress,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+            ) {
+                StickyButton(
+                    text = stringResource(R.string.drive_backup_now),
+                    onClick = ::backupNow,
+                    enabled = !sync.running,
+                    compact = true,
+                    fontSize = 11.sp,
+                    horizontalPadding = 4.dp,
+                    modifier = Modifier.weight(1f)
+                )
+                StickyButton(
+                    text = stringResource(R.string.drive_restore),
+                    onClick = { showRestore = true },
+                    secondary = true,
+                    compact = true,
+                    fontSize = 11.sp,
+                    horizontalPadding = 4.dp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            SettingsDivider()
+            SwitchSettingsEntry(
+                title = stringResource(R.string.drive_auto),
+                description = stringResource(R.string.drive_auto_description),
+                icon = Icons.Filled.DateRange,
+                state = DrivePreferences.autoBackup,
+                setState = {
+                    DrivePreferences.autoBackup = it
+                    DriveScheduler.update(context, autoBackup = it)
+                }
+            )
+            SettingsDivider()
+            SwitchSettingsEntry(
+                title = stringResource(R.string.drive_mobile_data),
+                description = stringResource(R.string.drive_mobile_data_description),
+                icon = Icons.Filled.Phone,
+                state = DrivePreferences.useMobileData,
+                setState = {
+                    DrivePreferences.useMobileData = it
+                    DriveScheduler.update(context, useMobileData = it)
+                },
+                enabled = DrivePreferences.autoBackup
+            )
+            SettingsDivider()
+            SettingsEntry(
+                title = stringResource(R.string.drive_disconnect),
+                icon = Icons.Filled.Close,
+                color = MaterialTheme.colorScheme.error,
+                onClick = { confirmDisconnect = true }
             )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-        ) {
-            StickyButton(
-                text = stringResource(R.string.drive_backup_now),
-                onClick = ::backupNow,
-                enabled = !sync.running,
-                compact = true,
-                fontSize = 11.sp,
-                horizontalPadding = 4.dp,
-                modifier = Modifier.weight(1f)
-            )
-            StickyButton(
-                text = stringResource(R.string.drive_restore),
-                onClick = { showRestore = true },
-                secondary = true,
-                compact = true,
-                fontSize = 11.sp,
-                horizontalPadding = 4.dp,
-                modifier = Modifier.weight(1f)
-            )
-        }
-        SettingsDivider()
-        SwitchSettingsEntry(
-            title = stringResource(R.string.drive_auto),
-            description = stringResource(R.string.drive_auto_description),
-            icon = Icons.Filled.DateRange,
-            state = DrivePreferences.autoBackup,
-            setState = {
-                DrivePreferences.autoBackup = it
-                DriveScheduler.update(context, autoBackup = it)
+
+        if (confirmDisconnect) ConfirmationDialog(
+            icon = Icons.Filled.Warning,
+            danger = true,
+            title = stringResource(R.string.drive_disconnect_title),
+            question = stringResource(R.string.drive_disconnect_question),
+            onDismiss = { confirmed ->
+                confirmDisconnect = false
+                if (confirmed) {
+                    DrivePreferences.connected = false
+                    DriveScheduler.update(context, connected = false)
+                }
             }
         )
-        SettingsDivider()
-        SwitchSettingsEntry(
-            title = stringResource(R.string.drive_mobile_data),
-            description = stringResource(R.string.drive_mobile_data_description),
-            icon = Icons.Filled.Phone,
-            state = DrivePreferences.useMobileData,
-            setState = {
-                DrivePreferences.useMobileData = it
-                DriveScheduler.update(context, useMobileData = it)
-            },
-            enabled = DrivePreferences.autoBackup
-        )
-        SettingsDivider()
-        SettingsEntry(
-            title = stringResource(R.string.drive_disconnect),
-            icon = Icons.Filled.Close,
-            color = MaterialTheme.colorScheme.error,
-            onClick = { confirmDisconnect = true }
-        )
+
+        if (showRestore) DriveRestoreDialog(onDismiss = { showRestore = false })
     }
-
-    if (confirmDisconnect) ConfirmationDialog(
-        icon = Icons.Filled.Warning,
-        danger = true,
-        title = stringResource(R.string.drive_disconnect_title),
-        question = stringResource(R.string.drive_disconnect_question),
-        onDismiss = { confirmed ->
-            confirmDisconnect = false
-            if (confirmed) {
-                DrivePreferences.connected = false
-                DriveScheduler.update(context, connected = false)
-            }
-        }
-    )
-
-    if (showRestore) DriveRestoreDialog(onDismiss = { showRestore = false })
 }
 
 @Suppress("LongMethod")

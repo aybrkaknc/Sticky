@@ -11,12 +11,12 @@ import com.aybrkaknc.sticky.R
 fun ConfirmationDialog(
     title: String,
     question: String,
+    onDismiss: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     confirmButton: String = stringResource(R.string.ok_button),
     dismissButton: String = stringResource(R.string.cancel),
     icon: ImageVector? = null,
-    danger: Boolean = false,
-    onDismiss: (Boolean) -> Unit
+    danger: Boolean = false
 ) = StickyDialog(
     onDismissRequest = { onDismiss(false) },
     title = title,
