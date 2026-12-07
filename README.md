@@ -51,6 +51,13 @@
 
 Sticky turns your pictures, GIFs and video clips into WhatsApp sticker packs.
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Adding an outline to a sticker" width="200">
+  <img src="docs/images/packs.png" alt="Sticker packs" width="200">
+  <img src="docs/images/search.png" alt="Ready-made sticker search" width="200">
+  <img src="docs/images/editor.png" alt="Sticker editor" width="200">
+</p>
+
 > **Free means free.**
 > - **No ads.** No banners, no full-screen videos, no "watch an ad to continue".
 > - **No money requests.** The app never nags you to pay or donate.
@@ -174,6 +181,7 @@ Project link: [https://github.com/aybrkaknc/Sticky](https://github.com/aybrkaknc
 ## Acknowledgments
 
 * [25huizengek1](https://github.com/25huizengek1): author of [snpack](https://github.com/25huizengek1/snpack), the project this app is forked from
+* [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT): the emoji art in the screenshots
 * [Best-README-Template](https://github.com/aybrkaknc/Best-README-Template)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

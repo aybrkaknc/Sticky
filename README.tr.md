@@ -51,6 +51,13 @@
 
 Sticky; görsellerini, GIF'lerini ve video kesitlerini WhatsApp çıkartma paketlerine çevirir.
 
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Çıkartmaya kenarlık ekleme" width="200">
+  <img src="docs/images/packs.png" alt="Çıkartma paketleri" width="200">
+  <img src="docs/images/search.png" alt="Hazır çıkartma arama" width="200">
+  <img src="docs/images/editor.png" alt="Çıkartma editörü" width="200">
+</p>
+
 > **Ücretsiz, gerçekten ücretsiz.**
 > - **Reklam yok.** Afiş yok, tam ekran video yok, "devam etmek için reklam izle" yok.
 > - **Para isteme yok.** Uygulama ikide bir ödeme veya bağış istemez.
@@ -174,6 +181,7 @@ Proje bağlantısı: [https://github.com/aybrkaknc/Sticky](https://github.com/ay
 ## Emeği Geçenler
 
 * [25huizengek1](https://github.com/25huizengek1): bu uygulamanın çatallandığı [snpack](https://github.com/25huizengek1/snpack) projesinin yazarı
+* [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT): ekran görüntülerindeki emoji çizimleri
 * [Best-README-Template](https://github.com/aybrkaknc/Best-README-Template)
 
 <p align="right">(<a href="#readme-top">başa dön</a>)</p>
