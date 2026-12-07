@@ -51,6 +51,11 @@
 
 Sticky; görsellerini, GIF'lerini ve video kesitlerini WhatsApp çıkartma paketlerine çevirir.
 
+> **Ücretsiz, gerçekten ücretsiz.**
+> - **Reklam yok.** Afiş yok, tam ekran video yok, "devam etmek için reklam izle" yok.
+> - **Para isteme yok.** Uygulama ikide bir ödeme veya bağış istemez.
+> - **Premium abonelik yok.** En basit özellikler için bile, başka hiçbir şey için de ödeme duvarı yok. Her özellik herkese açık.
+
 - Snapseed tarzı, tek ekranlı, koyu editör: araç şeridi, görünümler, geri al/yinele, orijinalle karşılaştırmak için basılı tutma.
 - **Cihaz üzerinde arka plan kaldırma** (U-2-Net, LiteRT). Model ilk kullanımda bir kez indirilir, böylece uygulama küçük kalır. Görseller telefondan çıkmaz.
 - Kırpma, döndürme, aynalama, kesimi düzeltmek için fırça, yazı, kenarlık, gölge ve filtreler.

@@ -51,6 +51,11 @@
 
 Sticky turns your pictures, GIFs and video clips into WhatsApp sticker packs.
 
+> **Free means free.**
+> - **No ads.** No banners, no full-screen videos, no "watch an ad to continue".
+> - **No money requests.** The app never nags you to pay or donate.
+> - **No premium subscription.** Basic features are not locked behind a paywall, and neither is anything else. Every feature is open to everyone.
+
 - Single-screen, dark editor in the style of Snapseed: tool strip, looks, undo/redo, hold to compare with the original.
 - **On-device background removal** (U-2-Net, LiteRT). The model is downloaded once on demand, so the app stays small. Images never leave your phone.
 - Crop, rotate and mirror, brush to fix the cutout, text, outline, shadow and filters.
