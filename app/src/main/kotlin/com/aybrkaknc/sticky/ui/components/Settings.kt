@@ -4,7 +4,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -72,20 +78,24 @@ fun SettingsEntry(
     description: String? = null,
     enabled: Boolean = true,
     trailingContent: (@Composable () -> Unit)? = null,
+    icon: ImageVector? = null,
+    color: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null
 ) {
     val animatedAlpha by animateFloatAsState(targetValue = if (enabled) 1f else 0.5f, label = "")
 
     ListItem(
-        headlineContent = { Text(text = title, style = StickyType.B3) },
+        headlineContent = { Text(text = title, style = StickyType.B3, color = color) },
         supportingContent = description?.let { { Text(text = it) } },
         trailingContent = trailingContent,
-        leadingContent = { },
+        leadingContent = icon?.let {
+            { Icon(it, contentDescription = null, tint = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurface else color) }
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
             .fillMaxWidth()
             .alpha(animatedAlpha)
-            .clickable { onClick?.let { it() } }
+            .clickable(enabled = enabled) { onClick?.let { it() } }
     )
 }
 
@@ -96,8 +106,10 @@ fun SwitchSettingsEntry(
     setState: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    icon: ImageVector? = null
 ) = SettingsEntry(
+    icon = icon,
     modifier = modifier,
     title = title,
     description = description,
@@ -164,4 +176,40 @@ inline fun <reified T : Enum<T>> EnumSelectorSettingsEntry(
     enabled = enabled,
     valueDisplayText = valueDisplayText,
     trailingContent = trailingContent
+)
+
+@Composable
+fun SettingsDivider() = HorizontalDivider(thickness = 1.dp, color = StickyKit.ink)
+
+/** A setting with a few choices, shown as chips right in the row. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> ChipsSettingsEntry(
+    title: String,
+    icon: ImageVector,
+    selected: T,
+    values: List<T>,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit
+) = ListItem(
+    headlineContent = { Text(text = title, style = StickyType.B3) },
+    supportingContent = {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            values.forEach { value ->
+                val chosen = value == selected
+                Text(
+                    text = label(value),
+                    color = if (chosen) Color.Black else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .padding(bottom = 6.dp)
+                        .background(if (chosen) StickyKit.Amber else MaterialTheme.colorScheme.surface)
+                        .border(StickyKit.TileBorder, StickyKit.ink)
+                        .clickable { onSelect(value) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+    },
+    leadingContent = { Icon(icon, contentDescription = null) },
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
 )

@@ -72,6 +72,12 @@ object IncomingImages {
     /** Hands the images to the editor and forgets them here. */
     fun take(): List<Uri> = uris.also { uris = emptyList(); animatedKind = null }
 
+    /** Pictures picked inside the app, waiting for the editor that is about to open. */
+    fun hold(picked: List<Uri>) {
+        animatedKind = null
+        uris = picked
+    }
+
     fun takeLink(): String? = link.also { link = null }
 
     fun dismiss() {

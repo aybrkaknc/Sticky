@@ -31,7 +31,7 @@
     <string name="error_pack_save_failed">Paket kaydedilemedi.</string>
     <string name="pack_icon_hint">96 x 96 kare olarak gösterilir</string>
 
-    <string name="new_sticker">Yeni çıkartma</string>
+    <string name="new_sticker">Çıkartma ekle</string>
     <string name="image">Görsel</string>
     <string name="text">Metin</string>
     <string name="choose_sticker">Çıkartma seç</string>
@@ -158,23 +158,17 @@
     <string name="check_pack">Paket: %1$s</string>
     <string name="pack_count">%1$d / 30 çıkartma</string>
 
-    <string name="appearance">Görünüm</string>
     <string name="add_to_title">Şuraya ekle…</string>
 
     <string name="emoji_search">Emoji ara</string>
     <string name="emoji_no_results">Emoji bulunamadı</string>
 
     <string name="backup_restored">%1$s tarafından alınan yedek geri yüklendi.</string>
-    <string name="backup">Yedek</string>
-    <string name="backup_create">Yedek oluştur</string>
-    <string name="backup_create_description">Bir konum seç ve yedeğini diske kaydet.</string>
+    <string name="backup">Yedekleme</string>
     <string name="backup_restore">Yedeği geri yükle</string>
-    <string name="backup_restore_description">Yedeği diskten geri yükle ve tüm çıkartmaları kitaplığına ekle.</string>
-    <string name="drive_title">Google Drive</string>
     <string name="drive_connect">Google Drive\'a bağlan</string>
     <string name="drive_connect_description">Tüm paketlerini Drive\'ında görünür bir Sticky klasöründe sakla.</string>
     <string name="drive_disconnect">Bağlantıyı kes</string>
-    <string name="drive_connected_description">Bağlı. Erişimi Google hesap ayarlarından kaldırabilirsin.</string>
     <string name="drive_found_count">Bulunan paket: %1$d</string>
     <string name="drive_select_new">Yenileri seç</string>
     <string name="drive_on_device">Bu cihazda zaten var</string>
@@ -235,26 +229,20 @@
     <string name="drive_network_error">Bağlantı yok. İnternetini kontrol edip tekrar dene.</string>
     <string name="about_version_copied">Sürüm kopyalandı.</string>
     <string name="about_privacy_title">Gizlilik</string>
-    <string name="about_privacy_full">Sticky\'de reklam ve izleyici yok. Paketlerin ve taslakların cihazında kalır. Yalnızca Google Drive\'ı bağlarsan, yedeklediğin paketler kendi Drive\'ındaki bir klasöre gönderilir ve uygulama yalnızca kendi oluşturduğu dosyaları görebilir. GIF editöründe yalnızca bir video bağlantısı eklersen, uygulama seçtiğin bölümü indirmek için o siteye (YouTube, TikTok, Twitter veya Instagram gibi) bağlanır.</string>
+    <string name="about_privacy_full">Sticky\'de reklam ve izleyici yok. Paketlerin ve taslakların cihazında kalır. Yalnızca Google Drive\'ı bağlarsan, yedeklediğin paketler kendi Drive\'ındaki bir klasöre gönderilir ve uygulama yalnızca kendi oluşturduğu dosyaları görebilir. GIF editöründe yalnızca bir video bağlantısı eklersen, uygulama seçtiğin bölümü indirmek için o siteye (YouTube, TikTok, Twitter veya Instagram gibi) bağlanır. GIF ve çıkartma araması yazdığın kelimeleri Tenor ve Giphy\'ye gönderir, görselleri onlardan veya emoji çizim sunucularından indirir.</string>
     <string name="about_report">Sorun bildir</string>
     <string name="about_report_description">GitHub\'da bir kayıt aç</string>
-    <string name="editor_title">Editör</string>
     <string name="default_author">Varsayılan yazar</string>
     <string name="default_author_empty">Ayarlanmadı</string>
     <string name="default_author_description">Yeni paket yaparken otomatik doldurulur.</string>
     <string name="drafts_clear">Taslakları temizle</string>
-    <string name="drafts_clear_description">Sonra devam etmek için saklanan bitmemiş çıkartmaları sil.</string>
     <string name="drafts_cleared">Taslaklar temizlendi.</string>
-    <string name="storage_title">Depolama</string>
     <string name="cache_clear">Önbelleği temizle</string>
     <string name="cache_clear_description">Paylaşılan görseller gibi geçici dosyalar: %1$s</string>
     <string name="cache_cleared">Önbellek temizlendi.</string>
-    <string name="about_version">Sürüm</string>
-    <string name="about_license">Lisans</string>
-    <string name="about_license_description">GPL-3.0, özgür ve açık kaynak</string>
     <string name="about_source">Kaynak kodu</string>
     <string name="about_privacy">Gizlilik</string>
-    <string name="about_privacy_description">Reklam ve izleyici yok. Google Drive\'ı bağlamazsan paketlerin cihazında kalır.</string>
+    <string name="about_privacy_description">Reklam ve izleyici yok. İnternete ne gittiğini gör.</string>
     <string name="tool_adjust">Ayarla</string>
     <string name="text_position_y">Metin yüksekliği</string>
     <string name="text_position_x">Metin konumu</string>
@@ -411,13 +399,11 @@
     <string name="pack_empty_title">Henüz sticker yok</string>
     <string name="pack_empty_body">Bu pakete ilk sticker\'ını ekle.</string>
     <string name="ytdlp_group">Video indirici</string>
-    <string name="ytdlp_title">yt-dlp</string>
     <string name="ytdlp_description">yt-dlp %1$s. Yeni sürümü denetlemek için dokun.</string>
     <string name="ytdlp_updating">yt-dlp güncelleniyor...</string>
     <string name="ytdlp_updated">yt-dlp güncellendi</string>
     <string name="ytdlp_failed">yt-dlp güncellenemedi</string>
 
-    <string name="log_group">Tanılama</string>
     <string name="log_title">Olay günlüğü</string>
     <string name="log_description">Uygulamanın son yaptıkları. Sorun bildirirken kopyala.</string>
     <string name="log_empty">Henüz kayıt yok.</string>
@@ -425,4 +411,28 @@
     <string name="log_clear">Temizle</string>
     <string name="log_close">Kapat</string>
     <string name="log_copied">Günlük kopyalandı.</string>
+    <string name="sticker_search_hint">Çıkartma ara</string>
+    <string name="sticker_draft">Taslağa devam et</string>
+    <string name="sticker_draft_desc">Yarım kalan çıkartman</string>
+    <string name="sticker_clip_image">Panodaki görseli kullan</string>
+    <string name="sticker_clip_image_desc">Kopyaladığın görsel</string>
+    <string name="sticker_gallery_desc">Fotoğraftan çıkartma yap</string>
+    <string name="sticker_camera">Kamera</string>
+    <string name="sticker_text">Metin</string>
+    <string name="sticker_credits">Emoji çizimleri: Noto (CC BY 4.0), Fluent (MIT), OpenMoji (CC BY-SA 4.0)</string>
+    <string name="sticker_download_failed">Çıkartma indirilemedi</string>
+    <string name="sticker_search_failed">Arama başarısız. Bağlantını kontrol et.</string>
+    <string name="settings_general">Genel</string>
+    <string name="settings_tools">Depolama ve araçlar</string>
+    <string name="drive_connected_title">Google Drive bağlı</string>
+    <string name="file_backup_label">Dosyaya yedek (.zip)</string>
+    <string name="file_backup_restore">Geri yükle</string>
+    <string name="drafts_count_description">Yarım kalan çıkartma: %1$d</string>
+    <string name="drafts_clear_title">Taslaklar silinsin mi?</string>
+    <string name="drafts_clear_question">Yarım kalan çıkartmalar silinir. Bu geri alınamaz.</string>
+    <string name="about_licenses">Lisanslar ve kaynaklar</string>
+    <string name="about_licenses_description">GPL-3.0 · Noto, Fluent, OpenMoji</string>
+    <string name="about_licenses_full">Sticky, GPL-3.0 lisanslı özgür ve açık kaynak bir yazılımdır.\n\nÇıkartma aramasındaki emoji çizimleri: Google Noto Emoji (CC BY 4.0), Microsoft Fluent Emoji (MIT), OpenMoji (CC BY-SA 4.0).</string>
+    <string name="about_licenses_open">Lisansı aç</string>
+    <string name="about_footer">Sticky %1$s · kopyalamak için dokun</string>
 </resources>

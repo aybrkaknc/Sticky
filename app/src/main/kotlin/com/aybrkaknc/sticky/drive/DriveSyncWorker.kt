@@ -31,17 +31,25 @@ class DriveSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
 object DriveScheduler {
     private const val WORK_NAME = "drive-sync"
 
-    /** Applies the current preferences: schedules the daily sync, or cancels it when auto backup is off. */
-    fun update(context: Context) {
+    /**
+     * Schedules the daily sync, or cancels it when auto backup is off. Preference writes land later,
+     * so a caller that has just changed one passes the new value.
+     */
+    fun update(
+        context: Context,
+        connected: Boolean = DrivePreferences.connected,
+        autoBackup: Boolean = DrivePreferences.autoBackup,
+        useMobileData: Boolean = DrivePreferences.useMobileData
+    ) {
         val manager = WorkManager.getInstance(context)
-        if (!DrivePreferences.connected || !DrivePreferences.autoBackup) {
+        if (!connected || !autoBackup) {
             manager.cancelUniqueWork(WORK_NAME)
             return
         }
         val request = PeriodicWorkRequestBuilder<DriveSyncWorker>(1, TimeUnit.DAYS)
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(if (DrivePreferences.useMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
+                    .setRequiredNetworkType(if (useMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
                     .setRequiresBatteryNotLow(true)
                     .build()
             )

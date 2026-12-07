@@ -108,7 +108,7 @@ internal val EditorColors = darkColorScheme(
 @Suppress("ViewModelInjection", "LongMethod")
 @Destination<RootGraph>
 @Composable
-fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
+fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null, startText: Boolean = false) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     val vm = viewModel<StickerEditorViewModel>()
@@ -152,6 +152,7 @@ fun CreateNewStickerScreen(packId: Long, sourceFile: String? = null) {
             sourceFile != null -> withContext(Dispatchers.IO) {
                 BitmapFactory.decodeFile(context.resolveStickerImage(sourceFile).path)
             }?.let { vm.loadSticker(it) }
+            startText -> vm.startText()
             else -> EditDrafts.load(context, packId)?.let {
                 vm.restoreDraft(it)
                 snackbar.showSnackbar(context.getString(R.string.draft_restored))

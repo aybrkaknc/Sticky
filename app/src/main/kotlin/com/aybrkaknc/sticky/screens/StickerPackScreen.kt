@@ -104,6 +104,7 @@ fun StickerPackScreen(packId: Long) {
     var deleteTarget by remember { mutableStateOf<DeleteTarget?>(null) }
     var menuSticker by remember { mutableStateOf<Long?>(null) }
     var showGifSource by remember { mutableStateOf(false) }
+    var showStickerSource by remember { mutableStateOf(false) }
 
     var showSizeInfo by remember { mutableStateOf(false) }
 
@@ -226,7 +227,7 @@ fun StickerPackScreen(packId: Long) {
                             primaryLabel = stringResource(if (actualPack.pack.animatedStickerPack) R.string.gif_add else R.string.new_sticker),
                             onPrimary = {
                                 if (actualPack.pack.animatedStickerPack) showGifSource = true
-                                else navigator.navigateTo(CreateNewStickerScreenDestination(packId = actualPack.pack.id))
+                                else showStickerSource = true
                             },
                             extraLabel = if (actualPack.stickers.isEmpty()) null else stringResource(R.string.pack_add_to_whatsapp),
                             onExtra = addToWhatsapp,
@@ -339,6 +340,10 @@ fun StickerPackScreen(packId: Long) {
             }
         }
         if (showGifSource) GifSourceSheet(packId = actualPack.pack.id, onDismiss = { showGifSource = false })
+        if (showStickerSource) com.aybrkaknc.sticky.screens.sticker.StickerSourceSheet(
+            packId = actualPack.pack.id,
+            onDismiss = { showStickerSource = false }
+        )
     }
 }
 

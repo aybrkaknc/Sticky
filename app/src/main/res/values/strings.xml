@@ -31,7 +31,7 @@
     <string name="error_pack_save_failed">Could not save the pack.</string>
     <string name="pack_icon_hint">Shown as a 96 x 96 square</string>
 
-    <string name="new_sticker">New sticker</string>
+    <string name="new_sticker">Add sticker</string>
     <string name="image">Image</string>
     <string name="text">Text</string>
     <string name="choose_sticker">Choose sticker</string>
@@ -160,7 +160,6 @@
     <string name="check_pack">Pack: %1$s</string>
     <string name="pack_count">%1$d / 30 stickers</string>
 
-    <string name="appearance">Appearance</string>
     <string name="add_to_title">Add to…</string>
 
     <string name="emoji_search">Search emoji</string>
@@ -168,15 +167,10 @@
 
     <string name="backup_restored">Backup by %1$s restored.</string>
     <string name="backup">Backup</string>
-    <string name="backup_create">Create backup</string>
-    <string name="backup_create_description">Pick a location and store your backup on disk.</string>
     <string name="backup_restore">Restore backup</string>
-    <string name="backup_restore_description">Restore backup from disk and add all stickers to your library.</string>
-    <string name="drive_title">Google Drive</string>
     <string name="drive_connect">Connect Google Drive</string>
     <string name="drive_connect_description">Keep all your packs in a visible Sticky folder in your Drive.</string>
     <string name="drive_disconnect">Disconnect</string>
-    <string name="drive_connected_description">Connected. Revoke access in your Google account settings.</string>
     <string name="drive_found_count">Packs found: %1$d</string>
     <string name="drive_select_new">Select new</string>
     <string name="drive_on_device">Already on this device</string>
@@ -237,26 +231,20 @@
     <string name="drive_network_error">No connection. Check your internet and try again.</string>
     <string name="about_version_copied">Version copied.</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy_full">Sticky has no ads and no trackers. Your packs and drafts stay on your device. Only if you connect Google Drive, the packs you back up are sent to a folder in your own Drive, and the app can only see files it created itself. Only if you add a video link in the GIF editor, the app contacts that site (such as YouTube, TikTok, Twitter or Instagram) to download the part you pick.</string>
+    <string name="about_privacy_full">Sticky has no ads and no trackers. Your packs and drafts stay on your device. Only if you connect Google Drive, the packs you back up are sent to a folder in your own Drive, and the app can only see files it created itself. Only if you add a video link in the GIF editor, the app contacts that site (such as YouTube, TikTok, Twitter or Instagram) to download the part you pick. GIF and sticker search sends the words you type to Tenor and Giphy, and downloads the pictures from them or from the emoji art servers.</string>
     <string name="about_report">Report a problem</string>
     <string name="about_report_description">Open an issue on GitHub</string>
-    <string name="editor_title">Editor</string>
     <string name="default_author">Default author</string>
     <string name="default_author_empty">Not set</string>
     <string name="default_author_description">Filled in when you make a new pack.</string>
     <string name="drafts_clear">Clear drafts</string>
-    <string name="drafts_clear_description">Delete unfinished stickers that were kept for later.</string>
     <string name="drafts_cleared">Drafts cleared.</string>
-    <string name="storage_title">Storage</string>
     <string name="cache_clear">Clear cache</string>
     <string name="cache_clear_description">Temporary files such as shared images: %1$s</string>
     <string name="cache_cleared">Cache cleared.</string>
-    <string name="about_version">Version</string>
-    <string name="about_license">License</string>
-    <string name="about_license_description">GPL-3.0, free and open source</string>
     <string name="about_source">Source code</string>
     <string name="about_privacy">Privacy</string>
-    <string name="about_privacy_description">No ads, no trackers. Your packs stay on your device unless you connect Google Drive.</string>
+    <string name="about_privacy_description">No ads, no trackers. See what goes online.</string>
     <string name="tool_adjust">Adjust</string>
     <string name="text_position_y">Text height</string>
     <string name="text_position_x">Text position</string>
@@ -413,13 +401,11 @@
     <string name="pack_empty_title">No stickers yet</string>
     <string name="pack_empty_body">Add your first sticker to this pack.</string>
     <string name="ytdlp_group">Video downloader</string>
-    <string name="ytdlp_title">yt-dlp</string>
     <string name="ytdlp_description">yt-dlp %1$s. Tap to check for a newer version.</string>
     <string name="ytdlp_updating">Updating yt-dlp...</string>
     <string name="ytdlp_updated">yt-dlp updated</string>
     <string name="ytdlp_failed">Could not update yt-dlp</string>
 
-    <string name="log_group">Diagnostics</string>
     <string name="log_title">Event log</string>
     <string name="log_description">What the app did lately. Copy it when reporting a problem.</string>
     <string name="log_empty">Nothing logged yet.</string>
@@ -427,4 +413,28 @@
     <string name="log_clear">Clear</string>
     <string name="log_close">Close</string>
     <string name="log_copied">Log copied.</string>
+    <string name="sticker_search_hint">Search stickers</string>
+    <string name="sticker_draft">Continue draft</string>
+    <string name="sticker_draft_desc">Your unfinished sticker</string>
+    <string name="sticker_clip_image">Use picture from clipboard</string>
+    <string name="sticker_clip_image_desc">The picture you copied</string>
+    <string name="sticker_gallery_desc">Make a sticker from a photo</string>
+    <string name="sticker_camera">Camera</string>
+    <string name="sticker_text">Text</string>
+    <string name="sticker_credits">Emoji art: Noto (CC BY 4.0), Fluent (MIT), OpenMoji (CC BY-SA 4.0)</string>
+    <string name="sticker_download_failed">Could not download the sticker</string>
+    <string name="sticker_search_failed">Search failed. Check your connection.</string>
+    <string name="settings_general">General</string>
+    <string name="settings_tools">Storage and tools</string>
+    <string name="drive_connected_title">Google Drive connected</string>
+    <string name="file_backup_label">Back up to a file (.zip)</string>
+    <string name="file_backup_restore">Restore</string>
+    <string name="drafts_count_description">Unfinished stickers: %1$d</string>
+    <string name="drafts_clear_title">Clear drafts?</string>
+    <string name="drafts_clear_question">Unfinished stickers will be deleted. This cannot be undone.</string>
+    <string name="about_licenses">Licenses and credits</string>
+    <string name="about_licenses_description">GPL-3.0 · Noto, Fluent, OpenMoji</string>
+    <string name="about_licenses_full">Sticky is free and open source software under GPL-3.0.\n\nEmoji art in sticker search: Noto Emoji by Google (CC BY 4.0), Fluent Emoji by Microsoft (MIT), OpenMoji (CC BY-SA 4.0).</string>
+    <string name="about_licenses_open">View license</string>
+    <string name="about_footer">Sticky %1$s · tap to copy</string>
 </resources>

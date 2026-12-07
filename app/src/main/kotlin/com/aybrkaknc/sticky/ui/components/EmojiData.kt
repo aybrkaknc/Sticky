@@ -31,7 +31,10 @@ object EmojiData {
     fun search(groups: List<EmojiGroup>, query: String): List<EmojiEntry> {
         val words = fold(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
-        return groups.flatMap { it.items }.filter { entry -> words.all { it in entry.keywords } }
+        // Words match from their start. The name comes first in the keywords, so an early match ranks higher.
+        return groups.flatMap { it.items }
+            .filter { entry -> words.all { " $it" in " ${entry.keywords}" } }
+            .sortedBy { entry -> words.sumOf { " ${entry.keywords}".indexOf(" $it") } }
     }
 
     private fun fold(text: String): String =

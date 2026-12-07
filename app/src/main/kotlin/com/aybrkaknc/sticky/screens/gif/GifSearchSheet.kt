@@ -62,7 +62,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private const val PAGE = 12
+private const val PAGE = 24
 
 /** Search popular GIF sites. [onPick] gets the link of the chosen GIF. */
 @Composable
@@ -103,7 +103,7 @@ fun GifSearchSheet(onDismiss: () -> Unit, onPick: (link: String) -> Unit, initia
     LaunchedEffect(Unit) { if (initialQuery.isNotBlank()) run() }
 
     StickySheet(onDismissRequest = onDismiss, fullHeight = true) {
-        Column(Modifier.fillMaxWidth().fillMaxSize(0.9f).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             StickySearchField(
                 value = query,
                 onValueChange = { query = it },

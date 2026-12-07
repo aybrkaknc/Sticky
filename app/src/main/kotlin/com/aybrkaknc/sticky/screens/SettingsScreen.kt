@@ -46,6 +46,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.style.TextAlign
+import com.aybrkaknc.sticky.drive.DriveAuth
+import com.aybrkaknc.sticky.ui.components.ChipsSettingsEntry
+import com.aybrkaknc.sticky.ui.components.SettingsDivider
+import com.aybrkaknc.sticky.ui.components.StickyButton
+import com.aybrkaknc.sticky.util.Language
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.aybrkaknc.sticky.R
@@ -53,14 +73,13 @@ import com.aybrkaknc.sticky.preferences.ThemePreferences
 import com.aybrkaknc.sticky.stickers.BackupRepository
 import com.aybrkaknc.sticky.stickers.BackupRepository.backup
 import com.aybrkaknc.sticky.stickers.BackupRepository.restore
-import com.aybrkaknc.sticky.ui.components.EnumSelectorSettingsEntry
 import com.aybrkaknc.sticky.ui.components.SettingsEntry
 import com.aybrkaknc.sticky.ui.components.SettingsGroup
 import com.aybrkaknc.sticky.ui.components.StickyTopBar
 import com.aybrkaknc.sticky.util.LanguageManager
 import com.aybrkaknc.sticky.util.findActivity
 
-private const val SOURCE_URL = "https://github.com/aybrkaknc/sticky"
+private const val SOURCE_URL = "https://github.com/aybrkaknc/Sticky"
 private const val LICENSE_URL = "$SOURCE_URL/blob/master/LICENSE"
 
 @Destination<RootGraph>
@@ -80,6 +99,10 @@ fun SettingsScreen() = Scaffold(
     var showPrivacy by remember { mutableStateOf(false) }
     var showAuthor by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
+    var showLicenses by remember { mutableStateOf(false) }
+    var confirmDrafts by remember { mutableStateOf(false) }
+    val draftFolder = remember { File(context.filesDir, "drafts") }
+    var drafts by remember { mutableIntStateOf(draftFolder.list()?.size ?: 0) }
     var ytdlp by remember { mutableStateOf<String?>(null) }
     var updating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -117,41 +140,68 @@ fun SettingsScreen() = Scaffold(
             .padding(paddingValues)
             .verticalScroll(rememberScrollState())
     ) {
-        SettingsGroup(title = stringResource(R.string.appearance)) {
-            EnumSelectorSettingsEntry(
-                title = stringResource(R.string.language),
-                selectedValue = LanguageManager.current(context),
-                onValueSelected = { language ->
-                    context.findActivity()?.let { LanguageManager.set(it, language) }
-                },
-                valueDisplayText = { stringResource(it.nameRes) }
+        SettingsGroup(title = stringResource(R.string.backup)) {
+            if (DriveAuth.isAvailable(context)) {
+                DriveSettings()
+                SettingsDivider()
+            }
+            Text(
+                text = stringResource(R.string.file_backup_label),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 6.dp)
             )
-            EnumSelectorSettingsEntry(
-                title = stringResource(R.string.theme),
-                selectedValue = ThemePreferences.theme,
-                onValueSelected = { ThemePreferences.theme = it },
-                valueDisplayText = { it.displayName() }
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+            ) {
+                StickyButton(
+                    text = stringResource(R.string.save),
+                    onClick = { createDocument.launch("sticky-${System.currentTimeMillis()}.zip") },
+                    secondary = true,
+                    compact = true,
+                    modifier = Modifier.weight(1f)
+                )
+                StickyButton(
+                    text = stringResource(R.string.file_backup_restore),
+                    onClick = { confirmRestore = true },
+                    secondary = true,
+                    compact = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
-        SettingsGroup(title = stringResource(R.string.editor_title)) {
+        SettingsGroup(title = stringResource(R.string.settings_general)) {
+            ChipsSettingsEntry(
+                title = stringResource(R.string.language),
+                icon = Icons.Filled.Place,
+                selected = LanguageManager.current(context),
+                values = Language.entries,
+                label = { stringResource(it.nameRes) },
+                onSelect = { language -> context.findActivity()?.let { LanguageManager.set(it, language) } }
+            )
+            SettingsDivider()
+            ChipsSettingsEntry(
+                title = stringResource(R.string.theme),
+                icon = Icons.Filled.Star,
+                selected = ThemePreferences.theme,
+                values = ThemePreferences.Theme.entries,
+                label = { it.displayName() },
+                onSelect = { ThemePreferences.theme = it }
+            )
+            SettingsDivider()
             SettingsEntry(
                 title = stringResource(R.string.default_author),
                 description = PackPreferences.lastPublisher.ifBlank { stringResource(R.string.default_author_empty) },
+                icon = Icons.Filled.Person,
                 onClick = { showAuthor = true }
             )
-            SettingsEntry(
-                title = stringResource(R.string.drafts_clear),
-                description = stringResource(R.string.drafts_clear_description),
-                onClick = {
-                    File(context.filesDir, "drafts").deleteRecursively()
-                    toast(context.getString(R.string.drafts_cleared))
-                }
-            )
         }
-        SettingsGroup(title = stringResource(R.string.ytdlp_group)) {
+        SettingsGroup(title = stringResource(R.string.settings_tools)) {
             SettingsEntry(
-                title = stringResource(R.string.ytdlp_title),
+                title = stringResource(R.string.ytdlp_group),
                 description = stringResource(if (updating) R.string.ytdlp_updating else R.string.ytdlp_description, ytdlp ?: "-"),
+                icon = Icons.Filled.Refresh,
                 enabled = !updating,
                 onClick = {
                     updating = true
@@ -163,26 +213,19 @@ fun SettingsScreen() = Scaffold(
                     }
                 }
             )
-        }
-        DriveSettingsGroup()
-        SettingsGroup(title = stringResource(R.string.backup)) {
+            SettingsDivider()
             SettingsEntry(
-                title = stringResource(R.string.backup_create),
-                description = stringResource(R.string.backup_create_description),
-                onClick = {
-                    createDocument.launch("sticky-${System.currentTimeMillis()}.zip")
-                }
+                title = stringResource(R.string.drafts_clear),
+                description = stringResource(R.string.drafts_count_description, drafts),
+                icon = Icons.Filled.Edit,
+                enabled = drafts > 0,
+                onClick = { confirmDrafts = true }
             )
-            SettingsEntry(
-                title = stringResource(R.string.backup_restore),
-                description = stringResource(R.string.backup_restore_description),
-                onClick = { confirmRestore = true }
-            )
-        }
-        SettingsGroup(title = stringResource(R.string.storage_title)) {
+            SettingsDivider()
             SettingsEntry(
                 title = stringResource(R.string.cache_clear),
                 description = stringResource(R.string.cache_clear_description, Formatter.formatShortFileSize(context, cacheBytes)),
+                icon = Icons.Filled.Delete,
                 enabled = cacheBytes > 0,
                 onClick = {
                     context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
@@ -190,47 +233,83 @@ fun SettingsScreen() = Scaffold(
                     toast(context.getString(R.string.cache_cleared))
                 }
             )
-        }
-        SettingsGroup(title = stringResource(R.string.log_group)) {
+            SettingsDivider()
             SettingsEntry(
                 title = stringResource(R.string.log_title),
                 description = stringResource(R.string.log_description),
+                icon = Icons.Filled.List,
                 onClick = { showLog = true }
             )
         }
         SettingsGroup(title = stringResource(R.string.about)) {
             SettingsEntry(
-                title = stringResource(R.string.about_version),
-                description = version,
-                onClick = {
+                title = stringResource(R.string.about_privacy),
+                description = stringResource(R.string.about_privacy_description),
+                icon = Icons.Filled.Lock,
+                onClick = { showPrivacy = true }
+            )
+            SettingsDivider()
+            SettingsEntry(
+                title = stringResource(R.string.about_licenses),
+                description = stringResource(R.string.about_licenses_description),
+                icon = Icons.Filled.Info,
+                onClick = { showLicenses = true }
+            )
+            SettingsDivider()
+            SettingsEntry(
+                title = stringResource(R.string.about_source),
+                description = SOURCE_URL.removePrefix("https://"),
+                icon = Icons.Filled.Share,
+                onClick = { uriHandler.openUri(SOURCE_URL) }
+            )
+            SettingsDivider()
+            SettingsEntry(
+                title = stringResource(R.string.about_report),
+                description = stringResource(R.string.about_report_description),
+                icon = Icons.Filled.Warning,
+                onClick = { uriHandler.openUri("$SOURCE_URL/issues") }
+            )
+        }
+        Text(
+            text = stringResource(R.string.about_footer, version),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
                     context.getSystemService(ClipboardManager::class.java)
                         ?.setPrimaryClip(ClipData.newPlainText("version", version))
                     toast(context.getString(R.string.about_version_copied))
                 }
-            )
-            SettingsEntry(
-                title = stringResource(R.string.about_license),
-                description = stringResource(R.string.about_license_description),
-                onClick = { uriHandler.openUri(LICENSE_URL) }
-            )
-            SettingsEntry(
-                title = stringResource(R.string.about_source),
-                description = SOURCE_URL.removePrefix("https://"),
-                onClick = { uriHandler.openUri(SOURCE_URL) }
-            )
-            SettingsEntry(
-                title = stringResource(R.string.about_privacy),
-                description = stringResource(R.string.about_privacy_description),
-                onClick = { showPrivacy = true }
-            )
-            SettingsEntry(
-                title = stringResource(R.string.about_report),
-                description = stringResource(R.string.about_report_description),
-                onClick = { uriHandler.openUri("$SOURCE_URL/issues") }
-            )
-        }
+                .padding(bottom = 24.dp, top = 4.dp)
+        )
     }
 
+    if (confirmDrafts) ConfirmationDialog(
+        icon = Icons.Filled.Delete,
+        danger = true,
+        title = stringResource(R.string.drafts_clear_title),
+        question = stringResource(R.string.drafts_clear_question),
+        onDismiss = { confirmed ->
+            confirmDrafts = false
+            if (confirmed) {
+                draftFolder.deleteRecursively()
+                drafts = 0
+                toast(context.getString(R.string.drafts_cleared))
+            }
+        }
+    )
+    if (showLicenses) StickyDialog(
+        onDismissRequest = { showLicenses = false },
+        title = stringResource(R.string.about_licenses),
+        badge = Icons.Filled.Info,
+        text = { Text(text = stringResource(R.string.about_licenses_full)) },
+        confirmButton = { DialogButton(text = stringResource(R.string.ok_button), onClick = { showLicenses = false }) },
+        dismissButton = {
+            DialogButton(text = stringResource(R.string.about_licenses_open), secondary = true, onClick = { uriHandler.openUri(LICENSE_URL) })
+        }
+    )
     if (confirmRestore) ConfirmationDialog(
         icon = Icons.Filled.Refresh,
         title = stringResource(R.string.backup_restore_title),

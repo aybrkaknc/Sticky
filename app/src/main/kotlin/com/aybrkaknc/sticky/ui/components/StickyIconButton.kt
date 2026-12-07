@@ -3,7 +3,6 @@ package com.aybrkaknc.sticky.ui.components
 import com.aybrkaknc.sticky.ui.kit.PressHaptic
 import com.aybrkaknc.sticky.ui.kit.pressScale
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -43,9 +42,11 @@ fun StickyIconButton(
                 .size(44.dp)
                 .pressScale(pressed)
                 .clip(CircleShape)
-                .background(StickyKit.Amber)
-                .border(StickyKit.Border, edge, CircleShape)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                // Ring first, amber inside it: a border drawn over an amber disc lets the amber bleed past its edge.
+                .background(edge, CircleShape)
+                .padding(StickyKit.Border)
+                .background(StickyKit.Amber, CircleShape)
         ) {
             Icon(imageVector = icon, contentDescription = contentDescription, tint = Color.Black, modifier = Modifier.size(24.dp))
         }

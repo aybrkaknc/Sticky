@@ -69,7 +69,14 @@ import com.aybrkaknc.sticky.drive.DriveScheduler
 import com.aybrkaknc.sticky.drive.RemotePack
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.SettingsEntry
-import com.aybrkaknc.sticky.ui.components.SettingsGroup
+import com.aybrkaknc.sticky.ui.components.SettingsDivider
+import com.aybrkaknc.sticky.ui.components.StickyButton
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.ui.unit.sp
 import com.aybrkaknc.sticky.ui.components.SwitchSettingsEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -78,7 +85,7 @@ import java.util.Date
 
 @Suppress("LongMethod")
 @Composable
-fun DriveSettingsGroup(modifier: Modifier = Modifier) {
+fun DriveSettings() {
     val context = LocalContext.current
     if (!DriveAuth.isAvailable(context)) return
 
@@ -89,8 +96,11 @@ fun DriveSettingsGroup(modifier: Modifier = Modifier) {
     val toast = { text: String -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
 
     fun markConnected() {
+        // Daily backup starts switched on the first time; a later choice by the user is kept.
+        val auto = if (DrivePreferences.contains("autoBackup")) DrivePreferences.autoBackup else true
+        DrivePreferences.autoBackup = auto
         DrivePreferences.connected = true
-        DriveScheduler.update(context)
+        DriveScheduler.update(context, connected = true, autoBackup = auto)
     }
 
     val authLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -119,7 +129,7 @@ fun DriveSettingsGroup(modifier: Modifier = Modifier) {
                 if (token == null) {
                     toast(context.getString(R.string.drive_reauthorize))
                     DrivePreferences.connected = false
-                    DriveScheduler.update(context)
+                    DriveScheduler.update(context, connected = false)
                     return@launch
                 }
                 DriveBackup.syncAll(context, token)
@@ -132,64 +142,86 @@ fun DriveSettingsGroup(modifier: Modifier = Modifier) {
         }
     }
 
-    SettingsGroup(title = stringResource(R.string.drive_title), modifier = modifier) {
-        if (!DrivePreferences.connected) {
-            SettingsEntry(
-                title = stringResource(R.string.drive_connect),
-                description = stringResource(R.string.drive_connect_description),
-                onClick = ::connect
-            )
-            return@SettingsGroup
-        }
-
+    if (!DrivePreferences.connected) {
         SettingsEntry(
-            title = stringResource(R.string.drive_backup_now),
+            title = stringResource(R.string.drive_connect),
+            description = stringResource(R.string.drive_connect_description),
+            icon = Icons.Filled.AccountCircle,
+            onClick = ::connect
+        )
+    } else {
+        val failed = DrivePreferences.lastError.isNotEmpty()
+        SettingsEntry(
+            title = stringResource(R.string.drive_connected_title),
             description = when {
                 sync.running -> stringResource(R.string.drive_backup_progress, sync.done, sync.total)
-                DrivePreferences.lastError.isNotEmpty() ->
-                    stringResource(R.string.drive_backup_failed, DrivePreferences.lastError)
+                failed -> stringResource(R.string.drive_backup_failed, DrivePreferences.lastError)
                 DrivePreferences.lastSync == 0L -> stringResource(R.string.drive_never)
                 else -> stringResource(
                     R.string.drive_last_sync,
                     DateFormat.getDateTimeInstance().format(Date(DrivePreferences.lastSync))
                 )
             },
-            enabled = !sync.running,
-            onClick = ::backupNow
+            icon = if (failed) Icons.Filled.Warning else Icons.Filled.CheckCircle
         )
-        if (sync.running && sync.total > 0) {
+        if (sync.running) {
+            val progress: (() -> Float)? = if (sync.total > 0) ({ (sync.done + sync.fraction) / sync.total }) else null
             StickyProgress(
-                progress = { sync.done / sync.total.toFloat() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
+                progress = progress,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+        ) {
+            StickyButton(
+                text = stringResource(R.string.drive_backup_now),
+                onClick = ::backupNow,
+                enabled = !sync.running,
+                compact = true,
+                fontSize = 11.sp,
+                horizontalPadding = 4.dp,
+                modifier = Modifier.weight(1f)
+            )
+            StickyButton(
+                text = stringResource(R.string.drive_restore),
+                onClick = { showRestore = true },
+                secondary = true,
+                compact = true,
+                fontSize = 11.sp,
+                horizontalPadding = 4.dp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        SettingsDivider()
         SwitchSettingsEntry(
             title = stringResource(R.string.drive_auto),
             description = stringResource(R.string.drive_auto_description),
+            icon = Icons.Filled.DateRange,
             state = DrivePreferences.autoBackup,
             setState = {
                 DrivePreferences.autoBackup = it
-                DriveScheduler.update(context)
+                DriveScheduler.update(context, autoBackup = it)
             }
         )
+        SettingsDivider()
         SwitchSettingsEntry(
             title = stringResource(R.string.drive_mobile_data),
             description = stringResource(R.string.drive_mobile_data_description),
+            icon = Icons.Filled.Phone,
             state = DrivePreferences.useMobileData,
             setState = {
                 DrivePreferences.useMobileData = it
-                DriveScheduler.update(context)
+                DriveScheduler.update(context, useMobileData = it)
             },
             enabled = DrivePreferences.autoBackup
         )
-        SettingsEntry(
-            title = stringResource(R.string.drive_restore),
-            description = stringResource(R.string.drive_restore_description),
-            onClick = { showRestore = true }
-        )
+        SettingsDivider()
         SettingsEntry(
             title = stringResource(R.string.drive_disconnect),
-            description = stringResource(R.string.drive_connected_description),
+            icon = Icons.Filled.Close,
+            color = MaterialTheme.colorScheme.error,
             onClick = { confirmDisconnect = true }
         )
     }
@@ -203,7 +235,7 @@ fun DriveSettingsGroup(modifier: Modifier = Modifier) {
             confirmDisconnect = false
             if (confirmed) {
                 DrivePreferences.connected = false
-                DriveScheduler.update(context)
+                DriveScheduler.update(context, connected = false)
             }
         }
     )

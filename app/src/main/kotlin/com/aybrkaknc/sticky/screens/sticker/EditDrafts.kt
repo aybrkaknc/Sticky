@@ -32,6 +32,8 @@ object EditDrafts {
         )
     }
 
+    fun exists(context: Context, packId: Long) = File(dir(context, packId), SETTINGS).exists()
+
     fun load(context: Context, packId: Long): Draft? = runCatching {
         val folder = dir(context, packId)
         val json = JSONObject(File(folder, SETTINGS).readText())

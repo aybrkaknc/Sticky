@@ -243,7 +243,7 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit) {
 private const val POPULAR_COUNT = 4
 
 @Composable
-private fun SourceCard(icon: ImageVector, title: String, description: String, onClick: () -> Unit, fill: Color? = null) {
+internal fun SourceCard(icon: ImageVector, title: String, description: String, onClick: () -> Unit, fill: Color? = null) {
     val text = if (fill != null) Color.Black else MaterialTheme.colorScheme.onSurface
     StickyCard(
         onClick = onClick,

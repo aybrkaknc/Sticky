@@ -26,6 +26,7 @@ data class SyncState(
     val running: Boolean = false,
     val done: Int = 0,
     val total: Int = 0,
+    val fraction: Float = 0f,
     val failed: List<String> = emptyList()
 )
 
@@ -67,21 +68,35 @@ object DriveBackup {
 
     /** Uploads every pack that changed since the last successful sync. Throws only for global failures. */
     suspend fun syncAll(context: Context, token: String) = mutex.withLock {
-        val api = DriveApi(token)
-        val packs = withContext(Dispatchers.IO) { Database.getPacksBlocking() }
-        val root = rootFolder(api, create = true) ?: return@withLock
-        val remote = api.list(root.id).filter { it.isFolder }.associateBy { it.properties[KEY_PACK] }
-        val prefs = syncPrefs(context)
-
-        val pending = packs.filter {
-            remote[it.pack.uuid] == null || prefs.getString(it.pack.uuid, null) != signature(it)
-        }
+        _state.value = SyncState(running = true)
         val failed = mutableListOf<String>()
-        _state.value = SyncState(running = true, total = pending.size)
+        var pendingCount = 0
         try {
+            val api = DriveApi(token)
+            val packs = withContext(Dispatchers.IO) { Database.getPacksBlocking() }
+            val root = rootFolder(api, create = true) ?: return@withLock
+            val remote = api.list(root.id).filter { it.isFolder }.associateBy { it.properties[KEY_PACK] }
+            val prefs = syncPrefs(context)
+
+            val pending = packs.filter {
+                remote[it.pack.uuid] == null || prefs.getString(it.pack.uuid, null) != signature(it)
+            }
+            pendingCount = pending.size
+            _state.value = SyncState(running = true, total = pending.size)
             pending.forEachIndexed { index, pack ->
+                var steps = 0
+                val units = 1 + pack.stickers.size
                 try {
-                    syncPack(context, api, root.id, remote[pack.pack.uuid], pack)
+                    syncPack(context, api, root.id, remote[pack.pack.uuid], pack) {
+                        steps++
+                        _state.value = SyncState(
+                            running = true,
+                            done = index,
+                            total = pending.size,
+                            fraction = steps / units.toFloat(),
+                            failed = failed.toList()
+                        )
+                    }
                     prefs.edit().putString(pack.pack.uuid, signature(pack)).apply()
                 } catch (e: CancellationException) {
                     throw e
@@ -92,7 +107,7 @@ object DriveBackup {
                 _state.value = SyncState(running = true, done = index + 1, total = pending.size, failed = failed.toList())
             }
         } finally {
-            _state.value = SyncState(done = pending.size - failed.size, total = pending.size, failed = failed.toList())
+            _state.value = SyncState(done = pendingCount - failed.size, total = pendingCount, failed = failed.toList())
         }
         if (failed.isEmpty()) {
             DrivePreferences.lastSync = System.currentTimeMillis()
@@ -107,7 +122,8 @@ object DriveBackup {
         api: DriveApi,
         rootId: String,
         existing: DriveFile?,
-        pack: StickerPackWithStickers
+        pack: StickerPackWithStickers,
+        onStep: () -> Unit
     ) {
         val folderName = "${pack.pack.name.safeName()} [${pack.pack.uuid.take(UUID_PREFIX_LENGTH)}]"
         val folder = existing ?: api.createFolder(folderName, rootId, mapOf(KEY_PACK to pack.pack.uuid))
@@ -123,6 +139,7 @@ object DriveBackup {
             existingId = children.firstOrNull { it.properties[KEY_KIND] == KIND_ZIP }?.id,
             properties = mapOf(KEY_KIND to KIND_ZIP)
         )
+        onStep()
 
         val pngDir = children.firstOrNull { it.properties[KEY_KIND] == KIND_PNG_DIR }
             ?: api.createFolder("png", folder.id, mapOf(KEY_KIND to KIND_PNG_DIR))
@@ -131,8 +148,9 @@ object DriveBackup {
         pack.stickers.forEachIndexed { index, sticker ->
             val name = "%02d.png".format(index + 1)
             used += name
-            val png = withContext(Dispatchers.IO) { context.resolveStickerImage(sticker.imageFileName).toPng() } ?: return@forEachIndexed
-            api.upload(name, PNG_MIME, png, pngDir.id, oldPngs[name]?.id)
+            val png = withContext(Dispatchers.IO) { context.resolveStickerImage(sticker.imageFileName).toPng() }
+            if (png != null) api.upload(name, PNG_MIME, png, pngDir.id, oldPngs[name]?.id)
+            onStep()
         }
         oldPngs.filterKeys { it !in used }.values.forEach { api.trash(it.id) }
     }
