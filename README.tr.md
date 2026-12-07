@@ -1,10 +1,55 @@
-# Sticky
+<a id="readme-top"></a>
 
-[English](README.md) | [Türkçe](README.tr.md)
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![License][license-shield]][license-url]
 
-Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıcı. [snpack](https://github.com/25huizengek1/snpack) projesinden çatallandı.
+<br />
+<div align="center">
+  <img src="app/src/main/ic_launcher-playstore.png" alt="Logo" width="96" height="96">
+  <h3 align="center">Sticky</h3>
+  <p align="center">
+    Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıcı.
+    <br />
+    <br />
+    <a href="README.md">English</a>
+    |
+    <a href="https://github.com/aybrkaknc/Sticky/issues/new?labels=bug">Hata Bildir</a>
+    |
+    <a href="https://github.com/aybrkaknc/Sticky/issues/new?labels=enhancement">Özellik İste</a>
+  </p>
+</div>
 
-## Özellikler
+<details>
+  <summary>İçindekiler</summary>
+  <ul>
+    <li><a href="#about">Proje Hakkında</a>
+      <ul>
+        <li><a href="#built-with">Kullanılan Teknolojiler</a></li>
+      </ul>
+    </li>
+    <li><a href="#getting-started">Başlarken</a>
+      <ul>
+        <li><a href="#prerequisites">Gereksinimler</a></li>
+        <li><a href="#installation">Kurulum</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Kullanım</a></li>
+    <li><a href="#privacy">Gizlilik</a></li>
+    <li><a href="#roadmap">Yol Haritası</a></li>
+    <li><a href="#contributing">Katkıda Bulunma</a></li>
+    <li><a href="#license">Lisans</a></li>
+    <li><a href="#contact">İletişim</a></li>
+    <li><a href="#acknowledgments">Emeği Geçenler</a></li>
+  </ul>
+</details>
+
+<a id="about"></a>
+## Proje Hakkında
+
+Sticky; görsellerini, GIF'lerini ve video kesitlerini WhatsApp çıkartma paketlerine çevirir.
 
 - Snapseed tarzı, tek ekranlı, koyu editör: araç şeridi, görünümler, geri al/yinele, orijinalle karşılaştırmak için basılı tutma.
 - **Cihaz üzerinde arka plan kaldırma** (U-2-Net, LiteRT). Model ilk kullanımda bir kez indirilir, böylece uygulama küçük kalır. Görseller telefondan çıkmaz.
@@ -16,38 +61,131 @@ Android için ücretsiz, açık kaynaklı, reklamsız WhatsApp çıkartma yapıc
 - **Google Drive yedeği**: tüm paketler Drive'ında görünür bir `Sticky` klasörüne yedeklenir, isteğe bağlı günlük otomatik yedek.
 - Reklam yok, takip yok, hesap zorunlu değil.
 
-## Planlananlar
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
 
-- Bulutta arka plan kaldırma seçeneği.
+<a id="built-with"></a>
+### Kullanılan Teknolojiler
 
-## Kurulum
+* [![Kotlin][kotlin-badge]][kotlin-site]
+* [![Jetpack Compose][compose-badge]][compose-site]
+* [![Android][android-badge]][android-site]
+* [LiteRT](https://ai.google.dev/edge/litert), [Room](https://developer.android.com/training/data-storage/room), [Glide](https://github.com/bumptech/glide), [libwebp](https://chromium.googlesource.com/webm/libwebp), [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 
-Son APK'yı [Releases](https://github.com/aybrkaknc/sticky/releases) sayfasından indir. Uygulama hiçbir mağazada dağıtılmaz.
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
 
-## Derleme
+<a id="getting-started"></a>
+## Başlarken
 
-Gereksinimler: JDK 21, Android SDK 37.
+Bir APK kur veya uygulamayı kendin derle.
 
-```
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="prerequisites"></a>
+### Gereksinimler
+
+* Uygulamayı kullanmak için: Android 7.0 veya üstü ve WhatsApp ya da WhatsApp Business.
+* Derlemek için: JDK 21 ve Android SDK 37.
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="installation"></a>
+### Kurulum
+
+APK'lar [Releases](https://github.com/aybrkaknc/Sticky/releases) sayfasında yayınlanır. Uygulama hiçbir mağazada dağıtılmaz. Henüz sürüm listelenmiyorsa kaynaktan derle:
+
+```sh
+git clone https://github.com/aybrkaknc/Sticky.git
+cd Sticky
 ./gradlew assembleDebug
-./gradlew testDebugUnitTest detekt
 ```
 
 Sürüm derlemeleri imzalama anahtarını `SIGNING_KEYSTORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` ve `SIGNING_KEY_PASSWORD` ortam değişkenlerinden okur.
 
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="usage"></a>
+## Kullanım
+
+1. Bir paket oluştur.
+2. Galerinden, yerleşik aramadan veya GIF editöründen çıkartma ekle.
+3. Her birini düzenle ve emojilerini seç.
+4. Pakette en az 3 çıkartma olunca WhatsApp'a ekle.
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="privacy"></a>
 ## Gizlilik
 
-Sticky'de analiz aracı ve reklam yoktur. Ağ kullanımı isteğe bağlıdır ve her zaman senin başlattığın işlemlerdir: arka plan kaldırma modelini indirme, kendi Google Drive'ına yedekleme.
+Sticky'de analiz aracı ve reklam yoktur. Ağ yalnızca şu özellikler için kullanılır:
 
-## Katkıda bulunma
+- Arka plan kaldırma ve akıllı seçim modellerini Hugging Face'ten indirme.
+- Çıkartma ve GIF arama: aradığın metin Tenor veya Giphy'ye gider, emoji görselleri herkese açık CDN'lerden gelir. GIF kaynak sayfasını açınca Tenor'dan popüler GIF'ler yüklenir.
+- Video ve GIF bağlantıları ile YouTube araması: aradığın metin veya bağlantı ilgili siteye gider. yt-dlp ilk kullanımda kendini günceller.
+- Kendi hesabına Google Drive yedeği, açarsan günlük otomatik yedek dahil.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak.
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
 
-## Emeği geçenler
+<a id="roadmap"></a>
+## Yol Haritası
 
-- [aybrkaknc](https://github.com/aybrkaknc): Sticky'nin yazarı ve geliştiricisi.
-- [25huizengek1](https://github.com/25huizengek1): bu uygulamanın çatallandığı özgün snpack projesinin yazarı.
+- [ ] Bulutta arka plan kaldırma seçeneği
 
+Önerilen özellikler ve bilinen sorunlar için [açık issue'lara](https://github.com/aybrkaknc/Sticky/issues) bak.
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="contributing"></a>
+## Katkıda Bulunma
+
+Pull request açmadan önce [CONTRIBUTING.md](CONTRIBUTING.md) dosyasına bak. Önce kontrolleri çalıştır:
+
+```sh
+./gradlew testDebugUnitTest detekt
+```
+
+<a href="https://github.com/aybrkaknc/Sticky/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=aybrkaknc/Sticky" alt="contrib.rocks" />
+</a>
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="license"></a>
 ## Lisans
 
-Bu projenin kaynak kodu GNU GPLv3 lisansı altındadır, bir kopyası `LICENSE` dosyasındadır.
+GNU GPLv3 ile dağıtılır. [LICENSE](LICENSE) dosyasına bak.
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="contact"></a>
+## İletişim
+
+[aybrkaknc](https://github.com/aybrkaknc): yazar ve geliştirici
+
+Proje bağlantısı: [https://github.com/aybrkaknc/Sticky](https://github.com/aybrkaknc/Sticky)
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+<a id="acknowledgments"></a>
+## Emeği Geçenler
+
+* [25huizengek1](https://github.com/25huizengek1): bu uygulamanın çatallandığı [snpack](https://github.com/25huizengek1/snpack) projesinin yazarı
+* [Best-README-Template](https://github.com/aybrkaknc/Best-README-Template)
+
+<p align="right">(<a href="#readme-top">başa dön</a>)</p>
+
+[contributors-shield]: https://img.shields.io/github/contributors/aybrkaknc/Sticky.svg?style=for-the-badge
+[contributors-url]: https://github.com/aybrkaknc/Sticky/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/aybrkaknc/Sticky.svg?style=for-the-badge
+[forks-url]: https://github.com/aybrkaknc/Sticky/network/members
+[stars-shield]: https://img.shields.io/github/stars/aybrkaknc/Sticky.svg?style=for-the-badge
+[stars-url]: https://github.com/aybrkaknc/Sticky/stargazers
+[issues-shield]: https://img.shields.io/github/issues/aybrkaknc/Sticky.svg?style=for-the-badge
+[issues-url]: https://github.com/aybrkaknc/Sticky/issues
+[license-shield]: https://img.shields.io/github/license/aybrkaknc/Sticky.svg?style=for-the-badge
+[license-url]: https://github.com/aybrkaknc/Sticky/blob/master/LICENSE
+[kotlin-badge]: https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white
+[kotlin-site]: https://kotlinlang.org/
+[compose-badge]: https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white
+[compose-site]: https://developer.android.com/compose
+[android-badge]: https://img.shields.io/badge/Android_7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white
+[android-site]: https://developer.android.com/
