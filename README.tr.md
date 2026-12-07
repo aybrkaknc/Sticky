@@ -133,6 +133,8 @@ Sticky'de analiz aracı ve reklam yoktur. Ağ yalnızca şu özellikler için ku
 - Video ve GIF bağlantıları ile YouTube araması: aradığın metin veya bağlantı ilgili siteye gider. yt-dlp ilk kullanımda kendini günceller.
 - Kendi hesabına Google Drive yedeği, açarsan günlük otomatik yedek dahil.
 
+Tam metin: [Gizlilik Politikası](PRIVACY.md#türkçe).
+
 <p align="right">(<a href="#readme-top">başa dön</a>)</p>
 
 <a id="roadmap"></a>

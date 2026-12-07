@@ -133,6 +133,8 @@ Sticky has no analytics and no ads. The network is used only for these features:
 - Video and GIF links, and YouTube search: your query or link goes to the site concerned. yt-dlp updates itself when you first use it.
 - Google Drive backup to your own account, including the daily automatic backup if you turn it on.
 
+Full text: [Privacy Policy](PRIVACY.md#english).
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <a id="roadmap"></a>
