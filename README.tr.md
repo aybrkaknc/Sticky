@@ -52,10 +52,8 @@
 Sticky; görsellerini, GIF'lerini ve video kesitlerini WhatsApp çıkartma paketlerine çevirir.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Çıkartmaya kenarlık ekleme" width="200">
   <img src="docs/images/packs.png" alt="Çıkartma paketleri" width="200">
   <img src="docs/images/search.png" alt="Hazır çıkartma arama" width="200">
-  <img src="docs/images/editor.png" alt="Çıkartma editörü" width="200">
 </p>
 
 > **Ücretsiz, gerçekten ücretsiz.**

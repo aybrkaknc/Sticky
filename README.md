@@ -52,10 +52,8 @@
 Sticky turns your pictures, GIFs and video clips into WhatsApp sticker packs.
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Adding an outline to a sticker" width="200">
   <img src="docs/images/packs.png" alt="Sticker packs" width="200">
   <img src="docs/images/search.png" alt="Ready-made sticker search" width="200">
-  <img src="docs/images/editor.png" alt="Sticker editor" width="200">
 </p>
 
 > **Free means free.**
