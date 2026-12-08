@@ -2,6 +2,7 @@
 
 package com.aybrkaknc.sticky.screens
 
+import java.util.Locale
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +80,7 @@ fun PackPickerScreen(packId: Long) {
     }
 
     Scaffold(
-        topBar = { StickyTopBar(title = pack?.pack?.name?.uppercase().orEmpty()) },
+        topBar = { StickyTopBar(title = pack?.pack?.name?.uppercase(Locale.getDefault()).orEmpty()) },
         bottomBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                 Text(

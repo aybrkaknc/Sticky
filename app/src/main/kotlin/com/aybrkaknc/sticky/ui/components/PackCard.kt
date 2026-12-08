@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import java.util.Locale
 import com.bumptech.glide.integration.compose.CrossFade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -131,7 +132,7 @@ fun PackCard(
                     modifier = Modifier.rotate(-6f)
                 )
                 StickerTitle(
-                    title = pack.pack.name.uppercase(),
+                    title = pack.pack.name.uppercase(Locale.getDefault()),
                     style = StickyType.B2,
                     strokeWidth = 5.dp,
                     shadowOffset = 3.dp,

@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens.sticker
 
+import java.util.Locale
 import com.aybrkaknc.sticky.ui.components.StickyProgress
 import com.aybrkaknc.sticky.ui.components.StickySheet
 import android.widget.Toast
@@ -309,7 +310,7 @@ private fun ActionTile(
     ) {
         Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
         Text(
-            text = text.uppercase(),
+            text = text.uppercase(Locale.getDefault()),
             style = MaterialTheme.typography.labelMedium,
             color = content,
             textAlign = TextAlign.Center,

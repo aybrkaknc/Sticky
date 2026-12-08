@@ -5,6 +5,7 @@
 
 package com.aybrkaknc.sticky.screens.gif
 
+import java.util.Locale
 import com.aybrkaknc.sticky.ui.components.DialogButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -254,7 +255,7 @@ internal fun SourceCard(icon: ImageVector, title: String, description: String, o
             Icon(icon, contentDescription = null, tint = text, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title.uppercase(), style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.sp), color = text, maxLines = 1)
+                Text(title.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.sp), color = text, maxLines = 1)
                 Text(description, style = MaterialTheme.typography.bodySmall, color = text.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

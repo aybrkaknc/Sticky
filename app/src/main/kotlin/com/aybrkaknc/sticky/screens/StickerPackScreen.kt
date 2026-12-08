@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.screens
 
+import java.util.Locale
 import com.bumptech.glide.integration.compose.CrossFade
 import com.aybrkaknc.sticky.ui.kit.StickyType
 import com.aybrkaknc.sticky.ui.kit.StickyKit
@@ -179,7 +180,7 @@ fun StickerPackScreen(packId: Long) {
                         )
                     }
                 ) else StickyTopBar(
-                    title = actualPack.pack.name.uppercase(),
+                    title = actualPack.pack.name.uppercase(Locale.getDefault()),
                     sticker = true,
                     ripple = true,
                     navigationIcon = { NavigationAwareBack() },

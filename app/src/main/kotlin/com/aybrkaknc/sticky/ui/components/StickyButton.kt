@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import java.util.Locale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import com.aybrkaknc.sticky.ui.kit.PressHaptic
@@ -81,7 +82,7 @@ fun StickyButton(
                 )
         ) {
             Text(
-                text = text.uppercase(),
+                text = text.uppercase(Locale.getDefault()),
                 modifier = Modifier.clearAndSetSemantics { this[SemanticsProperties.Text] = listOf(AnnotatedString(text)) },
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontSize = if (fontSize != TextUnit.Unspecified) fontSize else if (compact) 12.sp else 16.sp,
