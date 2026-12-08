@@ -302,7 +302,7 @@ fun SettingsScreen() = Scaffold(
     )
     if (showLicenses) StickyDialog(
         onDismissRequest = { showLicenses = false },
-        title = stringResource(R.string.about_licenses),
+        title = stringResource(R.string.about_licenses_title),
         badge = Icons.Filled.Info,
         text = { Text(text = stringResource(R.string.about_licenses_full)) },
         confirmButton = { DialogButton(text = stringResource(R.string.ok_button), onClick = { showLicenses = false }) },

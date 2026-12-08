@@ -123,10 +123,10 @@ fun StickerPackScreen(packId: Long) {
         deleteTarget?.let { target ->
             val selection = target == DeleteTarget.SELECTION
             ConfirmationDialog(
-                title = stringResource(if (selection) R.string.pack_remove else R.string.delete_confirmation_title),
+                title = stringResource(if (selection) R.string.pack_remove_short else R.string.delete_confirmation_title),
                 question = if (selection) stringResource(R.string.pack_remove_question, selected.size)
                 else stringResource(R.string.delete_all_confirmation_description),
-                confirmButton = stringResource(if (selection) R.string.pack_remove else R.string.delete),
+                confirmButton = stringResource(if (selection) R.string.pack_remove_short else R.string.delete),
                 icon = Icons.Filled.Delete,
                 danger = true,
                 onDismiss = { confirmed ->

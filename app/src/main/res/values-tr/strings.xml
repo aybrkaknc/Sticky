@@ -421,6 +421,7 @@
     <string name="drafts_clear_title">Taslaklar silinsin mi?</string>
     <string name="drafts_clear_question">Yarım kalan çıkartmalar silinir. Bu geri alınamaz.</string>
     <string name="about_licenses">Lisanslar ve kaynaklar</string>
+    <string name="about_licenses_title">Lisanslar</string>
     <string name="about_licenses_description">GPL-3.0 · Noto, Fluent, OpenMoji</string>
     <string name="about_licenses_full">Sticky, GPL-3.0 lisanslı özgür ve açık kaynak bir yazılımdır.\n\nÇıkartma aramasındaki emoji çizimleri: Google Noto Emoji (CC BY 4.0), Microsoft Fluent Emoji (MIT), OpenMoji (CC BY-SA 4.0).</string>
     <string name="about_licenses_open">Lisansı aç</string>
@@ -438,6 +439,7 @@
     <string name="picker_title">Görsel ekle</string>
     <string name="picker_empty">Eklenecek görsel kalmadı. Aşağıdan yenisini yap.</string>
     <string name="pack_remove">Paketten çıkar</string>
+    <string name="pack_remove_short">Çıkar</string>
     <string name="pack_remove_question">Bu paketten çıkarılacak: %1$d. Kütüphanede kalırlar.</string>
     <string name="save_to_library">Kütüphaneye kaydet</string>
     <string name="save_changes">Değişiklikleri kaydet</string>

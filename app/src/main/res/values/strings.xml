@@ -423,6 +423,7 @@
     <string name="drafts_clear_title">Clear drafts?</string>
     <string name="drafts_clear_question">Unfinished stickers will be deleted. This cannot be undone.</string>
     <string name="about_licenses">Licenses and credits</string>
+    <string name="about_licenses_title">Licenses</string>
     <string name="about_licenses_description">GPL-3.0 · Noto, Fluent, OpenMoji</string>
     <string name="about_licenses_full">Sticky is free and open source software under GPL-3.0.\n\nEmoji art in sticker search: Noto Emoji by Google (CC BY 4.0), Fluent Emoji by Microsoft (MIT), OpenMoji (CC BY-SA 4.0).</string>
     <string name="about_licenses_open">View license</string>
@@ -440,6 +441,7 @@
     <string name="picker_title">Add pictures</string>
     <string name="picker_empty">Nothing left to add. Make a new one below.</string>
     <string name="pack_remove">Remove from pack</string>
+    <string name="pack_remove_short">Remove</string>
     <string name="pack_remove_question">Remove from this pack: %1$d. They stay in the library.</string>
     <string name="save_to_library">Save to library</string>
     <string name="save_changes">Save changes</string>

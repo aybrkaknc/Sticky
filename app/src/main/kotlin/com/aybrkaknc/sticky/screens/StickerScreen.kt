@@ -102,10 +102,10 @@ fun StickerScreen(mediaId: Long, packId: Long = 0L) {
     }
 
     if (confirmDelete) ConfirmationDialog(
-        title = stringResource(if (packId > 0) R.string.pack_remove else R.string.delete_confirmation_title),
+        title = stringResource(if (packId > 0) R.string.pack_remove_short else R.string.delete_confirmation_title),
         question = if (packId > 0) stringResource(R.string.pack_remove_question, 1)
         else stringResource(R.string.library_delete_question, 1, packs.count { pack -> pack.stickers.any { it.mediaId == mediaId } }),
-        confirmButton = stringResource(if (packId > 0) R.string.pack_remove else R.string.delete),
+        confirmButton = stringResource(if (packId > 0) R.string.pack_remove_short else R.string.delete),
         icon = Icons.Filled.Delete,
         danger = true,
         onDismiss = { confirmed ->
