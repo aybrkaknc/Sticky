@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.RowScope
@@ -58,13 +61,14 @@ fun StickyDialog(
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 badge?.let { DialogBadge(it, danger) }
-                title?.let { StickerTitle(title = it, style = StickyType.B2, strokeWidth = 5.dp, shadowOffset = 3.dp, modifier = Modifier.weight(1f)) }
+                title?.let { StickerTitle(title = it, style = StickyType.B2, strokeWidth = 5.dp, shadowOffset = 3.dp, maxLines = 2, modifier = Modifier.weight(1f)) }
             }
             text?.let { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { it() } }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                // Every button takes the height of the tallest, so a wrapped label does not leave uneven edges.
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
             ) {
                 dismissButton?.invoke(this)
                 confirmButton()
@@ -90,7 +94,9 @@ fun RowScope.DialogButton(
     containerColor = if (danger) DangerRed else null,
     fontSize = 13.sp,
     horizontalPadding = 6.dp,
-    modifier = modifier.weight(1f)
+    maxLines = 2,
+    modifier = modifier.weight(1f),
+    contentModifier = Modifier.fillMaxHeight()
 )
 
 private val DangerRed = Color(0xFFF2545B)

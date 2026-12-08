@@ -81,7 +81,8 @@ fun StickerTitle(
     strokeWidth: Dp = 6.dp,
     shadowOffset: Dp = 4.dp,
     badge: Boolean = false,
-    ripple: Boolean = false
+    ripple: Boolean = false,
+    maxLines: Int = 1
 ) {
     val waves = remember { TitleWaves() }
     val rowCoords = remember { CoordsHolder() }
@@ -109,8 +110,8 @@ fun StickerTitle(
     fun layer(color: Color, drawStyle: DrawStyle, modifier: Modifier = Modifier) = Text(
         text = title,
         style = style.copy(color = color, drawStyle = drawStyle),
-        softWrap = false,
-        maxLines = 1,
+        softWrap = maxLines > 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
     )

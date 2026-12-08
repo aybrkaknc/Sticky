@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.sp
  * Flat hard-edged button. Pressing it shrinks it slightly.
  * [compact] shrinks the text, padding and border for dense editor rows.
  * [secondary] uses the surface color instead of the amber primary; [containerColor] overrides the fill.
+ * With [maxLines] above 1 a long label wraps, centered and with tighter letter spacing.
  */
 @Composable
 fun StickyButton(
@@ -49,7 +51,8 @@ fun StickyButton(
     containerColor: Color? = null,
     compact: Boolean = false,
     fontSize: TextUnit = TextUnit.Unspecified,
-    horizontalPadding: Dp = Dp.Unspecified
+    horizontalPadding: Dp = Dp.Unspecified,
+    maxLines: Int = 1
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -82,10 +85,11 @@ fun StickyButton(
                 modifier = Modifier.clearAndSetSemantics { this[SemanticsProperties.Text] = listOf(AnnotatedString(text)) },
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontSize = if (fontSize != TextUnit.Unspecified) fontSize else if (compact) 12.sp else 16.sp,
-                    letterSpacing = if (compact) 1.sp else 2.sp
+                    letterSpacing = if (compact || maxLines > 1) 1.sp else 2.sp
                 ),
                 color = label,
-                maxLines = 1
+                textAlign = TextAlign.Center,
+                maxLines = maxLines
             )
         }
     }
