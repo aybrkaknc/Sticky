@@ -442,6 +442,14 @@
     <string name="pack_remove_short">Çıkar</string>
     <string name="pack_remove_question">Bu paketten çıkarılacak: %1$d. Kütüphanede kalırlar.</string>
     <string name="save_to_library">Kütüphaneye kaydet</string>
+    <string name="ready_checking">Dosya kontrol ediliyor</string>
+    <string name="ready_title">Kullanıma hazır</string>
+    <string name="ready_body">Bu hareketli dosya WhatsApp sınırlarına zaten uyuyor. Olduğu gibi kaydedelim mi, önce düzenlemek ister misin?</string>
+    <string name="ready_body_gif">Bu GIF sınırlara uyuyor. Kaydedince hareketli çıkartmaya dönüşür. Kaydedelim mi, önce düzenlemek ister misin?</string>
+    <string name="ready_convert_failed">Otomatik sığdırılamadı. Editörde kısalt.</string>
+    <string name="ready_pack_full">Paket dolu. Kütüphaneye kaydedildi.</string>
+    <string name="ready_saved">Kütüphaneye kaydedildi</string>
+    <string name="ready_pack_turns_animated">Bu paket hareketli pakete dönüşecek.</string>
     <string name="save_changes">Değişiklikleri kaydet</string>
     <string name="icon_from_pack">Paketteki görsellerden</string>
     <string name="pick_pack_selected">Seçili: %1$d · GIF: %2$d</string>

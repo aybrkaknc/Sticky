@@ -444,6 +444,14 @@
     <string name="pack_remove_short">Remove</string>
     <string name="pack_remove_question">Remove from this pack: %1$d. They stay in the library.</string>
     <string name="save_to_library">Save to library</string>
+    <string name="ready_checking">Checking the file</string>
+    <string name="ready_title">Ready to use</string>
+    <string name="ready_body">This animation already fits the WhatsApp limits. Save it as it is, or edit it first?</string>
+    <string name="ready_body_gif">This GIF fits the limits. It becomes an animated sticker when saved. Save it, or edit it first?</string>
+    <string name="ready_convert_failed">It could not be fitted automatically. Shorten it in the editor.</string>
+    <string name="ready_pack_full">The pack is full. Saved to the library.</string>
+    <string name="ready_saved">Saved to the library</string>
+    <string name="ready_pack_turns_animated">This pack will become an animated pack.</string>
     <string name="save_changes">Save changes</string>
     <string name="icon_from_pack">From this pack</string>
     <string name="pick_pack_selected">Selected: %1$d · GIF: %2$d</string>

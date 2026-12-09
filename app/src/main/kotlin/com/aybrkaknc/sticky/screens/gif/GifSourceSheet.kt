@@ -89,6 +89,7 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier = Mod
     val navigator = LocalNavigator.current
     var video by remember { mutableStateOf<VideoPick?>(null) }
     var photos by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var readyUri by remember { mutableStateOf<Uri?>(null) }
     var askLink by remember { mutableStateOf(false) }
     var askSearch by remember { mutableStateOf(false) }
     var link by remember { mutableStateOf<Pair<String, Long>?>(null) }
@@ -133,7 +134,22 @@ fun GifSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier = Mod
             val length = videoDurationMs(context, uri)
             if (length > 0) video = VideoPick(uri, length)
             else Toast.makeText(context, R.string.gif_video_failed, Toast.LENGTH_SHORT).show()
-        } else open(GifSourceKind.ANIMATED, listOf(uri))
+        } else readyUri = uri
+    }
+
+    readyUri?.let { uri ->
+        ReadyAnimatedFlow(
+            uri = uri,
+            packId = packId,
+            onEdit = {
+                readyUri = null
+                open(GifSourceKind.ANIMATED, listOf(uri))
+            },
+            onFinish = { saved ->
+                readyUri = null
+                if (saved) onDismiss()
+            }
+        )
     }
 
     video?.let { pick ->

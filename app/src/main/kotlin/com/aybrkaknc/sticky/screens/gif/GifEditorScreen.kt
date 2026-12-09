@@ -78,6 +78,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.ui.components.EmojiChooser
 import com.aybrkaknc.sticky.screens.EditorColors
 import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
@@ -498,23 +499,7 @@ private fun GifSaveSheet(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)
         ) {
             Text(text = stringResource(R.string.tab_save_title), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                for (index in 0 until GIF_MAX_EMOJIS) {
-                    val emoji = vm.emojis.getOrNull(index)
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(56.dp)
-                            .background(if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                            .border(StickyKit.TileBorder, StickyKit.ink)
-                            .clickable(enabled = emoji != null) { vm.emojis = vm.emojis.filterIndexed { i, _ -> i != index } }
-                    ) { Text(text = emoji ?: "+", fontSize = 26.sp) }
-                }
-            }
-            StickerEmojiPicker(onPicked = { picked ->
-                if (vm.emojis.size < GIF_MAX_EMOJIS && picked !in vm.emojis) vm.emojis = vm.emojis + picked
-            })
+            EmojiChooser(emojis = vm.emojis, onChange = { vm.emojis = it }, max = GIF_MAX_EMOJIS)
             Text(
                 text = when {
                     size !is GifSize.Done -> stringResource(R.string.gif_size_working)

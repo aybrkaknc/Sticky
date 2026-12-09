@@ -32,6 +32,7 @@ import com.aybrkaknc.sticky.util.navigateTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.File
 
 private class LinkVideo(val link: String, val stream: PreviewStream, val durationMs: Long)
 
@@ -57,6 +58,7 @@ fun VideoLinkFlow(
     var busy by remember { mutableStateOf<Float?>(-1f) }
     var busyLabel by remember { mutableStateOf(R.string.gif_url_fetching) }
     var job by remember { mutableStateOf<Job?>(null) }
+    var readyGif by remember { mutableStateOf<File?>(null) }
 
     val currentDismiss by rememberUpdatedState(onDismiss)
     val currentFinish by rememberUpdatedState(onFinish)
@@ -76,17 +78,7 @@ fun VideoLinkFlow(
                     AppLog.log("video", "gif image: $gif")
                     val file = VideoSource.downloadGif(context, gif)
                     busy = null
-                    navigator.navigateTo(
-                        GifEditorScreenDestination(
-                            packId = packId,
-                            kind = GifSourceKind.ANIMATED.name,
-                            uris = Uri.fromFile(file).toString(),
-                            startMs = 0,
-                            endMs = 0,
-                            photoMs = 500
-                        )
-                    )
-                    currentFinish()
+                    readyGif = file
                     return@launch
                 }
                 val stream = if (VideoSource.streamsDirectly(link)) VideoSource.previewStream(context, link)
@@ -108,6 +100,31 @@ fun VideoLinkFlow(
                 fail(e)
             }
         }
+    }
+
+    readyGif?.let { file ->
+        ReadyAnimatedFlow(
+            uri = Uri.fromFile(file),
+            packId = packId,
+            onEdit = {
+                readyGif = null
+                navigator.navigateTo(
+                    GifEditorScreenDestination(
+                        packId = packId,
+                        kind = GifSourceKind.ANIMATED.name,
+                        uris = Uri.fromFile(file).toString(),
+                        startMs = 0,
+                        endMs = 0,
+                        photoMs = 500
+                    )
+                )
+                currentFinish()
+            },
+            onFinish = { saved ->
+                readyGif = null
+                if (saved) currentFinish() else currentDismiss()
+            }
+        )
     }
 
     video?.let { pick ->

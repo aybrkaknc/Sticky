@@ -72,7 +72,9 @@ import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
 import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_MS
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
+import com.aybrkaknc.sticky.screens.gif.ReadyAnimatedFlow
 import com.aybrkaknc.sticky.screens.gif.VideoLinkFlow
+import android.net.Uri
 import com.aybrkaknc.sticky.util.IncomingImages
 import com.aybrkaknc.sticky.util.navigateTo
 import kotlinx.coroutines.launch
@@ -199,6 +201,18 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     sharedLink?.let { url ->
         VideoLinkFlow(0, url, 0, onDismiss = { sharedLink = null }, onFinish = { sharedLink = null })
     }
+    var sharedAnimated by remember { mutableStateOf<Uri?>(null) }
+    sharedAnimated?.let { uri ->
+        ReadyAnimatedFlow(
+            uri = uri,
+            packId = 0,
+            onEdit = {
+                sharedAnimated = null
+                navigator.navigateTo(GifEditorScreenDestination(kind = GifSourceKind.ANIMATED.name, uris = uri.toString()))
+            },
+            onFinish = { sharedAnimated = null }
+        )
+    }
     LaunchedEffect(IncomingImages.uris, IncomingImages.link) {
         val kind = IncomingImages.animatedKind
         when {
@@ -206,6 +220,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             IncomingImages.uris.isEmpty() -> Unit
             kind != null -> {
                 val uri = IncomingImages.take().first()
+                if (kind == GifSourceKind.ANIMATED) {
+                    sharedAnimated = uri
+                    return@LaunchedEffect
+                }
                 val end = if (kind == GifSourceKind.VIDEO) minOf(videoDurationMs(context, uri), ANIMATED_MAX_MS.toLong()) else 0L
                 navigator.navigateTo(GifEditorScreenDestination(kind = kind.name, uris = uri.toString(), endMs = end))
             }

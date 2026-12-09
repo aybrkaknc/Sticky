@@ -47,7 +47,10 @@ import androidx.core.content.FileProvider
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
 import com.aybrkaknc.sticky.destinations.CreateNewStickerScreenDestination
+import com.aybrkaknc.sticky.destinations.GifEditorScreenDestination
+import com.aybrkaknc.sticky.screens.gif.ReadyAnimatedFlow
 import com.aybrkaknc.sticky.screens.gif.SourceCard
+import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.stickers.StickerHit
 import com.aybrkaknc.sticky.stickers.StickerSearch
 import com.aybrkaknc.sticky.stickers.animated.VideoSource
@@ -84,6 +87,7 @@ fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier =
     var query by rememberSaveable { mutableStateOf("") }
     var askSearch by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var readyUri by remember { mutableStateOf<Uri?>(null) }
     var popular by remember { mutableStateOf<List<StickerHit>>(emptyList()) }
     val clip = remember { clipImage(context) }
     val hasDraft = remember { EditDrafts.exists(context) }
@@ -95,12 +99,17 @@ fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier =
         onDismiss()
     }
 
+    // A single ready-made animation is offered as it is; anything else opens the sticker editor as before.
+    fun openPicked(uris: List<Uri>) {
+        if (uris.size == 1) readyUri = uris.first() else openEditor(uris)
+    }
+
     fun fetch(link: String) {
         if (busy) return
         busy = true
         scope.launch {
             try {
-                openEditor(listOf(StickerSearch.download(context, link)))
+                openPicked(listOf(StickerSearch.download(context, link)))
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -112,11 +121,31 @@ fun StickerSourceSheet(packId: Long, onDismiss: () -> Unit, modifier: Modifier =
     }
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_PICKED)) { uris ->
-        if (uris.isNotEmpty()) openEditor(uris)
+        if (uris.isNotEmpty()) openPicked(uris)
     }
     val photoFile = remember { File(context.cacheDir, "shared").apply { mkdirs() }.resolve("camera.jpg") }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         if (taken) openEditor(listOf(Uri.fromFile(photoFile)))
+    }
+
+    readyUri?.let { uri ->
+        ReadyAnimatedFlow(
+            uri = uri,
+            packId = packId,
+            onEdit = {
+                readyUri = null
+                navigator.navigateTo(GifEditorScreenDestination(packId = packId, kind = GifSourceKind.ANIMATED.name, uris = uri.toString()))
+                onDismiss()
+            },
+            onFinish = { saved ->
+                readyUri = null
+                if (saved) onDismiss()
+            },
+            onStill = {
+                readyUri = null
+                openEditor(listOf(uri))
+            }
+        )
     }
 
     if (askSearch) StickerSearchSheet(initialQuery = query.trim(), onDismiss = { askSearch = false }, onPick = {

@@ -97,7 +97,7 @@ private fun decodeWebp(bytes: ByteArray, builder: ClipBuilder, onProgress: (Floa
     }
 }
 
-private class SimpleBitmapProvider : GifDecoder.BitmapProvider {
+internal class SimpleBitmapProvider : GifDecoder.BitmapProvider {
     override fun obtain(width: Int, height: Int, config: Bitmap.Config): Bitmap = Bitmap.createBitmap(width, height, config)
     override fun release(bitmap: Bitmap) = Unit
     override fun obtainByteArray(size: Int) = ByteArray(size)
