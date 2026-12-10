@@ -171,6 +171,7 @@ fun PackPickerScreen(packId: Long) {
         }
     }
 
-    if (addSticker) StickerSourceSheet(packId = packId, onDismiss = { addSticker = false })
-    if (addGif) GifSourceSheet(packId = packId, onDismiss = { addGif = false })
+    // New pictures go to the library, so they show up here and can be picked like the rest.
+    if (addSticker) StickerSourceSheet(packId = 0, onDismiss = { addSticker = false })
+    if (addGif) GifSourceSheet(packId = 0, onDismiss = { addGif = false })
 }
