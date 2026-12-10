@@ -80,7 +80,7 @@ fun PackPickerScreen(packId: Long) {
     }
 
     Scaffold(
-        topBar = { StickyTopBar(title = pack?.pack?.name?.uppercase(Locale.getDefault()).orEmpty()) },
+        topBar = { StickyTopBar(title = stringResource(R.string.library_name).uppercase(Locale.getDefault())) },
         bottomBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                 Text(
