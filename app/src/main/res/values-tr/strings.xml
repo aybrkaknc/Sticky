@@ -31,7 +31,7 @@
     <string name="error_pack_save_failed">Paket kaydedilemedi.</string>
     <string name="pack_icon_hint">96 x 96 kare olarak gösterilir</string>
 
-    <string name="new_sticker">Çıkartma ekle</string>
+    <string name="new_sticker">Çıkartma oluştur</string>
     <string name="image">Görsel</string>
     <string name="text">Metin</string>
     <string name="choose_sticker">Çıkartma seç</string>
@@ -355,7 +355,7 @@
     <string name="gif_text_placeholder">Bir şey yaz</string>
     <string name="gif_copy_webp">Kopyasını kaydet (WebP)</string>
     <string name="gif_copy_gif">Kopyasını kaydet (GIF)</string>
-    <string name="gif_add">GIF ekle</string>
+    <string name="gif_add">GIF oluştur</string>
     <string name="gif_source_title">Kaynak seç</string>
     <string name="gif_source_gallery">Galeri</string>
     <string name="gif_source_url">Video bağlantısı</string>

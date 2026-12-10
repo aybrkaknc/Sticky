@@ -31,7 +31,7 @@
     <string name="error_pack_save_failed">Could not save the pack.</string>
     <string name="pack_icon_hint">Shown as a 96 x 96 square</string>
 
-    <string name="new_sticker">Add sticker</string>
+    <string name="new_sticker">Create sticker</string>
     <string name="image">Image</string>
     <string name="text">Text</string>
     <string name="choose_sticker">Choose sticker</string>
@@ -357,7 +357,7 @@
     <string name="gif_text_placeholder">Type something</string>
     <string name="gif_copy_webp">Save copy (WebP)</string>
     <string name="gif_copy_gif">Save copy (GIF)</string>
-    <string name="gif_add">Add GIF</string>
+    <string name="gif_add">Create GIF</string>
     <string name="gif_source_title">Choose a source</string>
     <string name="gif_source_gallery">Gallery</string>
     <string name="gif_source_url">Video URL</string>
