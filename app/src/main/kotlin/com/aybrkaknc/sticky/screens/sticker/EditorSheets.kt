@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import com.aybrkaknc.sticky.stickers.MAX_STICKER_NAME
+import com.aybrkaknc.sticky.ui.components.StickyTextField
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -219,6 +221,16 @@ private fun SaveSheet(
         }
     })
     Spacer(modifier = Modifier.height(12.dp))
+    if (!editing) {
+        StickyTextField(
+            label = stringResource(R.string.sticker_name_optional),
+            value = vm.name,
+            onValueChange = { vm.name = it },
+            maxLength = MAX_STICKER_NAME,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             CheckChip(true, stringResource(R.string.check_size, STICKER_SIZE, STICKER_SIZE), Modifier.weight(1f))

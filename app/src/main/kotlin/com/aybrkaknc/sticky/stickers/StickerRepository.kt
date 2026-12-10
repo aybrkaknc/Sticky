@@ -33,6 +33,7 @@ private const val TRAY_SIZE = 96
 
 /** WhatsApp takes at most this many stickers in a pack. */
 const val MAX_PACK_STICKERS = 30
+const val MAX_STICKER_NAME = 40
 
 /** Centers the bitmap on a transparent square so a non-square icon is never cropped. */
 private fun Bitmap.centerOnSquare(size: Int): Bitmap {
@@ -182,17 +183,17 @@ object StickerRepository {
     }
 
     context(context: Context)
-    suspend fun insertSticker(image: Bitmap, emojis: List<String>): Media? {
+    suspend fun insertSticker(image: Bitmap, emojis: List<String>, name: String = ""): Media? {
         require(emojis.size in (1..3)) { "You need 1 to 3 (inclusive) emojis for the sticker" }
         val bytes = encodeSticker(image) ?: return null
-        return addMedia(bytes, emojis, animated = false)
+        return addMedia(bytes, emojis, name = name, animated = false)
     }
 
     /** Stores an already encoded animated WebP without re-compressing it. */
     context(context: Context)
-    suspend fun insertAnimatedSticker(bytes: ByteArray, emojis: List<String>): Media? {
+    suspend fun insertAnimatedSticker(bytes: ByteArray, emojis: List<String>, name: String = ""): Media? {
         require(emojis.size in (1..3)) { "You need 1 to 3 (inclusive) emojis for the sticker" }
-        return addMedia(bytes, emojis, animated = true)
+        return addMedia(bytes, emojis, name = name, animated = true)
     }
 
     context(context: Context)

@@ -198,6 +198,7 @@
     <string name="sticker">Çıkartma</string>
     <string name="sticker_size">Boyut</string>
     <string name="sticker_name">Ad</string>
+    <string name="sticker_name_optional">Ad (isteğe bağlı)</string>
     <string name="sticker_unnamed">Adsız</string>
     <string name="sticker_rename_title">Çıkartma adı</string>
     <string name="sticker_emojis">Emojiler</string>

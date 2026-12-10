@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.LocalNavigator
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.stickers.MAX_STICKER_NAME
 import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.destinations.CreateNewStickerScreenDestination
 import com.aybrkaknc.sticky.ui.components.BottomActionBar
@@ -91,7 +92,7 @@ fun StickerScreen(mediaId: Long, packId: Long = 0L) {
                     label = stringResource(R.string.sticker_name),
                     value = name,
                     onValueChange = { name = it },
-                    maxLength = MAX_NAME,
+                    maxLength = MAX_STICKER_NAME,
                     imeAction = androidx.compose.ui.text.input.ImeAction.Done,
                     onImeAction = { save() }
                 )
@@ -239,4 +240,3 @@ private fun InfoRow(
     }
 }
 
-private const val MAX_NAME = 40

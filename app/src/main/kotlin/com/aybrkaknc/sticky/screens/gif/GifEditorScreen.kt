@@ -84,7 +84,9 @@ import com.aybrkaknc.sticky.stickers.animated.ANIMATED_MAX_BYTES
 import com.aybrkaknc.sticky.stickers.animated.GifSourceKind
 import com.aybrkaknc.sticky.stickers.animated.videoDurationMs
 import com.aybrkaknc.sticky.stickers.shareStickerBytes
+import com.aybrkaknc.sticky.stickers.MAX_STICKER_NAME
 import com.aybrkaknc.sticky.stickers.StickerRepository
+import com.aybrkaknc.sticky.ui.components.StickyTextField
 import com.aybrkaknc.sticky.ui.components.ConfirmationDialog
 import com.aybrkaknc.sticky.ui.components.StickerEmojiPicker
 import com.aybrkaknc.sticky.ui.components.StickyButton
@@ -500,6 +502,13 @@ private fun GifSaveSheet(
         ) {
             Text(text = stringResource(R.string.tab_save_title), style = MaterialTheme.typography.titleMedium)
             EmojiChooser(emojis = vm.emojis, onChange = { vm.emojis = it }, max = GIF_MAX_EMOJIS)
+            if (mediaId == 0L) StickyTextField(
+                label = stringResource(R.string.sticker_name_optional),
+                value = vm.name,
+                onValueChange = { vm.name = it },
+                maxLength = MAX_STICKER_NAME,
+                modifier = Modifier.fillMaxWidth()
+            )
             Text(
                 text = when {
                     size !is GifSize.Done -> stringResource(R.string.gif_size_working)

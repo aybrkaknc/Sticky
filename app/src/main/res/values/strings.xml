@@ -200,6 +200,7 @@
     <string name="sticker">Sticker</string>
     <string name="sticker_size">Size</string>
     <string name="sticker_name">Name</string>
+    <string name="sticker_name_optional">Name (optional)</string>
     <string name="sticker_unnamed">Unnamed</string>
     <string name="sticker_rename_title">Sticker name</string>
     <string name="sticker_emojis">Emojis</string>

@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.R
+import com.aybrkaknc.sticky.stickers.MAX_STICKER_NAME
 import com.aybrkaknc.sticky.stickers.StickerRepository
 import com.aybrkaknc.sticky.stickers.animated.AnimatedFile
 import com.aybrkaknc.sticky.stickers.animated.AnimatedWebpImage
@@ -50,6 +51,7 @@ import com.aybrkaknc.sticky.ui.components.StickyButton
 import com.aybrkaknc.sticky.ui.components.StickyDialog
 import com.aybrkaknc.sticky.ui.components.StickyProgress
 import com.aybrkaknc.sticky.ui.components.StickySheet
+import com.aybrkaknc.sticky.ui.components.StickyTextField
 import com.bumptech.glide.integration.compose.GlideImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -105,6 +107,7 @@ fun ReadyAnimatedFlow(
     var found by remember(uri) { mutableStateOf<AnimatedFile?>(null) }
     var slow by remember(uri) { mutableStateOf(false) }
     var emojis by remember(uri) { mutableStateOf<List<String>>(emptyList()) }
+    var name by remember(uri) { mutableStateOf("") }
     var busy by remember(uri) { mutableStateOf(false) }
     var turnsAnimated by remember(uri) { mutableStateOf(false) }
 
@@ -172,6 +175,13 @@ fun ReadyAnimatedFlow(
         ) {
             Text(text = stringResource(R.string.tab_save_title), style = MaterialTheme.typography.titleMedium)
             EmojiChooser(emojis = emojis, onChange = { emojis = it }, max = MAX_EMOJIS)
+            StickyTextField(
+                label = stringResource(R.string.sticker_name_optional),
+                value = name,
+                onValueChange = { name = it },
+                maxLength = MAX_STICKER_NAME,
+                modifier = Modifier.fillMaxWidth()
+            )
             if (packId > 0 && turnsAnimated) Text(
                 text = stringResource(R.string.ready_pack_turns_animated),
                 style = MaterialTheme.typography.bodySmall,
@@ -190,7 +200,7 @@ fun ReadyAnimatedFlow(
                             currentEdit()
                             return@launch
                         }
-                        val media = with(context) { StickerRepository.insertAnimatedSticker(bytes, emojis) }
+                        val media = with(context) { StickerRepository.insertAnimatedSticker(bytes, emojis, name.trim()) }
                         val added = if (media != null && packId > 0) with(context) { StickerRepository.addToPack(packId, listOf(media.id)) } else 0
                         busy = false
                         val message = when {

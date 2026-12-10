@@ -591,12 +591,15 @@ class StickerEditorViewModel : ViewModel() {
     fun decorationFor(decoration: Decoration) = if (source == Source.TEXT) decoration.copy(text = "") else decoration
 
     /** Saves into the library; with [mediaId] the picture being edited is replaced. */
+    /** Optional name for a new sticker; kept outside the settings so it is not part of undo. */
+    var name by mutableStateOf("")
+
     suspend fun save(context: Context, mediaId: Long): Media? {
         commit()
         val image = withContext(Dispatchers.Default) { render() } ?: return null
         return with(context) {
             if (mediaId > 0) StickerRepository.replaceSticker(mediaId, image, settings.emojis)
-            else StickerRepository.insertSticker(image, settings.emojis)
+            else StickerRepository.insertSticker(image, settings.emojis, name.trim())
         }.also { image.recycle() }
     }
 

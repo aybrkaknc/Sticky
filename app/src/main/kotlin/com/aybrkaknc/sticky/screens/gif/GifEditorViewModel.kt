@@ -63,6 +63,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
     var shown by mutableIntStateOf(0)
     var playing by mutableStateOf(true)
     var emojis by mutableStateOf(emptyList<String>())
+    var name by mutableStateOf("")
     var size by mutableStateOf<GifSize>(GifSize.Working)
         private set
     var dirty by mutableStateOf(false)
@@ -288,7 +289,7 @@ class GifEditorViewModel(application: Application) : AndroidViewModel(applicatio
         val result = encoded() ?: return null
         return with(getApplication<Application>()) {
             if (mediaId > 0) StickerRepository.replaceMedia(mediaId, result.bytes, emojis, animated = true)
-            else StickerRepository.insertAnimatedSticker(result.bytes, emojis)
+            else StickerRepository.insertAnimatedSticker(result.bytes, emojis, name.trim())
         }
     }
 
