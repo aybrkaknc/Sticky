@@ -11,7 +11,6 @@ const val STICKERS = "stickers"
 const val STICKERS_CODE = 3
 const val STICKERS_ASSET = "stickers_asset"
 const val STICKERS_ASSET_CODE = 4
-const val STICKER_PACK_TRAY_ICON_CODE = 5
 
 const val STICKERS_FOLDER = "stickers"
 

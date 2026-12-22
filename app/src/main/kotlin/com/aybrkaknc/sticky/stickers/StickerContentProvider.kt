@@ -14,7 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.cancellable
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,7 +22,6 @@ import com.aybrkaknc.sticky.Database
 import com.aybrkaknc.sticky.DependencyGraph
 import com.aybrkaknc.sticky.models.Sticker
 import com.aybrkaknc.sticky.models.StickerPack
-import com.aybrkaknc.sticky.models.StickerPackWithStickers
 import com.aybrkaknc.sticky.stickers.whatsapp.METADATA
 import com.aybrkaknc.sticky.stickers.whatsapp.METADATA_CODE
 import com.aybrkaknc.sticky.stickers.whatsapp.METADATA_CODE_FOR_SINGLE_PACK
@@ -33,7 +31,6 @@ import com.aybrkaknc.sticky.stickers.whatsapp.STICKERS_ASSET_CODE
 import com.aybrkaknc.sticky.stickers.whatsapp.STICKERS_CODE
 import com.aybrkaknc.sticky.stickers.whatsapp.STICKERS_FOLDER
 import com.aybrkaknc.sticky.stickers.whatsapp.STICKER_APP_AUTHORITY
-import com.aybrkaknc.sticky.stickers.whatsapp.STICKER_PACK_TRAY_ICON_CODE
 
 private val contentProviderScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -64,12 +61,12 @@ class StickerContentProvider : ContentProvider() {
             METADATA_CODE_FOR_SINGLE_PACK
         )
         uriMatcher.addURI(STICKER_APP_AUTHORITY, "$STICKERS/*", STICKERS_CODE)
+        uriMatcher.addURI(STICKER_APP_AUTHORITY, "$STICKERS_ASSET/*/*", STICKERS_ASSET_CODE)
 
+        // Warms up the flow that the UI reads.
         contentProviderScope.launch {
             DependencyGraph.awaitInitialization()
-            stickerPacks.collectLatest { packs ->
-                packs.forEach { uriMatcher.addStickerPack(it) }
-            }
+            stickerPacks
         }
 
         runBlocking { DependencyGraph.awaitInitialization() }
@@ -86,21 +83,6 @@ class StickerContentProvider : ContentProvider() {
         METADATA_CODE_FOR_SINGLE_PACK -> uri.asPack
         STICKERS_CODE -> uri.asStickers
         else -> throw IllegalArgumentException("Unknown URI: $uri")
-    }
-
-    private fun UriMatcher.addStickerPack(pack: StickerPackWithStickers) {
-        addURI(
-            /* authority = */ STICKER_APP_AUTHORITY,
-            /* path = */ "$STICKERS_ASSET/${pack.pack.id}/${pack.pack.trayImageFile}",
-            /* code = */ STICKER_PACK_TRAY_ICON_CODE
-        )
-        pack.stickers.forEach {
-            addURI(
-                /* authority = */ STICKER_APP_AUTHORITY,
-                /* path = */ "$STICKERS_ASSET/${pack.pack.id}/${it.imageFileName}",
-                /* code = */ STICKERS_ASSET_CODE
-            )
-        }
     }
 
     @JvmName("packsToCursor")
@@ -154,20 +136,21 @@ class StickerContentProvider : ContentProvider() {
         return matrix
     }
 
+    // Read the database directly: right after a cold start the stickerPacks flow is still empty.
     private val Uri.asPackList
-        get() = stickerPacks.value
+        get() = Database.getPacksBlocking()
             .map { it.pack }
             .toCursor(this)
 
     private val Uri.asPack
-        get() = stickerPacks.value
+        get() = Database.getPacksBlocking()
             .firstOrNull { it.pack.id.toString() == lastPathSegment }
             ?.let { listOf(it.pack) }
             .orEmpty()
             .toCursor(this)
 
     private val Uri.asStickers
-        get() = stickerPacks.value
+        get() = Database.getPacksBlocking()
             .firstOrNull { it.pack.id.toString() == lastPathSegment }?.stickers?.toCursor(this)
             ?: listOf<Sticker>().toCursor(this)
 
@@ -175,30 +158,29 @@ class StickerContentProvider : ContentProvider() {
         METADATA_CODE -> "vnd.android.cursor.dir/vnd.$STICKER_APP_AUTHORITY.$METADATA"
         METADATA_CODE_FOR_SINGLE_PACK -> "vnd.android.cursor.item/vnd.$STICKER_APP_AUTHORITY.$METADATA"
         STICKERS_CODE -> "vnd.android.cursor.dir/vnd.$STICKER_APP_AUTHORITY.$STICKERS"
-        STICKERS_ASSET_CODE, STICKER_PACK_TRAY_ICON_CODE -> "image/webp"
+        STICKERS_ASSET_CODE -> "image/webp"
         else -> throw IllegalArgumentException("Unknown URI: $uri")
     }
 
     @Suppress("ReturnCount")
     override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
-        val code = uriMatcher.match(uri)
-        if (code != STICKERS_ASSET_CODE && code != STICKER_PACK_TRAY_ICON_CODE) return null
+        if (uriMatcher.match(uri) != STICKERS_ASSET_CODE) return null
         val (fileName, identifier) = uri.pathSegments.reversed()
 
         val id = identifier.toLongOrNull() ?: return null
-        if (fileName.isEmpty()) return null
+        // The provider is exported: only serve files that belong to the pack.
+        val pack = Database.getPacksBlocking().firstOrNull { it.pack.id == id } ?: return null
+        if (fileName != pack.pack.trayImageFile && pack.stickers.none { it.imageFileName == fileName })
+            return null
 
-        return if (
-            Database.getPacksBlocking()
-                .any { pack -> pack.pack.id == id || pack.stickers.any { it.id == id } }
-        ) AssetFileDescriptor(
+        return AssetFileDescriptor(
             /* fd = */ ParcelFileDescriptor.open(
                 /* file = */ context!!.filesDir.resolve(STICKERS_FOLDER).resolve(fileName),
                 /* mode = */ ParcelFileDescriptor.MODE_READ_ONLY
             ),
             /* startOffset = */ 0,
             /* length = */ AssetFileDescriptor.UNKNOWN_LENGTH
-        ) else null
+        )
     }
 
     override fun insert(uri: Uri, values: ContentValues?) = error("Unsupported")
