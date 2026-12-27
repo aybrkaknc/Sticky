@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -76,9 +77,10 @@ fun StickerEmojiPicker(
         modifier = modifier
             .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
             .fillMaxWidth()
-            .drawBehind { stepShadow(shade, step) }
+            .drawBehind { stepShadow(shade, step, StickyKit.Radius.toPx()) }
+            .clip(StickyKit.Shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(StickyKit.TileBorder, edge)
+            .border(StickyKit.TileBorder, edge, StickyKit.Shape)
             .padding(StickyKit.TileBorder)
     ) {
         StickySearchField(

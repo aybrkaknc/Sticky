@@ -2,6 +2,7 @@ package com.aybrkaknc.sticky.ui.kit
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -49,6 +50,14 @@ object StickyKit {
     val Shadow: Dp = 5.dp
     val TileBorder: Dp = 2.dp
     val TileShadow: Dp = 3.dp
+
+    /** Corner radius of bordered surfaces. */
+    val Radius: Dp = 8.dp
+
+    /** Corner radius of elements too small for [Radius]. */
+    val SmallRadius: Dp = 4.dp
+    val Shape = RoundedCornerShape(Radius)
+    val SmallShape = RoundedCornerShape(SmallRadius)
     val ButtonPaddingHorizontal: Dp = 16.dp
     val ButtonPaddingVertical: Dp = 10.dp
     const val PRESS_MS: Int = 120

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
@@ -57,9 +58,10 @@ fun StickySearchField(
             .height(40.dp)
             .then(
                 if (framed) Modifier
-                    .drawBehind { stepShadow(shade, step) }
+                    .drawBehind { stepShadow(shade, step, StickyKit.Radius.toPx()) }
+                    .clip(StickyKit.Shape)
                     .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .border(StickyKit.TileBorder, StickyKit.ink)
+                    .border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape)
                 else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
             )
             .padding(horizontal = 10.dp)

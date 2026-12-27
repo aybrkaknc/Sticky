@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.aybrkaknc.sticky.ui.kit.PressHaptic
@@ -54,8 +55,9 @@ fun StickyCard(
         Box(
             modifier = contentModifier
                 .pressScale(sunk)
+                .clip(StickyKit.Shape)
                 .background(fill)
-                .border(borderWidth, StickyKit.ink)
+                .border(borderWidth, StickyKit.ink, StickyKit.Shape)
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = null,

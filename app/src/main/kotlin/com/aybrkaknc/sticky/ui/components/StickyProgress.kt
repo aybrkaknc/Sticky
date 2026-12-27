@@ -19,7 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 
@@ -33,9 +33,9 @@ fun StickyProgress(
         modifier = modifier
             .fillMaxWidth()
             .height(14.dp)
+            .clip(StickyKit.Shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(StickyKit.TileBorder, StickyKit.ink)
-            .clipToBounds()
+            .border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape)
     ) {
         if (progress != null) Box(
             modifier = Modifier.fillMaxHeight().fillMaxWidth(progress().coerceIn(0f, 1f)).background(StickyKit.Amber)

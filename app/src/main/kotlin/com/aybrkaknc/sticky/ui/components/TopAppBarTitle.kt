@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.MaterialTheme
@@ -271,9 +272,10 @@ fun StickerLabel(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .drawBehind { stepShadow(shade, step) }
+                .drawBehind { stepShadow(shade, step, StickyKit.Radius.toPx()) }
+                .clip(StickyKit.Shape)
                 .background(StickyKit.Amber)
-                .border(StickyKit.Border, edge)
+                .border(StickyKit.Border, edge, StickyKit.Shape)
                 .padding(horizontal = 10.dp, vertical = StickyKit.Border)
         )
     }
@@ -293,9 +295,10 @@ fun StickerMark(
             modifier = Modifier
                 .padding(end = 10.dp)
                 .size(12.dp)
-                .drawBehind { stepShadow(shade, step) }
+                .drawBehind { stepShadow(shade, step, StickyKit.SmallRadius.toPx()) }
+                .clip(StickyKit.SmallShape)
                 .background(StickyKit.Amber)
-                .border(2.5.dp, edge)
+                .border(2.5.dp, edge, StickyKit.SmallShape)
         )
         Text(text = title, style = StickyType.B3, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

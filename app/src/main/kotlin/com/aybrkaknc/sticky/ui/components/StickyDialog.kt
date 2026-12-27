@@ -140,8 +140,9 @@ fun StickyDialogFrame(
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
+                    .clip(StickyKit.Shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(StickyKit.Border, edge)
+                    .border(StickyKit.Border, edge, StickyKit.Shape)
                     .padding(20.dp),
                 content = content
             )

@@ -61,7 +61,7 @@ fun MediaTile(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.7f))
         )
         if (order != null) {
-            Box(Modifier.fillMaxSize().border(3.dp, StickyKit.Amber))
+            Box(Modifier.fillMaxSize().border(3.dp, StickyKit.Amber, StickyKit.Shape))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.padding(6.dp).size(24.dp).background(StickyKit.Amber, CircleShape)

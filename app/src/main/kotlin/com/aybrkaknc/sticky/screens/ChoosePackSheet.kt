@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -109,7 +110,8 @@ fun ChoosePackSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .border(StickyKit.TileBorder, MaterialTheme.colorScheme.outline)
+                    .clip(StickyKit.Shape)
+                    .border(StickyKit.TileBorder, MaterialTheme.colorScheme.outline, StickyKit.Shape)
                     .clickable { naming = true }
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
@@ -150,7 +152,7 @@ private fun SelectedPictures(media: List<Media>) {
             GlideImage(
                 model = context.resolveStickerImage(it.fileName),
                 contentDescription = it.name.ifBlank { null },
-                modifier = Modifier.size(40.dp).background(Color.Black).border(StickyKit.TileBorder, StickyKit.ink).padding(3.dp)
+                modifier = Modifier.size(40.dp).clip(StickyKit.Shape).background(Color.Black).border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape).padding(3.dp)
             )
         }
         Text(
@@ -211,7 +213,7 @@ private fun PackRow(pack: StickerPackWithStickers, media: List<Media>, chosen: B
                     GlideImage(
                         model = context.resolveStickerImage(it.imageFileName),
                         contentDescription = null,
-                        modifier = Modifier.size(26.dp).background(Color.Black).border(1.dp, StickyKit.ink).padding(2.dp)
+                        modifier = Modifier.size(26.dp).clip(StickyKit.SmallShape).background(Color.Black).border(1.dp, StickyKit.ink, StickyKit.SmallShape).padding(2.dp)
                     )
                 }
             }
@@ -219,8 +221,9 @@ private fun PackRow(pack: StickerPackWithStickers, media: List<Media>, chosen: B
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(22.dp)
+                    .clip(StickyKit.SmallShape)
                     .background(if (chosen) StickyKit.Amber else Color.Transparent)
-                    .border(StickyKit.TileBorder, MaterialTheme.colorScheme.outline)
+                    .border(StickyKit.TileBorder, MaterialTheme.colorScheme.outline, StickyKit.SmallShape)
             ) {
                 if (chosen) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
             }

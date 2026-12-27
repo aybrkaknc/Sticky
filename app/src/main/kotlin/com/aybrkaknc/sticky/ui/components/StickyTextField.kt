@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,9 +70,10 @@ fun StickyTextField(
             modifier = Modifier
                 .padding(end = StickyKit.TileShadow, bottom = StickyKit.TileShadow)
                 .fillMaxWidth()
-                .drawBehind { stepShadow(shade, step) }
+                .drawBehind { stepShadow(shade, step, StickyKit.Radius.toPx()) }
+                .clip(StickyKit.Shape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(StickyKit.TileBorder, edge)
+                .border(StickyKit.TileBorder, edge, StickyKit.Shape)
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Box(modifier = Modifier.weight(1f)) {

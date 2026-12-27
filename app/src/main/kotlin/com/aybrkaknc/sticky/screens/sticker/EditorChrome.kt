@@ -268,8 +268,9 @@ fun ToolItem(vm: StickerEditorViewModel, tool: Tool, modifier: Modifier = Modifi
         modifier = modifier
             .widthIn(min = STRIP_ITEM_WIDTH)
             .padding(horizontal = 4.dp, vertical = 4.dp)
+            .clip(StickyKit.Shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(StickyKit.TileBorder, StickyKit.ink)
+            .border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape)
             .clickable(enabled = enabled) {
                 vm.openTool(tool)
                 afterClick()

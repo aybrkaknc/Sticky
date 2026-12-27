@@ -6,7 +6,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 
@@ -21,7 +20,7 @@ fun StickyDropdownMenu(
     expanded = expanded,
     onDismissRequest = onDismissRequest,
     modifier = modifier,
-    shape = RectangleShape,
+    shape = StickyKit.Shape,
     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,

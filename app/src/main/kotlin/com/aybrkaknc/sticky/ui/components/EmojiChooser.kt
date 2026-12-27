@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aybrkaknc.sticky.ui.kit.StickyKit
@@ -35,8 +36,9 @@ fun EmojiChooser(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
+                        .clip(StickyKit.Shape)
                         .background(if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                        .border(StickyKit.TileBorder, StickyKit.ink)
+                        .border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape)
                         .clickable(enabled = emoji != null) { onChange(emojis.filterIndexed { i, _ -> i != index }) }
                 ) { Text(text = emoji ?: "+", fontSize = 26.sp) }
             }

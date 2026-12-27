@@ -202,10 +202,11 @@ private fun SaveSheet(
                 modifier = Modifier
                     .weight(1f)
                     .height(56.dp)
+                    .clip(StickyKit.Shape)
                     .background(
                         if (emoji != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                     )
-                    .border(StickyKit.TileBorder, StickyKit.ink)
+                    .border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape)
                     .clickable(enabled = emoji != null) {
                         vm.change { settings -> settings.copy(emojis = settings.emojis.filterIndexed { i, _ -> i != index }) }
                     }
@@ -315,8 +316,9 @@ private fun ActionTile(
         modifier = modifier
             .height(64.dp)
             .alpha(if (enabled) 1f else 0.5f)
+            .clip(StickyKit.Shape)
             .background(fill)
-            .border(StickyKit.Border, StickyKit.ink)
+            .border(StickyKit.Border, StickyKit.ink, StickyKit.Shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 6.dp)
     ) {
@@ -340,8 +342,9 @@ private fun CheckChip(ok: Boolean, text: String, modifier: Modifier = Modifier) 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
+            .clip(StickyKit.Shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, tint)
+            .border(1.dp, tint, StickyKit.Shape)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         Icon(

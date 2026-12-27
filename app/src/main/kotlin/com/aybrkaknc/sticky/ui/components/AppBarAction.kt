@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import com.aybrkaknc.sticky.ui.kit.PressHaptic
 import com.aybrkaknc.sticky.ui.kit.pressScale
 import androidx.compose.foundation.background
@@ -42,8 +43,9 @@ private fun AppBarActionBox(
             modifier = Modifier
                 .size(40.dp)
                 .pressScale(pressed)
+                .clip(StickyKit.Shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(StickyKit.TileBorder, edge)
+                .border(StickyKit.TileBorder, edge, StickyKit.Shape)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
         ) { icon() }
     }

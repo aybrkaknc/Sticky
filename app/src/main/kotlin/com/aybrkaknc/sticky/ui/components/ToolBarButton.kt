@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import com.aybrkaknc.sticky.ui.kit.StickyKit
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -42,8 +43,9 @@ fun ToolBarButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
+            .clip(StickyKit.Shape)
             .background(if (selected) StickyKit.Amber else MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(StickyKit.TileBorder, if (enabled) StickyKit.ink else StickyKit.ink.copy(alpha = DISABLED_ALPHA))
+            .border(StickyKit.TileBorder, if (enabled) StickyKit.ink else StickyKit.ink.copy(alpha = DISABLED_ALPHA), StickyKit.Shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {

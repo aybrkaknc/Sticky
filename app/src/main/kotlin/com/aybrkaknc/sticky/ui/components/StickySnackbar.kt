@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import com.aybrkaknc.sticky.ui.kit.stepShadow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,9 +33,10 @@ fun StickySnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifi
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .drawBehind { stepShadow(shade, step) }
+                    .drawBehind { stepShadow(shade, step, StickyKit.Radius.toPx()) }
+                    .clip(StickyKit.Shape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .border(StickyKit.Border, edge)
+                    .border(StickyKit.Border, edge, StickyKit.Shape)
             ) {
                 Box(modifier = Modifier.width(10.dp).height(48.dp).background(StickyKit.Amber))
                 Text(

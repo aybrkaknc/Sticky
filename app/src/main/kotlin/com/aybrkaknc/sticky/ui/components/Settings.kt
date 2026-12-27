@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -64,8 +65,9 @@ fun SettingsGroup(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(StickyKit.Shape)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(StickyKit.TileBorder, edge),
+            .border(StickyKit.TileBorder, edge, StickyKit.Shape),
         content = content
     )
     SettingsGroupSpacer()
@@ -204,8 +206,9 @@ fun <T> ChipsSettingsEntry(
                     color = if (chosen) Color.Black else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .padding(bottom = 6.dp)
+                        .clip(StickyKit.Shape)
                         .background(if (chosen) StickyKit.Amber else MaterialTheme.colorScheme.surface)
-                        .border(StickyKit.TileBorder, StickyKit.ink)
+                        .border(StickyKit.TileBorder, StickyKit.ink, StickyKit.Shape)
                         .clickable { onSelect(value) }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )

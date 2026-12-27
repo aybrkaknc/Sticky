@@ -6,8 +6,8 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.sp
+import com.aybrkaknc.sticky.ui.kit.StickyKit
 
 /** Quiet action without border or shadow, for dialog buttons and inline links. Square, like the rest of the kit. */
 @Composable
@@ -20,7 +20,7 @@ fun StickyTextButton(
     onClick = onClick,
     modifier = modifier,
     enabled = enabled,
-    shape = RectangleShape
+    shape = StickyKit.Shape
 ) {
     val scope = this
     ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.sp)) { scope.content() }

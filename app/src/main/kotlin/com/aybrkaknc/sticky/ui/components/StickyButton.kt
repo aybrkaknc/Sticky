@@ -1,5 +1,6 @@
 package com.aybrkaknc.sticky.ui.components
 
+import androidx.compose.ui.draw.clip
 import java.util.Locale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -73,8 +74,9 @@ fun StickyButton(
             modifier = contentModifier
                 .fillMaxWidth()
                 .pressScale(pressed)
+                .clip(StickyKit.Shape)
                 .background(fill)
-                .border(border, edge)
+                .border(border, edge, StickyKit.Shape)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
                 .padding(
                     horizontal = if (horizontalPadding != Dp.Unspecified) horizontalPadding else if (compact) 10.dp else StickyKit.ButtonPaddingHorizontal,

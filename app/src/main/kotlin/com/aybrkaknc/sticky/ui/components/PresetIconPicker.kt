@@ -75,8 +75,9 @@ fun PresetIconSheet(onPick: (PresetIcon) -> Unit, onDismiss: () -> Unit, modifie
                             contentAlignment = androidx.compose.ui.Alignment.Center,
                             modifier = Modifier
                                 .size(64.dp)
+                                .clip(StickyKit.Shape)
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .border(StickyKit.TileBorder, edge)
+                                .border(StickyKit.TileBorder, edge, StickyKit.Shape)
                                 .clickable { onPick(icon) }
                         ) { PresetIconPreview(icon = icon, size = 44.dp) }
                     }
